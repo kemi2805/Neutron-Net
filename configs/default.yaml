@@ -1,0 +1,38 @@
+# Auto-decoder on frames.h5. Write floats with a dot (1.0e-3): YAML reads "1e-3" as a string.
+seed: 0
+device: auto            # auto | cpu | mps | cuda
+out_dir: runs/default
+resume: null            # null | auto | path/to/last.pt
+tensorboard: true
+
+data:
+  path: data/synthetic/frames.h5
+  synthetic_if_missing: true   # set false for real data, so a wrong path fails loudly
+  synthetic:
+    n_eos: 64
+    n_x: 24
+    n_u: 16
+    seed: 0
+
+model:
+  latent_dim: 4         # dim(z); choose it with src.eval.latent_dim
+  hidden: 128
+  n_layers: 4
+  n_freqs: 4            # low-frequency Fourier features -> smooth derivatives
+  film_hidden: 64
+  log_x: true           # x is log-spaced, so feed log(x)
+  code_init_std: 0.1
+
+train:
+  epochs: 200
+  batch_size: 2048      # pixels per step
+  lr: 1.0e-3
+  lr_codes: 5.0e-3
+  min_lr_frac: 0.01
+  weight_decay: 1.0e-4
+  latent_reg: 1.0e-4
+  val_every: 20
+  val_infer_steps: 300
+  val_infer_lr: 2.0e-2
+  ckpt_every: 20
+  stop_after: null      # stop (and checkpoint) after this many epochs; continue later with resume: auto
