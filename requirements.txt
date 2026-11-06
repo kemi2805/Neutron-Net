@@ -1,53 +1,17 @@
-# From ITP GPU run:
-# pip install --extra-index-url https://download.pytorch.org/whl/rocm6.2 -r requirements.txt
-
-
-# Core ML Framework - PyTorch with ROCm support
---extra-index-url https://download.pytorch.org/whl/rocm6.2
-torch
-torchvision
-torchaudio
-
-# PyTorch ecosystem
-torchmetrics
-pytorch-lightning
-transformers
-accelerate
-
-# Data Processing
-numpy
-pandas
-scipy
-scikit-image
-scikit-learn
-h5py
-
-# Parallel Processing
-dask[distributed]
-dask[dataframe]
-
-# Configuration Management
-hydra-core
-omegaconf
-
-# Logging and Monitoring
-wandb
-tensorboard
-rich
-
-# Data Science
-matplotlib
-seaborn
-plotly
-opencv-python-headless
-
-# Utilities
-tqdm
-einops
-click
-
-# Development
-black
-isort
-pytest
-pre-commit
+# Neutron-Net v2 (latent auto-decoder). Python 3.11.
+#   python3.11 -m venv .venv && .venv/bin/pip install -r requirements.txt
+#
+# torch: the default wheel covers CPU / Apple MPS. On a CUDA or ROCm cluster
+# install the matching wheel first, e.g.
+#   pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/<cu12x|rocm6.x>
+# and then install the rest of this file.
+torch==2.15.0
+numpy==2.4.6
+scipy==1.17.1
+pandas==3.1.1
+pyarrow==26.0.1
+h5py==3.16.0
+matplotlib==3.11.2
+pyyaml==6.0.3
+tensorboard==2.21.0
+pytest==9.2.0
