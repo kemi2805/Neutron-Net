@@ -6,10 +6,12 @@
 #
 #   sbatch slurm/goethe_capacity.sh 0 1 2 3 4
 #   sbatch slurm/goethe_capacity.sh 5 6 7 8 9
+#   sbatch slurm/goethe_capacity.sh 10 11 12 13                # latent-size knee (z = 6, 12, 16)
 #   python -m src.eval.capacity_sweep --summarize $OUT        # afterwards
 #
 # Training checkpoints every 50 epochs and resumes (resume: auto), so resubmitting the same
-# points after a time-out continues where it stopped.
+# points after a time-out continues where it stopped, and resubmitting a finished point only
+# scores it again (e.g. after the evaluation changed). Never run one point in two jobs at once.
 #SBATCH --job-name=nn-capacity
 #SBATCH --partition=gpu_test
 #SBATCH --gres=gpu:4
@@ -37,6 +39,10 @@ POINTS=(
   "L_f8_z16   512 6 8 16"
   "L_f16_z8   512 6 16 8"
   "XL_f8_z16  1024 8 8 16"
+  "S_f4_z6    128 4 4 6"
+  "S_f4_z12   128 4 4 12"
+  "S_f4_z16   128 4 4 16"
+  "M_f8_z6    256 6 8 6"
 )
 
 cd "$REPO"
