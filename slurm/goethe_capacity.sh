@@ -12,6 +12,10 @@
 # Training checkpoints every 50 epochs and resumes (resume: auto), so resubmitting the same
 # points after a time-out continues where it stopped, and resubmitting a finished point only
 # scores it again (e.g. after the evaluation changed). Never run one point in two jobs at once.
+#
+# GPUS="1 2 3" restricts the workers to those GPU slots, e.g. to use the GPUs a running job has
+# left idle (one long point still on GPU 0) from a login node:
+#   GPUS="1 2 3" nohup srun --jobid=<job> --overlap -N1 -n1 bash slurm/goethe_capacity.sh 10 11 12 &
 #SBATCH --job-name=nn-capacity
 #SBATCH --partition=gpu_test
 #SBATCH --gres=gpu:4
@@ -61,11 +65,12 @@ run_point() {   # $1 = GPU slot, $2 = point index
   echo "[gpu $1] done  $NAME exit=$? $(date +%T)"
 }
 
-# one worker per GPU slot, each takes the next point from the shared list
+# one worker per GPU slot; worker s takes points s, s + n_slots, ... of the list
 LIST=("$@")
-for g in $(seq 0 $((NGPU - 1))); do
+read -r -a SLOTS <<< "${GPUS:-$(seq -s ' ' 0 $((NGPU - 1)))}"
+for s in "${!SLOTS[@]}"; do
   (
-    for ((k = g; k < ${#LIST[@]}; k += NGPU)); do run_point "$g" "${LIST[$k]}"; done
+    for ((k = s; k < ${#LIST[@]}; k += ${#SLOTS[@]})); do run_point "${SLOTS[$s]}" "${LIST[$k]}"; done
   ) &
 done
 wait
