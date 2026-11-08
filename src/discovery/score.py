@@ -72,8 +72,9 @@ def triple_score(Jys, sigma_half: np.ndarray):
     """Codimension-1 score of three observables on the 2-D domain.
 
     Jys: three arrays (P, 2 + d). Returns scatter (P, 3) of each member at fixed other two,
-    the normal displacement |g Sigma^(1/2)| (P,), the tangent's singular-value ratio (P,) and the
-    naive per-member EOS response |(d ln y_i / dz) Sigma^(1/2)| (P, 3) for comparison."""
+    the normal displacement |g Sigma^(1/2)| (P,), the tangent's singular-value ratio (P,), the
+    naive per-member EOS response |(d ln y_i / dz) Sigma^(1/2)| (P, 3) for comparison and the
+    whitened normal response g (P, d): the EOS direction that moves the star off the relation."""
     J = np.stack(Jys, 1)                                        # (P, 3, 2 + d)
     A, B = J[:, :, :2], J[:, :, 2:]
     n = np.cross(A[:, :, 0], A[:, :, 1])
@@ -86,7 +87,7 @@ def triple_score(Jys, sigma_half: np.ndarray):
     with np.errstate(divide="ignore", invalid="ignore"):
         scatter = disp[:, None] / np.abs(n)
         ratio = sv[:, 1] / sv[:, 0]
-    return {"scatter": scatter, "disp": disp, "sv_ratio": ratio, "naive": naive, "n_abs": np.abs(n)}
+    return {"scatter": scatter, "disp": disp, "sv_ratio": ratio, "naive": naive, "n_abs": np.abs(n), "g": g}
 
 
 def pair_score_row(Jys, sigma_half: np.ndarray):
@@ -101,7 +102,7 @@ def pair_score_row(Jys, sigma_half: np.ndarray):
     naive = np.linalg.norm(B @ sigma_half, axis=2)
     with np.errstate(divide="ignore", invalid="ignore"):
         scatter = disp[:, None] / np.abs(n)
-    return {"scatter": scatter, "disp": disp, "naive": naive, "n_abs": np.abs(n)}
+    return {"scatter": scatter, "disp": disp, "naive": naive, "n_abs": np.abs(n), "g": g}
 
 
 def sqrtm_psd(S: np.ndarray) -> np.ndarray:

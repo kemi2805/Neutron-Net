@@ -1,0 +1,216 @@
+"""Where and along which EOS direction the top relations break (plan, Phase 7.2 'ranking', 7.5).
+
+For each candidate triple on the 2-D domain (the top of a search.json, plus reference relations):
+
+  * map in (x, u): the latent scatter of the dependent member at fixed others, median over the test
+    EOS at each node, next to the model-free map: the residual of a polynomial relation fitted on the
+    train EOS's RNS frames, robust standard deviation over the test EOS at each node;
+  * spectrum: the singular values of the stack of whitened normal responses g / |n_dep| over all
+    scored stars (how many EOS directions break the relation, and how much each);
+  * directions: the leading right singular vectors (whitened code space). Every train EOS's
+    whitened code projected on a direction gives one number per EOS, correlated with the EOS
+    features (c_s^2 and log p at 1-8 n_sat, M_TOV, R_1.4, C_TOV, ...), and the cross-validated R^2
+    of a linear regression on all features.
+
+    python -m src.discovery.breaking RUN_DIR [--pca k] [--top 6] [--device cpu] [--out DIR]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+import h5py
+import numpy as np
+
+from src.discovery.baseline import poly_features
+from src.discovery.observables import OBSERVABLES
+from src.discovery.score import observable_logs, sqrtm_psd, triple_score
+from src.discovery.search import N_MIN, U_FIRST, U_LAST, _data_logs, fit_ctov_head
+
+REFERENCE = [(("Ibar", "C", "chi"), "Ibar"),              # Breu & Rezzolla 2016, I(C, chi)
+             (("Rp_Re", "C", "sigma"), "Rp_Re")]         # Papigkiotis et al. 2025, R_p/R_e(C, sigma)
+
+
+def _poly_predict(ytr, Xtr, Xte, deg):
+    ok = np.isfinite(ytr) & np.isfinite(Xtr).all(1)
+    mu, sd = Xtr[ok].mean(0), Xtr[ok].std(0)
+    sd[sd == 0] = 1.0
+    coef, *_ = np.linalg.lstsq(poly_features((Xtr[ok] - mu) / sd, deg), ytr[ok], rcond=None)
+    return poly_features((Xte - mu) / sd, deg) @ coef
+
+
+def _robust_sd(a):
+    a = a[np.isfinite(a)]
+    return 1.4826 * np.median(np.abs(a - np.median(a))) if len(a) >= 5 else np.nan
+
+
+def node_map(values, ix, iu, shape, stat):
+    out = np.full(shape, np.nan)
+    key = ix * shape[1] + iu
+    order = np.argsort(key, kind="stable")
+    key, values = key[order], values[order]
+    cuts = np.flatnonzero(np.diff(key)) + 1
+    for k, v in zip(np.split(key, cuts), np.split(values, cuts)):
+        if len(v):
+            out[k[0] // shape[1], k[0] % shape[1]] = stat(v)
+    return out
+
+
+def feature_correlations(t, F, names, folds: int = 5, top: int = 5) -> dict:
+    """Pearson r of a per-EOS number t with each feature, and the CV R^2 of a linear fit on all."""
+    ok = np.isfinite(F).all(1) & np.isfinite(t)
+    t, F = t[ok], F[ok]
+    Fs = (F - F.mean(0)) / np.where(F.std(0) > 0, F.std(0), 1)
+    r = Fs.T @ ((t - t.mean()) / t.std()) / len(t)
+    order = np.argsort(-np.abs(r))[:top]
+    fold = np.random.default_rng(0).permutation(len(t)) % folds
+    pred = np.empty(len(t))
+    A = np.column_stack([np.ones(len(t)), Fs])
+    for f in range(folds):
+        w, *_ = np.linalg.lstsq(A[fold != f], t[fold != f], rcond=None)
+        pred[fold == f] = A[fold == f] @ w
+    return {"top": [[names[i], float(r[i])] for i in order],
+            "r_C_TOV": float(r[names.index("C_TOV")]) if "C_TOV" in names else None,
+            "cv_r2_all_features": float(1 - np.var(t - pred) / np.var(t))}
+
+
+def run(rep, frames_path: str, candidates) -> tuple[dict, dict]:
+    data = rep.data
+    with h5py.File(frames_path, "r") as h:
+        stable = h["stable_mask"][()]
+        x_crit = h["x_crit"][()] if "x_crit" in h else None
+    names = rep.channel_names
+    pos = {e: i for i, e in enumerate(data.eos_ids)}
+    fi = data.feature_names.index("C_TOV")
+    ln_ctov = np.log(data.eos_features[:, fi].astype(float))
+    tr = np.array([pos[e] for e in rep.train_ids])
+    te = np.array([pos[e] for e in rep.test_ids])
+    Z, Zte = rep.Z, rep.Zte
+    Sigma = np.cov(Z, rowvar=False)
+    Sh = sqrtm_psd(Sigma)
+    w, V = np.linalg.eigh(Sigma)
+    S_inv_half = (V / np.sqrt(np.clip(w, 1e-12, None))) @ V.T
+    Xi = (Z - Z.mean(0)) @ S_inv_half                        # whitened train codes, identity covariance
+    head, head_grad, _ = fit_ctov_head(Z, ln_ctov[tr])
+    u = data.u
+    rot = (u >= U_FIRST - 1e-9) & (u <= U_LAST + 1e-9)
+    M = stable & data.valid_mask & rot[None, None, :]
+    k_te, ix, iu = np.nonzero(M[te])
+    vals, J = rep.log_jacobians(k_te, ix, iu)
+    L = observable_logs(vals, J, names, head(Zte)[k_te], head_grad(Zte)[k_te], list(OBSERVABLES))
+    lny = _data_logs(data.frames, names, np.arange(len(data.eos_ids)), ln_ctov)
+    k_tr, ix_tr, iu_tr = np.nonzero(M[tr])
+    sel = slice(None, None, max(1, len(k_tr) // 400000 + 1))
+    k_tr, ix_tr, iu_tr = k_tr[sel], ix_tr[sel], iu_tr[sel]
+    shape = (len(data.x), len(u))
+    out, maps = {"run": rep.label, "representation": rep.kind, "candidates": []}, {}
+    feats = data.eos_features[tr].astype(float)
+    for S, dep in candidates:
+        i = S.index(dep)
+        sc = triple_score([L[n][1] for n in S], Sh)
+        res = np.isfinite(sc["disp"]) & (sc["sv_ratio"] > 1e-3) & (sc["n_abs"][:, i] >= N_MIN)
+        lat_map = node_map(sc["scatter"][res, i], ix[res], iu[res], shape, np.median)
+        others = [n for n in S if n != dep]
+        pred = _poly_predict(lny[dep][tr[k_tr], ix_tr, iu_tr],
+                             np.column_stack([lny[o][tr[k_tr], ix_tr, iu_tr] for o in others]),
+                             np.column_stack([lny[o][te[k_te], ix, iu] for o in others]), deg=6)
+        resid = lny[dep][te[k_te], ix, iu] - pred
+        dat_map = node_map(resid, ix, iu, shape, _robust_sd)
+        G = sc["g"][res] / sc["n_abs"][res, i][:, None]                   # (P, d), scatter units of dep
+        _, sv, Vt = np.linalg.svd(G / np.sqrt(len(G)), full_matrices=False)
+        frac = sv**2 / np.sum(sv**2)
+        dirs = []
+        for kdir in range(2):
+            t = Xi @ Vt[kdir]
+            dirs.append({"singular_value": float(sv[kdir]), "variance_fraction": float(frac[kdir]),
+                         **feature_correlations(t, feats, data.feature_names)})
+        key = f"{dep}({', '.join(others)})"
+        maps[key] = {"latent": lat_map, "data": dat_map}
+        out["candidates"].append({"subset": list(S), "dependent": dep, "label": key,
+                                  "latent_scatter": float(np.median(sc["scatter"][res, i])),
+                                  "data_scatter": float(_robust_sd(resid)),
+                                  "variance_fraction_top3": frac[:3].tolist(),
+                                  "rms_singular_value": float(np.sqrt(np.sum(sv**2))),
+                                  "directions": dirs})
+    maps["_x_crit"] = np.nanmedian(x_crit[te], 0) if x_crit is not None else None
+    return out, maps
+
+
+def plot(maps: dict, x, u, out: Path) -> None:
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.colors import LogNorm
+    keys = [k for k in maps if not k.startswith("_")]
+    fig, ax = plt.subplots(len(keys), 2, figsize=(9, 2.8 * len(keys)), squeeze=False)
+    xc = maps.get("_x_crit")
+    for row, k in zip(ax, keys):
+        both = np.concatenate([maps[k]["latent"].ravel(), maps[k]["data"].ravel()])
+        both = both[np.isfinite(both) & (both > 0)]
+        norm = LogNorm(*np.quantile(both, [0.02, 0.98])) if len(both) else None
+        for a, which in zip(row, ("latent", "data")):
+            im = a.pcolormesh(u, x, maps[k][which], norm=norm, shading="nearest", cmap="viridis")
+            if xc is not None:
+                a.plot(u, xc, "w--", lw=0.8)
+            a.set(xlabel="u", ylabel="x = e_c/e_TOV", title=f"{k}: {which}", xlim=(0.15, 1.0))
+            a.set_yscale("log")
+        fig.colorbar(im, ax=row.tolist(), label="relative scatter")
+    fig.savefig(out / "breaking_maps.png", dpi=120, bbox_inches="tight")
+    plt.close(fig)
+
+
+def report(res: dict, out: Path) -> str:
+    L = [f"# Breaking of the top relations: `{res['run']}`\n",
+         "Latent: median scatter of the dependent at fixed others; model-free: robust σ of the polynomial "
+         "residual on test EOS. Spectrum: variance fraction of the first three EOS directions (whitened). "
+         "Directions: Pearson r of the per-EOS projection with the EOS features, CV R² of a linear fit on all.\n",
+         "| relation | latent | model-free | variance fractions | direction 1: top features (r) | r(C_TOV) | CV R² | direction 2: top features | CV R² |",
+         "|---|---|---|---|---|---|---|---|---|"]
+    for c in res["candidates"]:
+        d1, d2 = c["directions"]
+        f1 = ", ".join(f"{n} {r:+.2f}" for n, r in d1["top"][:3])
+        f2 = ", ".join(f"{n} {r:+.2f}" for n, r in d2["top"][:3])
+        L.append(f"| {c['label']} | {c['latent_scatter']:.2e} | {c['data_scatter']:.2e} | "
+                 f"{', '.join(f'{v:.2f}' for v in c['variance_fraction_top3'])} | {f1} | {d1['r_C_TOV']:+.2f} | "
+                 f"{d1['cv_r2_all_features']:.2f} | {f2} | {d2['cv_r2_all_features']:.2f} |")
+    text = "\n".join(L) + "\n"
+    (out / "breaking.md").write_text(text)
+    return text
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("run", type=Path)
+    ap.add_argument("--pca", type=int, default=0)
+    ap.add_argument("--search", type=Path, help="search.json to take the top candidates from")
+    ap.add_argument("--top", type=int, default=6)
+    ap.add_argument("--frames")
+    ap.add_argument("--device", default="auto")
+    ap.add_argument("--out", type=Path)
+    a = ap.parse_args(argv)
+    from src.data.frames import load_frames
+    from src.discovery.representations import DecoderRep, PCARep
+    from src.train import load_model
+    ck = load_model(a.run / "last.pt")[1]
+    frames = a.frames or ck["config"]["data"]["path"]
+    rep = DecoderRep(a.run, load_frames(frames), a.device)
+    if a.pca:
+        rep = PCARep(rep, a.pca)
+    sj = a.search or a.run / ("search" if not a.pca else f"search_pca{a.pca}") / "search.json"
+    top = json.loads(sj.read_text())["regions"]["2d"]["candidates"][: a.top]
+    cands = [(tuple(c["subset"]), c["dependent"]) for c in top]
+    cands += [r for r in REFERENCE if set(r[0]) not in [set(c[0]) for c in cands]]
+    out = a.out or a.run / ("breaking" if not a.pca else f"breaking_pca{a.pca}")
+    out.mkdir(parents=True, exist_ok=True)
+    res, maps = run(rep, frames, cands)
+    (out / "breaking.json").write_text(json.dumps(res, indent=1))
+    np.savez(out / "breaking_maps.npz", **{k.replace(" ", ""): np.stack([v["latent"], v["data"]])
+                                           for k, v in maps.items() if not k.startswith("_")})
+    print(report(res, out))
+    plot(maps, rep.data.x, rep.data.u, out)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

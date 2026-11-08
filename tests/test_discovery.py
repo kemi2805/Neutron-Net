@@ -130,3 +130,106 @@ def test_pca_field_jacobians(data):
     v_hi, _ = rep.log_jacobians(k_te, ix + 1, iu)
     fd = (np.log(v_hi[:, c]) - np.log(v_lo[:, c])) / (s[ix + 1] - s[ix - 1])
     assert np.allclose(J[:, c, 0], fd, rtol=0.1, atol=1e-3)
+
+
+# --- Krueger-Celato sequences: a field where M_n = F(Omega_n) exactly, R_n misses it by a known EOS
+# --- shift and T/W_n by a known x-dependence
+EPS_R, KAPPA = 0.03, 0.05
+
+
+def _kc_channels(z, s, u):
+    """All nine frame channels (torch) of a synthetic family with known sequence relations."""
+    from src.discovery.observables import CHANNELS
+    q = 0.3 * z[:, 0] + 0.1 * s
+    Wn = u * torch.exp(q * (u - 1))                                  # Omega/Omega_K of the column, 1 at u = 1
+    F = Wn**2
+    Ms, dM = 0.8 + 0.1 * z[:, 1] + 0.05 * s, 0.2 + 0.05 * z[:, 0]
+    M = Ms + dM * F                                                   # M_n = F exactly
+    Rs, dR = 1.0 + 0.1 * z[:, 0], 0.4 + 0.1 * z[:, 1]
+    R = Rs + dR * F * (1 + EPS_R * z[:, 0] * (1 - Wn))               # R_n = F (1 + EPS_R z0 (1 - Omega_n))
+    TW = 0.1 * (1 + 0.2 * z[:, 1]) * F * (1 + KAPPA * s * (1 - Wn))   # T/W_n = F (1 + KAPPA s (1 - Omega_n))
+    c = 0.5 + 0.1 * z[:, 1] + 0.02 * s
+    ch = {"M_over_MTOV": M, "R_e_over_RTOV": R, "Rp_over_Re": 1 - 0.4 * F, "chi": Wn * M * c,
+          "eta": Wn, "I_bar": torch.ones_like(M), "Omega_over_OmegaK": Wn, "T_W": TW,
+          "M0_over_M": torch.full_like(M, 1.1)}
+    return torch.stack([ch[n] for n in CHANNELS], 1), Wn
+
+
+class _FakeRep:
+    kind, label = "fake", "fake"
+
+    def __init__(self, Zte, s_grid, u_grid):
+        from src.discovery.observables import CHANNELS
+        self.channel_names = list(CHANNELS)
+        self.Zte, self.s, self.u = Zte, s_grid, u_grid
+
+    def log_jacobians(self, k_te, ix, iu):
+        z = torch.as_tensor(self.Zte[k_te], dtype=torch.float64).requires_grad_(True)
+        s = torch.as_tensor(self.s[ix], dtype=torch.float64).requires_grad_(True)
+        u = torch.as_tensor(self.u[iu], dtype=torch.float64).requires_grad_(True)
+        v, _ = _kc_channels(z, s, u)
+        J = []
+        for c in range(v.shape[1]):
+            gs, gu, gz = torch.autograd.grad(v[:, c].sum(), (s, u, z), retain_graph=True, allow_unused=True)
+            gs = torch.zeros_like(s) if gs is None else gs
+            gu = torch.zeros_like(u) if gu is None else gu
+            gz = torch.zeros_like(z) if gz is None else gz
+            J.append(torch.cat([gs[:, None], gu[:, None], gz], 1))
+        vals = v.detach().numpy()
+        with np.errstate(divide="ignore", invalid="ignore"):
+            Jl = torch.stack(J, 1).detach().numpy() / vals[:, :, None]
+        Jl[vals <= 0] = np.nan
+        return vals, Jl
+
+
+def test_kc_sequence_scores():
+    from src.discovery.sequences import data_sequences, latent_sequences, rank1_score
+    rng = np.random.default_rng(3)
+    sd = np.array([0.5, 0.3])
+    Zte = rng.normal(0, sd, size=(6, 2))
+    s_grid, u_grid = np.log(np.linspace(0.4, 1.0, 7)), np.array([0.0, 0.2, 0.4, 0.6, 0.8, 0.95, 1.0])
+    rep = _FakeRep(Zte, s_grid, u_grid)
+    k, ix, iu = np.meshgrid(np.arange(6), np.arange(7), np.arange(1, 6), indexing="ij")
+    k, ix, iu = k.ravel(), ix.ravel(), iu.ravel()
+    lat = latent_sequences(rep, k, ix, iu, 0, 6)
+    lnW, JW = lat["Omega_n"]
+    z, s = torch.as_tensor(Zte[k]), torch.as_tensor(s_grid[ix])
+    Wn = _kc_channels(z, s, torch.as_tensor(u_grid[iu]))[1].numpy()
+    assert np.allclose(lnW, np.log(Wn), atol=1e-12)
+    Sh = sqrtm_psd(np.diag(sd**2))
+    for q in ("M", "M0", "Rp_Re"):                                    # exactly universal, no x-dependence
+        sc = rank1_score(lat[q][1], JW, Sh)
+        assert np.max(sc["eos"]) < 1e-10 and np.max(sc["x_slope"]) < 1e-10, q
+    r = rank1_score(lat["R_e"][1], JW, Sh)                            # EOS shift of ln R_n at fixed Omega_n
+    expect = EPS_R * (1 - Wn) * sd[0] / (1 + EPS_R * Zte[k, 0] * (1 - Wn))
+    assert np.allclose(r["eos"], expect, rtol=1e-6)
+    t = rank1_score(lat["T_W"][1], JW, Sh)                            # x-dependence, no EOS part
+    assert np.max(t["eos"]) < 1e-10
+    assert np.allclose(t["x_slope"], KAPPA * (1 - Wn) / (1 + KAPPA * s_grid[ix] * (1 - Wn)), rtol=1e-6)
+    # the data path on frames built from the same field gives ln M_n = ln F(Omega_n)
+    K, Nx, Nu = 6, 7, 7
+    kk, xx, uu = np.meshgrid(np.arange(K), np.arange(Nx), np.arange(Nu), indexing="ij")
+    v, _ = _kc_channels(torch.as_tensor(Zte[kk.ravel()]), torch.as_tensor(s_grid[xx.ravel()]),
+                        torch.as_tensor(u_grid[uu.ravel()]))
+    frames = v.numpy().reshape(K, Nx, Nu, -1).transpose(0, 3, 1, 2)
+    mask = np.ones((K, Nx, Nu), bool)
+    mask[:, :, [0, 6]] = False
+    lnQ, lnWd = data_sequences(frames, rep.channel_names, u_grid, mask)
+    ok = np.isfinite(lnWd)
+    assert ok.sum() == K * Nx * 5
+    assert np.allclose(lnQ["M"][ok], 2 * lnWd[ok], atol=1e-12)
+    assert np.allclose(lnQ["T_W"][ok], 2 * lnWd[ok] + np.log1p(KAPPA * s_grid[xx[ok]] * (1 - np.exp(lnWd[ok]))), atol=1e-12)
+
+
+def test_breaking_helpers():
+    from src.discovery.breaking import feature_correlations, node_map
+    ix, iu = np.array([0, 0, 1, 1, 1]), np.array([2, 2, 0, 0, 1])
+    m = node_map(np.array([1.0, 3.0, 5.0, 7.0, 9.0]), ix, iu, (2, 3), np.median)
+    assert m[0, 2] == 2.0 and m[1, 0] == 6.0 and m[1, 1] == 9.0 and np.isnan(m[0, 0])
+    rng = np.random.default_rng(4)
+    F = rng.normal(size=(500, 6))
+    t = -2.0 * F[:, 3] + 0.05 * rng.normal(size=500)
+    names = ["a", "b", "C_TOV", "d", "e", "f"]
+    r = feature_correlations(t, F, names)
+    assert r["top"][0][0] == "d" and r["top"][0][1] < -0.99
+    assert r["cv_r2_all_features"] > 0.99 and abs(r["r_C_TOV"]) < 0.15
