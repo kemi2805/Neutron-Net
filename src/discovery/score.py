@@ -60,8 +60,9 @@ def observable_logs(vals, J, channel_names, ln_ctov, dln_ctov_dz, names):
     for n in names:
         a, b = exponents(n, channel_names)
         a = np.asarray(a)
-        ly = lnv @ a + b * ln_ctov
-        Jy = np.einsum("c,pck->pk", a, J)
+        use = a != 0                       # 0 * ln(0) would be NaN on the static row (chi = 0, I_bar undefined)
+        ly = lnv[:, use] @ a[use] + b * ln_ctov
+        Jy = np.einsum("c,pck->pk", a[use], J[:, use])
         Jy[:, 2:] += b * g
         out[n] = (ly, Jy)
     return out

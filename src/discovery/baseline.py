@@ -28,6 +28,8 @@ def fit_relation(train_y: np.ndarray, train_X: np.ndarray, test_y: np.ndarray, t
     """train/test_y: (P,), X: (P, k). Returns RMS and 95th-percentile |residual| (train, test)."""
     ok_tr = np.isfinite(train_y) & np.isfinite(train_X).all(1)
     ok_te = np.isfinite(test_y) & np.isfinite(test_X).all(1)
+    if ok_tr.sum() < 10 or ok_te.sum() < 10:
+        raise ValueError(f"too few finite stars for a relation fit (train {ok_tr.sum()}, test {ok_te.sum()})")
     mu, sd = train_X[ok_tr].mean(0), train_X[ok_tr].std(0)
     sd[sd == 0] = 1.0
     Ftr = poly_features((train_X[ok_tr] - mu) / sd, deg)

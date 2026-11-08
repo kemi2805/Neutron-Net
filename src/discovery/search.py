@@ -43,7 +43,9 @@ def _data_logs(frames, names, idx, ln_ctov):
     out = {}
     for n in OBSERVABLES:
         a, b = exponents(n, names)
-        out[n] = np.einsum("c,kcxu->kxu", np.asarray(a), lnf[idx]) + b * ln_ctov[idx][:, None, None]
+        a = np.asarray(a)
+        use = a != 0                       # 0 * ln(0) would be NaN on the static row
+        out[n] = np.einsum("c,kcxu->kxu", a[use], lnf[idx][:, use]) + b * ln_ctov[idx][:, None, None]
     return out
 
 

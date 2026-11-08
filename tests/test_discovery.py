@@ -78,3 +78,14 @@ def test_polynomial_control_finds_an_exact_relation():
     assert r["test_rms"] < 1e-10
     noisy = fit_relation(y[:3000] + 0.01 * rng.normal(size=3000), X[:3000], y[3000:], X[3000:], deg=3)
     assert noisy["train_rms"] == pytest.approx(0.01, rel=0.1)
+
+
+def test_zero_exponent_channels_do_not_poison_static_row():
+    from src.discovery.score import observable_logs
+    names = ["M_over_MTOV", "R_e_over_RTOV", "chi", "I_bar"]
+    vals = np.array([[0.9, 1.1, 0.0, np.nan]])           # a static star: chi = 0, I_bar undefined
+    J = np.full((1, 4, 3), 0.1)
+    J[0, 2:] = np.nan
+    L = observable_logs(vals, J, names, np.array([np.log(0.3)]), np.zeros(1), ["M", "C"])
+    assert np.isfinite(L["M"][0]).all() and np.isfinite(L["C"][0]).all() and np.isfinite(L["C"][1]).all()
+    assert L["C"][0][0] == pytest.approx(np.log(0.9 / 1.1 * 0.3))
