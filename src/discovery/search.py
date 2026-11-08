@@ -38,6 +38,17 @@ N_MIN = 0.1        # a member is "resolvable" at a star if its normal component 
                    # locally a function of the others; where |n_i| -> 0 the scatter-at-fixed-others diverges
 
 
+def rotating_rows(u: np.ndarray) -> np.ndarray:
+    """Rows of the 2-D domain by index: the first rotating row to the last interior row, i.e. without
+    the static row, the node within RNS precision of mass shedding and the Kepler row. On the u grid
+    this is 0.2 <= u <= 0.9956; on a resampled (x, eta) grid the same rows (src/data/resample_eta.py)."""
+    if not (u[0] == 0 and u[-1] == 1.0 and len(u) >= 5):
+        raise ValueError("grid must start at the static row (0) and end at the Kepler row (1)")
+    rot = np.zeros(len(u), bool)
+    rot[1:len(u) - 2] = True
+    return rot
+
+
 def _data_logs(frames, names, idx, ln_ctov):
     """ln y of each observable from the RNS frames: dict name -> (K, Nx, Nu)."""
     from src.discovery.observables import exponents
@@ -123,7 +134,7 @@ def run(rep, frames_path: str, subsample: int = 1, deg_triple: int = 6, deg_pair
 
     valid = data.valid_mask
     x, u = data.x, data.u
-    rot = (u >= U_FIRST - 1e-9) & (u <= U_LAST + 1e-9)
+    rot = rotating_rows(u)
     regions = {
         "2d": stable & valid & rot[None, None, :],
         "static": stable & valid & (u == 0)[None, None, :],
@@ -235,6 +246,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("run", type=Path, help="trained auto-decoder (also fixes splits and normalisation for PCA)")
     ap.add_argument("--pca", type=int, default=0, help="score PCA-k (same train/test EOS) instead of the decoder")
+    ap.add_argument("--phys", action="store_true", help="RUN_DIR is a physics-latent run (src.baselines.physics_latent)")
     ap.add_argument("--frames")
     ap.add_argument("--out", type=Path)
     ap.add_argument("--device", default="auto")
@@ -242,13 +254,17 @@ def main(argv=None) -> int:
     ap.add_argument("--deg-triple", type=int, default=6, help="degree of the model-free polynomial for triples")
     ap.add_argument("--deg-pair", type=int, default=8, help="... and for pairs on a row")
     a = ap.parse_args(argv)
-    from src.discovery.representations import DecoderRep, PCARep
+    from src.discovery.representations import DecoderRep, PCARep, PhysRep
     from src.data.frames import load_frames as _lf
-    ck = load_model(a.run / "last.pt")[1]
-    frames = a.frames or ck["config"]["data"]["path"]
-    rep = DecoderRep(a.run, _lf(frames), a.device)
-    if a.pca:
-        rep = PCARep(rep, a.pca)
+    if a.phys:
+        frames = a.frames or PhysRep.default_frames()
+        rep = PhysRep(a.run, _lf(frames), a.device)
+    else:
+        ck = load_model(a.run / "last.pt")[1]
+        frames = a.frames or ck["config"]["data"]["path"]
+        rep = DecoderRep(a.run, _lf(frames), a.device)
+        if a.pca:
+            rep = PCARep(rep, a.pca)
     tag = "" if (a.deg_triple, a.deg_pair) == (6, 8) else f"_deg{a.deg_triple}"
     out = a.out or a.run / (("search" if not a.pca else f"search_pca{a.pca}") + tag)
     out.mkdir(parents=True, exist_ok=True)

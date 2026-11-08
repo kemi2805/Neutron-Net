@@ -259,3 +259,11 @@ def test_closed_forms_recover_known_relations():
     # I_bar alone cannot carry the chi-dependence: a clearly larger error
     coef = fit_form("WM_Ibar_only_d4", tr)
     assert rel_metrics(predict_form("WM_Ibar_only_d4", coef, te, tr), te["WM"])["all"]["robust"] > 1e-3
+
+
+def test_rotating_rows_by_index():
+    from src.discovery.search import rotating_rows
+    u = np.array([0.0, 0.2, 0.5, 0.9956, 0.9989, 1.0])
+    assert rotating_rows(u).tolist() == [False, True, True, True, False, False]
+    with pytest.raises(ValueError):
+        rotating_rows(np.array([0.1, 0.2, 0.5, 0.9, 0.95, 1.0]))

@@ -90,3 +90,42 @@ class PCARep:
             J = J / vals[:, :, None]
         J[vals <= 0] = np.nan
         return vals, J
+
+
+class PhysRep:
+    """The physics-latent baseline (src/baselines/physics_latent.py): the same decoder with each EOS's
+    code fixed to its standardised EOS features. No inference: test EOS are decoded from their features."""
+    kind = "physics"
+
+    @staticmethod
+    def default_frames(config: str = "configs/phase6.yaml") -> str:
+        import yaml
+        return yaml.safe_load(Path(config).read_text())["data"]["path"]
+
+    def __init__(self, run_dir: Path, data, device: str = "auto", config: str = "configs/phase6.yaml"):
+        import torch
+        import yaml
+        from src.models.neural_field import NeuralField
+        ck = torch.load(Path(run_dir) / "decoder.pt", map_location="cpu", weights_only=True)
+        mc = yaml.safe_load(Path(config).read_text())["model"]
+        names, st = ck["features"], ck["feature_stats"]
+        self.data, self.channel_names = data, list(data.channel_names)
+        idx = [data.feature_names.index(n) for n in names]
+        F = (data.eos_features[:, idx].astype(float) - np.asarray(st["mean"])) / np.asarray(st["std"])
+        dec = NeuralField(len(names), data.n_channels, hidden=int(mc["hidden"]), n_layers=int(mc["n_layers"]),
+                          n_freqs=int(mc["n_freqs"]), film_hidden=int(mc["film_hidden"]),
+                          x_range=[float(data.x[0]), float(data.x[-1])], u_range=[float(data.u[0]), float(data.u[-1])],
+                          log_x=bool(mc.get("log_x", True)))
+        dec.load_state_dict(ck["decoder"])
+        self.decoder = dec.eval()
+        self.mean, self.std = np.asarray(ck["normalizer"]["mean"]), np.asarray(ck["normalizer"]["std"])
+        tr, te = data.indices("train"), data.indices("test")
+        self.train_ids = [data.eos_ids[i] for i in tr]
+        self.test_ids = [data.eos_ids[i] for i in te]
+        self.Z, self.Zte = F[tr], F[te]
+        self.device = pick_device(device)
+        self.label = f"physics latent ({len(names)} features: {Path(run_dir).name})"
+
+    def log_jacobians(self, k_te, ix, iu):
+        return decoder_log_jacobians(self.decoder, self.mean, self.std, self.Zte[k_te],
+                                     self.data.x[ix], self.data.u[iu], device=self.device)

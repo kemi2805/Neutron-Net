@@ -26,7 +26,7 @@ import numpy as np
 from src.discovery.baseline import poly_fit_predict
 from src.discovery.observables import OBSERVABLES
 from src.discovery.score import observable_logs, sqrtm_psd, triple_score
-from src.discovery.search import N_MIN, U_FIRST, U_LAST, _data_logs, fit_ctov_head
+from src.discovery.search import N_MIN, _data_logs, fit_ctov_head, rotating_rows
 
 REFERENCE = [(("Ibar", "C", "chi"), "Ibar"),              # Breu & Rezzolla 2016, I(C, chi)
              (("Rp_Re", "C", "sigma"), "Rp_Re")]         # Papigkiotis et al. 2025, R_p/R_e(C, sigma)
@@ -94,7 +94,7 @@ def run(rep, frames_path: str, candidates) -> tuple[dict, dict]:
     Xi = (Z - Z.mean(0)) @ S_inv_half                        # whitened train codes, identity covariance
     head, head_grad, _ = fit_ctov_head(Z, ln_ctov[tr])
     u = data.u
-    rot = (u >= U_FIRST - 1e-9) & (u <= U_LAST + 1e-9)
+    rot = rotating_rows(u)
     M = stable & data.valid_mask & rot[None, None, :]
     k_te, ix, iu = np.nonzero(M[te])
     vals, J = rep.log_jacobians(k_te, ix, iu)
