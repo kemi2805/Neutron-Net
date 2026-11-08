@@ -241,6 +241,51 @@ def run(frames_path, eval_paths=()) -> dict:
     return res
 
 
+# --- W/M(I_bar, chi): which chart and how many coefficients, and where the large errors sit -------------
+WM_CHARTS = {
+    # name: (inputs(t), fitted target(t), back to W/M(pred, t))
+    "lnWM(lnI, chi2)": (lambda t: [np.log(t["Ibar"]), t["chi"] ** 2], lambda t: np.log(t["WM"]), lambda p, t: np.exp(p)),
+    "lnWM(lnI, lnchi)": (lambda t: [np.log(t["Ibar"]), np.log(t["chi"])], lambda t: np.log(t["WM"]), lambda p, t: np.exp(p)),
+    "lnWM(1/I, chi2)": (lambda t: [1.0 / t["Ibar"], t["chi"] ** 2], lambda t: np.log(t["WM"]), lambda p, t: np.exp(p)),
+    # the search's chart: ln chi(ln I_bar, ln T/W), mapped back to W/M = chi^2/(2 I_bar T/W)
+    "lnchi(lnI, lnTW)": (lambda t: [np.log(t["Ibar"]), np.log(t["TW"])], lambda t: np.log(t["chi"]),
+                         lambda p, t: np.exp(2 * p) / (2 * t["Ibar"] * t["TW"])),
+}
+
+
+def scan_wm(T_tr, T_te, u_te, degrees=(2, 3, 4, 5, 6, 8)) -> dict:
+    out = {}
+    for chart, (inp, tgt, back) in WM_CHARTS.items():
+        Xtr, Xte = inp(T_tr), inp(T_te)
+        mu = [x.mean() for x in Xtr]
+        sd = [x.std() for x in Xtr]
+        z = lambda X: [(x - m) / s for x, m, s in zip(X, mu, sd)]
+        ytr = tgt(T_tr)
+        for d in degrees:
+            A = _mono(z(Xtr), d)
+            ok = np.isfinite(ytr) & np.isfinite(A).all(1)
+            coef, *_ = np.linalg.lstsq(A[ok], ytr[ok], rcond=None)
+            pred = back(_mono(z(Xte), d) @ coef, T_te)
+            out[f"{chart} deg {d}"] = {"n_coef": int(A.shape[1]), **rel_metrics(pred, T_te["WM"], u_te)}
+    return out
+
+
+def residual_profile(r, u, x, k):
+    """Where the relative errors sit: robust sigma and max by u row and by x band, and the worst EOS."""
+    prof = {"by_u": [], "by_x": [], "worst_eos": []}
+    for uu in np.unique(u):
+        s = (u == uu) & np.isfinite(r)
+        if s.sum() >= 10:
+            prof["by_u"].append([float(uu), float(1.4826 * np.median(np.abs(r[s] - np.median(r[s])))), float(np.abs(r[s]).max())])
+    for lo, hi in ((0.3, 0.5), (0.5, 0.7), (0.7, 0.9), (0.9, 1.31)):
+        s = (x >= lo) & (x < hi) & np.isfinite(r)
+        if s.sum() >= 10:
+            prof["by_x"].append([lo, hi, float(1.4826 * np.median(np.abs(r[s] - np.median(r[s])))), float(np.abs(r[s]).max())])
+    worst = sorted({int(kk) for kk in k}, key=lambda kk: -np.nanmax(np.abs(r[k == kk])))[:5]
+    prof["worst_eos"] = [[kk, float(np.nanmax(np.abs(r[k == kk]))), float(np.nanmedian(np.abs(r[k == kk])))] for kk in worst]
+    return prof
+
+
 def _fmt(m):
     if not m:
         return "—"
@@ -307,47 +352,3 @@ def main(argv=None) -> int:
 if __name__ == "__main__":
     raise SystemExit(main())
 
-
-# --- W/M(I_bar, chi): which chart and how many coefficients, and where the large errors sit -------------
-WM_CHARTS = {
-    # name: (inputs(t), fitted target(t), back to W/M(pred, t))
-    "lnWM(lnI, chi2)": (lambda t: [np.log(t["Ibar"]), t["chi"] ** 2], lambda t: np.log(t["WM"]), lambda p, t: np.exp(p)),
-    "lnWM(lnI, lnchi)": (lambda t: [np.log(t["Ibar"]), np.log(t["chi"])], lambda t: np.log(t["WM"]), lambda p, t: np.exp(p)),
-    "lnWM(1/I, chi2)": (lambda t: [1.0 / t["Ibar"], t["chi"] ** 2], lambda t: np.log(t["WM"]), lambda p, t: np.exp(p)),
-    # the search's chart: ln chi(ln I_bar, ln T/W), mapped back to W/M = chi^2/(2 I_bar T/W)
-    "lnchi(lnI, lnTW)": (lambda t: [np.log(t["Ibar"]), np.log(t["TW"])], lambda t: np.log(t["chi"]),
-                         lambda p, t: np.exp(2 * p) / (2 * t["Ibar"] * t["TW"])),
-}
-
-
-def scan_wm(T_tr, T_te, u_te, degrees=(2, 3, 4, 5, 6, 8)) -> dict:
-    out = {}
-    for chart, (inp, tgt, back) in WM_CHARTS.items():
-        Xtr, Xte = inp(T_tr), inp(T_te)
-        mu = [x.mean() for x in Xtr]
-        sd = [x.std() for x in Xtr]
-        z = lambda X: [(x - m) / s for x, m, s in zip(X, mu, sd)]
-        ytr = tgt(T_tr)
-        for d in degrees:
-            A = _mono(z(Xtr), d)
-            ok = np.isfinite(ytr) & np.isfinite(A).all(1)
-            coef, *_ = np.linalg.lstsq(A[ok], ytr[ok], rcond=None)
-            pred = back(_mono(z(Xte), d) @ coef, T_te)
-            out[f"{chart} deg {d}"] = {"n_coef": int(A.shape[1]), **rel_metrics(pred, T_te["WM"], u_te)}
-    return out
-
-
-def residual_profile(r, u, x, k):
-    """Where the relative errors sit: robust sigma and max by u row and by x band, and the worst EOS."""
-    prof = {"by_u": [], "by_x": [], "worst_eos": []}
-    for uu in np.unique(u):
-        s = (u == uu) & np.isfinite(r)
-        if s.sum() >= 10:
-            prof["by_u"].append([float(uu), float(1.4826 * np.median(np.abs(r[s] - np.median(r[s])))), float(np.abs(r[s]).max())])
-    for lo, hi in ((0.3, 0.5), (0.5, 0.7), (0.7, 0.9), (0.9, 1.31)):
-        s = (x >= lo) & (x < hi) & np.isfinite(r)
-        if s.sum() >= 10:
-            prof["by_x"].append([lo, hi, float(1.4826 * np.median(np.abs(r[s] - np.median(r[s])))), float(np.abs(r[s]).max())])
-    worst = sorted({int(kk) for kk in k}, key=lambda kk: -np.nanmax(np.abs(r[k == kk])))[:5]
-    prof["worst_eos"] = [[kk, float(np.nanmax(np.abs(r[k == kk]))), float(np.nanmedian(np.abs(r[k == kk])))] for kk in worst]
-    return prof
