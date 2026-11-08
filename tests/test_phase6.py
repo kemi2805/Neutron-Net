@@ -1,5 +1,6 @@
 """Phase 6 tools: CKA, the decoder critical line, the physics-latent baseline."""
 import json
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -42,6 +43,20 @@ def test_decoder_critical_line_on_an_analytic_field():
     assert np.log(r["x_kepler"]) == pytest.approx(s1, abs=1e-4)
     assert r["R"] == pytest.approx(M1, rel=1e-6) and r["j_Kep"] == pytest.approx(J1 / M1**2, rel=1e-5)
     assert np.isfinite(r["a2"])
+
+
+def test_latent_atlas_on_a_tiny_run(make_cfg, tmp_path):
+    from src.eval.latent_atlas import compute, plot
+    from src.train import train
+    cfg = make_cfg(epochs=3)
+    train(cfg)
+    res = compute(Path(cfg["out_dir"]), k=2, n_eos=4, device="cpu")
+    A = res["_arrays"]
+    assert A["sens"].shape[:2] == (2, len(A["names"])) and np.all(np.nan_to_num(A["sens"]) >= 0)
+    assert A["trav"].shape[:2] == (2, 5) and sum(res["variance_fractions"]) == pytest.approx(1.0)
+    assert res["directions"][0]["top_features"]                 # synthetic file has C_TOV, a, b
+    plot(res, tmp_path)
+    assert (tmp_path / "atlas_sensitivity.png").stat().st_size > 0 and (tmp_path / "atlas_traversals.png").exists()
 
 
 def test_physics_latent_baseline_runs_and_scores(make_cfg, tmp_path):
