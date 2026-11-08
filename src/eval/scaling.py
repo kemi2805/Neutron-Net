@@ -34,13 +34,25 @@ def _load(p: Path):
     return json.loads(p.read_text()) if p.exists() else None
 
 
-def _region_stats(search: dict, reg: str) -> dict:
-    r = search["regions"][reg]
-    lat = np.array([c["latent_scatter"] for c in r["candidates"]])
-    dat = np.array([c["data_scatter"] for c in r["candidates"]])
+CTOV_OBS = {"C", "sigma"}   # observables that need C_TOV, i.e. the latent world's head ln C_TOV(z)
+
+
+def _spearman(a, b) -> float:
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    ok = np.isfinite(a) & np.isfinite(b)
+    ra, rb = np.argsort(np.argsort(a[ok])), np.argsort(np.argsort(b[ok]))
+    return float(np.corrcoef(ra, rb)[0, 1]) if ok.sum() > 2 else float("nan")
+
+
+def _region_stats(search: dict, reg: str, no_ctov: bool = False) -> dict:
+    """Spearman latent vs model-free and the latent / model-free ratio (median, 16-84 %) over the
+    candidates of a region; no_ctov: only candidates without C or sigma (independent of the C_TOV head)."""
+    cands = [c for c in search["regions"][reg]["candidates"] if not (no_ctov and CTOV_OBS & set(c["subset"]))]
+    lat = np.array([c["latent_scatter"] for c in cands])
+    dat = np.array([c["data_scatter"] for c in cands])
     ok = np.isfinite(lat) & np.isfinite(dat) & (dat > 0)
     q = np.quantile(lat[ok] / dat[ok], [0.16, 0.5, 0.84])
-    return {"spearman": r["spearman_latent_vs_data"], "ratio_median": float(q[1]),
+    return {"spearman": _spearman(lat, dat), "ratio_median": float(q[1]),
             "ratio_16": float(q[0]), "ratio_84": float(q[2]), "n": int(ok.sum())}
 
 
@@ -57,15 +69,20 @@ def _member(search: dict, members: set, name: str) -> dict:
     raise KeyError(members)
 
 
-def _top_agreement(search: dict, ref: dict, k: int = 12) -> dict:
-    """The run's latent scatter for the top-k triples of the reference (by reference latent score):
-    median |ln(latent / reference latent)|, and the share of the reference top k in the run's top k."""
-    rc = {tuple(c["subset"]): c for c in search["regions"]["2d"]["candidates"]}
-    top = ref["regions"]["2d"]["candidates"][:k]
+def _top_agreement(search: dict, ref: dict, k: int = 12, no_ctov: bool = False) -> dict:
+    """The run's latent scores against the reference run's (N800_s0), triples: Spearman over all
+    candidates, median |ln(latent / reference latent)| over the reference top k, and the share of
+    the reference top k in the run's top k. no_ctov: candidates without C or sigma only."""
+    keep = lambda c: not (no_ctov and CTOV_OBS & set(c["subset"]))
+    mine = [c for c in search["regions"]["2d"]["candidates"] if keep(c)]
+    refc = [c for c in ref["regions"]["2d"]["candidates"] if keep(c)]
+    rc = {tuple(c["subset"]): c for c in mine}
+    top = refc[:k]
     d = [abs(math.log(rc[tuple(c["subset"])]["latent_scatter"] / c["latent_scatter"])) for c in top]
-    mine = {tuple(c["subset"]) for c in search["regions"]["2d"]["candidates"][:k]}
     return {"median_abs_log_ratio": float(np.median(d)),
-            "top_overlap": len(mine & {tuple(c["subset"]) for c in top}) / k}
+            "top_overlap": len({tuple(c["subset"]) for c in mine[:k]} & {tuple(c["subset"]) for c in top}) / k,
+            "spearman_vs_ref": _spearman([rc[tuple(c["subset"])]["latent_scatter"] for c in refc],
+                                         [c["latent_scatter"] for c in refc])}
 
 
 def collect_run(d: Path, ref_search: dict | None) -> dict:
@@ -99,6 +116,7 @@ def collect_run(d: Path, ref_search: dict | None) -> dict:
         if s is None:
             continue
         row[f"search_{tag}"] = {reg: _region_stats(s, reg) for reg in s["regions"]}
+        row[f"search_{tag}_noctov"] = {reg: _region_stats(s, reg, True) for reg in ("2d", "kepler")}
         if tag == "own":
             row["floor_2d"] = s["regions"]["2d"]["floor"]
             row["floor_kepler"] = s["regions"]["kepler"]["floor"]
@@ -106,16 +124,34 @@ def collect_run(d: Path, ref_search: dict | None) -> dict:
             row["relations"] = {k: _member(s, mem, name) for k, (mem, name) in KEY_RELATIONS.items()}
             if ref_search is not None:
                 row["top12_vs_N800_s0"] = _top_agreement(s, ref_search)
+                row["top12_vs_N800_s0_noctov"] = _top_agreement(s, ref_search, no_ctov=True)
         else:
             row["relations_data_all"] = {k: _member(s, mem, name)["data"] for k, (mem, name) in KEY_RELATIONS.items()}
             row["relations_dep_all"] = {k: {q: _member(s, mem, name)[q] for q in ("dependent", "dep_latent", "dep_data")}
                                         for k, (mem, name) in KEY_RELATIONS.items()}
+    own, full = _load(d / "search_deg12" / "search.json"), _load(d / "search_deg12_ctlall" / "search.json")
+    if own is not None and full is not None:
+        # the model-free control fitted on the run's N EOS against the one fitted on all 800 (same
+        # candidates, dependents and test stars): how many EOS the regression route needs
+        row["modelfree_N_vs_800"] = {}
+        for reg in ("2d", "kepler"):
+            fc = {(tuple(c["subset"]), c["dependent"]): c["data_scatter"] for c in full["regions"][reg]["candidates"]}
+            for no_c in (False, True):
+                rr = [c["data_scatter"] / fc[(tuple(c["subset"]), c["dependent"])]
+                      for c in own["regions"][reg]["candidates"]
+                      if (tuple(c["subset"]), c["dependent"]) in fc and not (no_c and CTOV_OBS & set(c["subset"]))]
+                q = np.quantile(rr, [0.16, 0.5, 0.84, 0.95])
+                row["modelfree_N_vs_800"][reg + ("_noctov" if no_c else "")] = {
+                    "median": float(q[1]), "q16": float(q[0]), "q84": float(q[2]), "q95": float(q[3]), "max": float(max(rr))}
     cp = _load(d / "critical_pairs" / "critical_pairs.json")
     if cp:
         y = np.asarray(cp["y"])
         i1 = int(np.argmin(abs(y - 1.0)))
-        row["critical_pairs"] = {"R_latent": cp["R"]["latent"], "R_rns": cp["R"]["rns"],
-                                 "M_y1_latent": cp["M_at_y"]["latent"][i1], "M_y1_rns": cp["M_at_y"]["rns"][i1],
+        ratio = lambda q: float(np.median(np.asarray(cp[q]["latent"])[y >= 0.25] / np.asarray(cp[q]["rns"])[y >= 0.25]))
+        # M_crit/M_TOV at y = 1 is R by construction; R_p/R_e at y = 1 and the ratios along the line add to it
+        row["critical_pairs"] = {"R_latent": cp["R"]["latent"], "R_rns": cp["R"]["rns"], "n_ok": cp["n_ok"],
+                                 "Rp_y1_latent": cp["Rp_at_y"]["latent"][i1], "Rp_y1_rns": cp["Rp_at_y"]["rns"][i1],
+                                 "M_line_ratio": ratio("M_at_y"), "Rp_line_ratio": ratio("Rp_at_y"),
                                  "jK_at_C_latent": cp["jK_at_C_TOV"]["latent"], "jK_at_C_rns": cp["jK_at_C_TOV"]["rns"]}
     return row
 
@@ -172,6 +208,8 @@ METRICS = {
     "static_abs_heldout": (lambda r: r["static_abs_heldout"], "static row, largest absolute error"),
     "nmse_pca_heldout": (lambda r: r["nmse_pca_heldout"], "PCA-16 on the same N EOS, held-out nMSE"),
     "nmse_capacity": (lambda r: r["nmse_capacity"], "train EOS, learned codes (fit)"),
+    "nmse_gap": (lambda r: r["nmse_heldout"] - r["nmse_capacity"], "generalisation gap: held-out minus train-fit nMSE"),
+    "nmse_train_refit": (lambda r: r["nmse_train_refit"], "train EOS, codes re-fitted from z = 0"),
     "R_err_median": (lambda r: r["R_err_median"], "decoder critical line: median |R - R_RNS|"),
     "floor_TW": (lambda r: r["floor_2d"]["TW"], "decoder floor of ln T/W, 2-D domain"),
     "floor_chi": (lambda r: r["floor_2d"]["chi"], "decoder floor of ln chi"),
@@ -183,15 +221,33 @@ METRICS = {
     "spearman_def_2d_own": (lambda r: 1 - r["search_own"]["2d"]["spearman"], "1 - Spearman, triples, own control"),
     "spearman_def_2d_all": (lambda r: 1 - r["search_all"]["2d"]["spearman"], "1 - Spearman, triples, 800-EOS control"),
     "spearman_def_kep_all": (lambda r: 1 - r["search_all"]["kepler"]["spearman"], "1 - Spearman, Kepler pairs, 800-EOS control"),
+    "spearman_def_2d_noctov": (lambda r: 1 - r["search_all_noctov"]["2d"]["spearman"],
+                               "1 - Spearman, triples without C/sigma, 800-EOS control"),
+    "spearman_def_kep_noctov": (lambda r: 1 - r["search_all_noctov"]["kepler"]["spearman"],
+                                "1 - Spearman, Kepler pairs without C/sigma, 800-EOS control"),
+    "ratio_2d_noctov": (lambda r: r["search_all_noctov"]["2d"]["ratio_median"],
+                        "latent / model-free (800 EOS), triples without C/sigma, median"),
+    "ratio_kep_noctov": (lambda r: r["search_all_noctov"]["kepler"]["ratio_median"],
+                         "latent / model-free (800 EOS), Kepler pairs without C/sigma, median"),
+    "mf_excess_2d": (lambda r: r["modelfree_N_vs_800"]["2d"]["median"] - 1,
+                     "model-free control fitted on N EOS: median excess scatter over the 800-EOS fit, triples"),
+    "mf_excess_2d_q95": (lambda r: r["modelfree_N_vs_800"]["2d"]["q95"] - 1, "... 95th percentile over triples"),
     "ratio_2d_all": (lambda r: r["search_all"]["2d"]["ratio_median"], "latent / model-free (800 EOS), triples, median"),
     "ratio_kep_all": (lambda r: r["search_all"]["kepler"]["ratio_median"], "latent / model-free (800 EOS), Kepler, median"),
     "top12_dev": (lambda r: r["top12_vs_N800_s0"]["median_abs_log_ratio"], "top-12 triples: median |ln latent(N)/latent(800)|"),
+    "top12_dev_noctov": (lambda r: r["top12_vs_N800_s0_noctov"]["median_abs_log_ratio"],
+                         "top-12 triples without C/sigma: median |ln latent(N)/latent(800, s0)|"),
+    "spearman_def_vs800_noctov": (lambda r: 1 - r["top12_vs_N800_s0_noctov"]["spearman_vs_ref"],
+                                  "1 - Spearman of latent(N) vs latent(800, s0), triples without C/sigma"),
+    "R_scatter_ratio": (lambda r: r["critical_pairs"]["R_latent"] / r["critical_pairs"]["R_rns"],
+                        "population scatter of R = M_crit(y=1)/M_TOV: latent / RNS lines"),
     "chi_Ibar_TW": (lambda r: r["relations"]["chi(Ibar,TW)"]["latent"], "latent scatter of chi at fixed (Ibar, T/W)"),
     "Ibar_C_chi": (lambda r: r["relations"]["Ibar(C,chi)"]["latent"], "latent scatter of Ibar at fixed (C, chi)"),
 }
-FIT = ("nmse_heldout", "med_rel_heldout", "rp99_heldout", "static_abs_heldout", "nmse_pca_heldout", "R_err_median",
+FIT = ("nmse_heldout", "nmse_capacity", "nmse_gap", "med_rel_heldout", "rp99_heldout", "static_abs_heldout", "nmse_pca_heldout", "R_err_median",
        "floor_TW", "floor_chi", "floor_Ibar", "floor_C", "floor_M", "floor_median", "ctov_head_1mR2",
-       "spearman_def_2d_all", "spearman_def_kep_all", "top12_dev")
+       "spearman_def_2d_all", "spearman_def_kep_all", "spearman_def_2d_noctov", "spearman_def_kep_noctov",
+       "top12_dev", "top12_dev_noctov", "spearman_def_vs800_noctov", "mf_excess_2d", "mf_excess_2d_q95")
 
 
 def summarize(rows: list[dict]) -> dict:
@@ -218,86 +274,117 @@ def plot(rows: list[dict], fits: dict, out: Path) -> None:
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     S1, S2, S3 = "#2a78d6", "#eb6834", "#1baf7a"
-    INK, INK2, GRID = "#0b0b0b", "#52514e", "#e4e3df"
+    INK, INK2, GRID, BG = "#0b0b0b", "#52514e", "#e4e3df", "#fcfcfb"
     plt.rcParams.update({"font.size": 9, "axes.edgecolor": INK2, "axes.labelcolor": INK, "xtick.color": INK2,
                          "ytick.color": INK2, "axes.titlesize": 9.5, "axes.titleweight": "bold",
-                         "legend.frameon": False, "legend.fontsize": 8, "figure.facecolor": "#fcfcfb",
-                         "axes.facecolor": "#fcfcfb", "savefig.facecolor": "#fcfcfb"})
+                         "legend.frameon": False, "legend.fontsize": 8, "figure.facecolor": BG,
+                         "axes.facecolor": BG, "savefig.facecolor": BG})
     main = [r for r in rows if not r["tag"]]
-    Nx = np.geomspace(40, 1.2e6, 50)
+    Nx = np.geomspace(800, 1.2e6, 40)
 
-    def series(ax, name, color, label, extrap=True):
-        N, y = _series(main, METRICS[name][0])
-        ax.plot(N, y, "o", ms=5, mfc=color, mec="#fcfcfb", mew=1.0, color=color, label=label, zorder=3)
+    def series(ax, get, color, label, fit=None, ls_fit=":"):
+        N, y = _series(main, get if callable(get) else METRICS[get][0])
+        if not len(N):
+            return
+        ax.plot(N, y, "o", ms=5, mfc=color, mec=BG, mew=1.0, label=label, zorder=3)
         ns = sorted(set(N.tolist()))
         ax.plot(ns, [y[N == n].mean() for n in ns], "-", lw=1.5, color=color, zorder=2)
-        f = fits.get(name, {})
-        if extrap and "power" in f:
-            p = f["power"]
-            ax.plot(Nx[Nx >= 800], p["a"] * Nx[Nx >= 800] ** -p["b"], ":", lw=1.5, color=color, zorder=1)
-        if extrap and "floor_fit" in f:
+        f = fits.get(fit or "", {})
+        if "power" in f and ls_fit == ":":
+            ax.plot(Nx, f["power"]["a"] * Nx ** -f["power"]["b"], ":", lw=1.5, color=color, zorder=1)
+        if "floor_fit" in f and ls_fit == "--":
             q = f["floor_fit"]
-            ax.plot(Nx[Nx >= 800], q["c"] + q["a"] * Nx[Nx >= 800] ** -q["b"], "--", lw=1.0, color=color, alpha=0.7,
-                    zorder=1)
+            ax.plot(Nx, q["c"] + q["a"] * Nx ** -q["b"], "--", lw=1.2, color=color, zorder=1)
 
-    fig, axs = plt.subplots(2, 3, figsize=(12, 7))
+    fig, axs = plt.subplots(3, 3, figsize=(12.5, 10.5))
     for ax in axs.flat:
         ax.set_xscale("log")
         ax.grid(True, which="major", color=GRID, lw=0.6)
         ax.set_axisbelow(True)
-        for s in ("top", "right"):
-            ax.spines[s].set_visible(False)
-        ax.axvspan(800, 1.2e6, color=GRID, alpha=0.35, lw=0)
+        for sp in ("top", "right"):
+            ax.spines[sp].set_visible(False)
         ax.set_xlim(40, 1.2e6)
         ax.set_xlabel("training EOS, N")
 
+    for ax in axs[0]:
+        ax.axvspan(800, 1.2e6, color=GRID, alpha=0.35, lw=0)
     a = axs[0, 0]
-    series(a, "nmse_heldout", S1, "network z = 16")
-    series(a, "nmse_pca_heldout", S2, "PCA-16")
-    a.set(yscale="log", ylabel="held-out nMSE", title="Reconstruction, test EOS (Phase 6)")
-    a.legend(loc="upper right")
+    series(a, "nmse_heldout", S1, "held-out (test EOS)")
+    series(a, "nmse_capacity", S2, "fit (train EOS)", "nmse_capacity")
+    series(a, "nmse_gap", S3, "gap = held-out − fit", "nmse_gap")
+    a.set(yscale="log", ylim=(1e-9, 1e-4), ylabel="nMSE (normalised channels)",
+          title="Reconstruction: fit and generalisation")
+    a.legend(loc="lower right")
 
     a = axs[0, 1]
-    series(a, "med_rel_heldout", S1, "median rel. error")
-    series(a, "rp99_heldout", S2, "worst-channel p99, rotating")
-    series(a, "static_abs_heldout", S3, "static row, max abs")
-    a.set(yscale="log", ylabel="error", title="Reconstruction errors (physical units)")
+    series(a, "med_rel_heldout", S1, "median rel. error", "med_rel_heldout", "--")
+    series(a, "rp99_heldout", S2, "worst-channel p99, rotating", "rp99_heldout", "--")
+    series(a, "static_abs_heldout", S3, "static row, max abs", "static_abs_heldout", "--")
+    a.set(yscale="log", ylabel="error (physical units)", title="Reconstruction errors, held-out stars")
     a.legend(loc="upper right")
 
     a = axs[0, 2]
-    series(a, "floor_TW", S1, "ln T/W (worst)")
-    series(a, "floor_Ibar", S2, "ln Ī")
-    series(a, "floor_chi", S3, "ln χ")
-    a.set(yscale="log", ylabel="RMS error of ln y (test stars)", title="Decoder floor of the score")
+    series(a, "floor_TW", S1, "ln T/W (worst)", "floor_TW", "--")
+    series(a, "floor_Ibar", S2, "ln Ī", "floor_Ibar", "--")
+    series(a, "floor_chi", S3, "ln χ", "floor_chi", "--")
+    a.set(yscale="log", ylabel="RMS error of ln y, test stars", title="Decoder floor of the score")
     a.legend(loc="upper right")
 
     a = axs[1, 0]
-    for name, color, label in (("spearman_def_2d_all", S1, "triples (118)"),
-                               ("spearman_def_kep_all", S2, "Kepler pairs (45)")):
-        series(a, name, color, label, extrap=False)
-    a.set(yscale="log", ylabel="1 − Spearman ρ", title="Ranking: latent vs model-free (800 EOS)")
+    series(a, "spearman_def_2d_all", S1, "latent vs model-free, all 118 triples")
+    series(a, "spearman_def_2d_noctov", S2, "latent vs model-free, 55 without C, σ")
+    series(a, "spearman_def_vs800_noctov", S3, "latent(N) vs latent(800), without C, σ")
+    a.set(yscale="log", ylim=(1e-4, 5), ylabel="1 − Spearman ρ", title="Ranking of the triples")
     a.legend(loc="upper right")
 
     a = axs[1, 1]
-    for name, color, label in (("ratio_2d_all", S1, "triples"), ("ratio_kep_all", S2, "Kepler pairs")):
-        series(a, name, color, label, extrap=False)
+    series(a, "ratio_2d_all", S1, "triples, all")
+    series(a, "ratio_2d_noctov", S2, "triples without C, σ")
+    series(a, "ratio_kep_noctov", S3, "Kepler pairs without C, σ")
     a.axhline(1.0, color=INK2, lw=0.8)
-    a.set(ylabel="latent / model-free scatter, median", title="Size: latent vs model-free (800 EOS)")
+    a.set(ylabel="latent / model-free (800 EOS), median", title="Size of the latent score")
     a.legend(loc="upper right")
 
     a = axs[1, 2]
-    for name, color, label, ref in (("chi_Ibar_TW", S1, "χ at fixed (Ī, T/W)", "chi(Ibar,TW)"),
-                                    ("Ibar_C_chi", S2, "Ī at fixed (C, χ)", "Ibar(C,chi)")):
-        series(a, name, color, label, extrap=False)
-        d = [r["relations_data_all"][ref] for r in main if r.get("relations_data_all", {}).get(ref)]
+    for key, color, label in (("chi(Ibar,TW)", S1, "χ at fixed (Ī, T/W)"), ("Ibar(C,chi)", S2, "C at fixed (Ī, χ) (BR16)")):
+        series(a, lambda r, k=key: r["relations_dep_all"][k]["dep_latent"], color, label + ", latent")
+        d = [r["relations_dep_all"][key]["dep_data"] for r in main if "relations_dep_all" in r]
         if d:
-            a.axhline(np.mean(d), color=color, lw=0.8, ls="-.")
-    a.set(yscale="log", ylabel="relative scatter (latent)", title="Key relations (dash-dot: model-free, 800)")
-    a.legend(loc="center right")
+            a.axhline(np.mean(d), color=color, lw=1.0, ls="-.", label=label + ", model-free")
+    a.set(yscale="log", ylim=(5e-4, 0.6), ylabel="relative scatter", title="Two relations: latent vs model-free (800)")
+    a.legend(loc="upper right", fontsize=7.5)
 
-    fig.text(0.5, 0.005, "points: runs (seeds); line: mean per N; dotted: power law, dashed: power law + floor, "
-             "extrapolated (shaded: N > 800)", ha="center", color=INK2, fontsize=8)
-    fig.tight_layout(rect=(0, 0.02, 1, 1))
+    a = axs[2, 0]
+    series(a, "ctov_head_1mR2", S1, "C_TOV(z) head, 1 − R² (test)")
+    series(a, "floor_C", S2, "floor of ln C")
+    a.set(yscale="log", ylabel="", title="Compactness needs a head ln C_TOV(z)")
+    a.legend(loc="upper right")
+
+    a = axs[2, 1]
+    series(a, lambda r: r["modelfree_N_vs_800"]["2d"]["median"], S1, "median over triples")
+    series(a, lambda r: r["modelfree_N_vs_800"]["2d"]["q95"], S2, "95th percentile")
+    series(a, lambda r: r["modelfree_N_vs_800"]["2d"]["max"], S3, "maximum")
+    a.axhline(1.0, color=INK2, lw=0.8)
+    a.set(ylabel="model-free scatter, N-EOS / 800-EOS fit", title="The model-free control needs few EOS")
+    a.legend(loc="upper right")
+
+    a = axs[2, 2]
+    series(a, lambda r: r["critical_pairs"]["R_latent"] / r["critical_pairs"]["R_rns"], S1, "R = M_crit(y=1)/M_TOV")
+    series(a, lambda r: r["critical_pairs"]["Rp_y1_latent"] / r["critical_pairs"]["Rp_y1_rns"], S2, "R_p/R_e at y = 1")
+    series(a, lambda r: r["critical_pairs"]["jK_at_C_latent"] / r["critical_pairs"]["jK_at_C_rns"], S3, "j_Kep at fixed C_TOV")
+    a.axhline(1.0, color=INK2, lw=0.8)
+    a.set(ylabel="population scatter, latent / RNS lines", title="Critical line (finite differences)")
+    a.legend(loc="upper left")
+
+    from matplotlib.ticker import FixedLocator, NullLocator, ScalarFormatter
+    for a in list(axs[1]) + list(axs[2]):                    # no extrapolation drawn: measured range only
+        a.set_xlim(40, 1000)
+        a.xaxis.set_major_locator(FixedLocator([50, 100, 200, 400, 800]))
+        a.xaxis.set_major_formatter(ScalarFormatter())
+        a.xaxis.set_minor_locator(NullLocator())
+    fig.text(0.5, 0.004, "points: runs (seeds); solid: mean per N; top row: dotted = power law, dashed = power law + constant, "
+             "extrapolated past N = 800 (shaded) at fixed model size and optimiser steps", ha="center", color=INK2, fontsize=8)
+    fig.tight_layout(rect=(0, 0.015, 1, 1))
     fig.savefig(out / "scaling.png", dpi=140)
     plt.close(fig)
 
