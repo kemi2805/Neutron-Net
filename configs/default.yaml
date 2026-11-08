@@ -14,12 +14,12 @@ data:
     n_u: 16
     seed: 0
 
-model:
-  latent_dim: 4         # dim(z); choose it with src.eval.latent_dim
-  hidden: 128
-  n_layers: 4
-  n_freqs: 4            # low-frequency Fourier features -> smooth derivatives
-  film_hidden: 64
+model:                  # size from the capacity sweep on real RNS frames (README, point M_f8_z16)
+  latent_dim: 16        # dim(z); on real frames z = 4 does not beat PCA, z = 16 is 35x below it (src.eval.latent_dim)
+  hidden: 256
+  n_layers: 6
+  n_freqs: 8            # low-frequency Fourier features -> smooth derivatives
+  film_hidden: 128
   log_x: true           # x is log-spaced, so feed log(x)
   code_init_std: 0.1
 

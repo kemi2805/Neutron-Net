@@ -20,7 +20,7 @@ chi = J/M², I-bar, Q-bar, Omega/Omega_K, T/W and M_0/M, with a mask for failed 
 ## Model
 
 * **Auto-decoder** (DeepSDF style): there is no encoder; each training EOS owns a learnable code
-  `z` (`nn.Embedding`, dim 1 to 8). Codes for new EOSs are fitted with the decoder frozen.
+  `z` (`nn.Embedding`, dim 16 by default). Codes for new EOSs are fitted with the decoder frozen.
 * **Neural-field decoder** `f(z, x, u) -> C channels`: a coordinate MLP on low-frequency Fourier
   features of (x, u), with every layer FiLM-modulated by z and smooth (SiLU) activations. It is
   differentiable in x, u and z, so derivatives such as dM/dx, dJ/du or df/dz come from autograd.
@@ -132,6 +132,74 @@ a wrong path fails instead of silently producing synthetic data.
 This trains (or resumes) one model per dimension under `runs/latent_dim/dim_<d>/` and writes
 `results.json`, `results.csv` and `latent_dim.png`: held-out-pixel MSE (normalised units) for the
 auto-decoder, PCA-k and the train-mean frame.
+
+## Network capacity on real RNS frames
+
+`src/eval/capacity_sweep.py` trains one size and scores it against PCA-k (k = dim z) on the test
+EOSs. **heldout** fits each test EOS's code on half of its stars and scores the other half.
+`slurm/goethe_capacity.sh` runs the sweep points on Goethe GPUs.
+
+Run of 2026-11-07/08 on `frames_dense.h5` (772 EOSs: 618 train, 77 test; 8 channels on 64 x 32),
+`configs/capacity.yaml` (400 epochs, batch 8192, lr 2e-3), one seed:
+
+| point | hidden x layers, freqs | params | z | nMSE train | nMSE train re-fit | **nMSE held-out** | PCA-z | median rel | p99 rel, u > 0 |
+|---|---|---|---|---|---|---|---|---|---|
+| S_f4_z4   | 128 x 4, 4   | 186k | 4  | 1.1e-5 | 4.4e-4 | 7.3e-4 | 6.2e-4 | 1.1e-3 | 6.7e-2 |
+| M_f8_z4   | 256 x 6, 8   | 737k | 4  | 1.6e-6 | 5.6e-4 | 5.3e-4 | 6.2e-4 | 9.6e-4 | 6.1e-2 |
+| S_f4_z6   | 128 x 4, 4   | 186k | 6  | 8.8e-6 | 2.1e-5 | 6.4e-5 | 1.9e-4 | 3.4e-4 | 2.4e-2 |
+| M_f8_z6   | 256 x 6, 8   | 737k | 6  | 2.4e-6 | 2.3e-5 | 1.8e-4 | 1.9e-4 | 3.6e-4 | 3.0e-2 |
+| S_f4_z8   | 128 x 4, 4   | 186k | 8  | 3.0e-6 | 8.9e-6 | 3.1e-5 | 1.2e-4 | 1.8e-4 | 1.3e-2 |
+| M_f4_z8   | 256 x 6, 4   | 733k | 8  | 8.2e-7 | 1.9e-6 | 1.5e-5 | 1.2e-4 | 1.7e-4 | 1.2e-2 |
+| M_f8_z8   | 256 x 6, 8   | 737k | 8  | 1.5e-6 | 4.2e-6 | 1.4e-5 | 1.2e-4 | 1.7e-4 | 1.1e-2 |
+| L_f8_z8   | 512 x 6, 8   | 2.1M | 8  | 3.2e-6 | 3.3e-5 | 4.0e-5 | 1.2e-4 | 2.5e-4 | 1.5e-2 |
+| L_f16_z8  | 512 x 6, 16  | 2.1M | 8  | 1.0e-6 | 4.2e-6 | 1.4e-5 | 1.2e-4 | 1.7e-4 | 1.3e-2 |
+| S_f4_z12  | 128 x 4, 4   | 187k | 12 | 9.3e-7 | 8.7e-7 | 1.8e-6 | 3.9e-5 | 9.1e-5 | 5.6e-3 |
+| S_f4_z16  | 128 x 4, 4   | 187k | 16 | 4.5e-7 | 4.1e-7 | 6.5e-7 | 1.8e-5 | 7.3e-5 | 4.2e-3 |
+| **M_f8_z16** | 256 x 6, 8 | 738k | 16 | 3.0e-7 | 2.9e-7 | **5.0e-7** | 1.8e-5 | 5.2e-5 | 3.2e-3 |
+| L_f8_z16  | 512 x 6, 8   | 2.1M | 16 | 3.0e-7 | 2.9e-7 | 4.7e-7 | 1.8e-5 | 5.5e-5 | 3.4e-3 |
+| XL_f8_z16 | 1024 x 8, 8  | 9.5M | 16 | 7.7e-7 | 1.1e-6 | 1.8e-6 | 1.8e-5 | 1.3e-4 | 6.9e-3 |
+
+The table's columns:
+
+* **nMSE:** normalised units.
+* **Train re-fit:** train EOSs with codes re-fitted from z = 0, the same way as for test EOSs.
+* **Median rel:** median over channels of each channel's median relative error, on held-out stars.
+* **p99 rel:** the worst channel's 99th percentile on rotating held-out stars.
+* **PCA-z:** at the same k, its median and p99 are 1.1e-3 / 7.1e-2 (k = 4), 5.0e-4 / 3.2e-2 (k = 8)
+  and 2.1e-4 / 9.3e-3 (k = 16).
+
+Findings:
+
+* **The decoder is large enough; dim z is the limit.**
+  * At z = 16 the smallest decoder (S, 186k parameters) is within 1.4x of the best result.
+  * Going from M (737k) to L (2.1M) gains nothing.
+  * XL (9.5M) does worse: at lr 2e-3 its loss spikes repeatedly, so this is an optimisation effect,
+    not a capacity one.
+* **z = 4 is no better than PCA.**
+  * The training EOSs are fitted to 1e-5, but codes re-fitted from z = 0 reach only 4e-4. They land
+    far from the learned codes (RMS distance 0.29 against a code RMS of 0.58), so inference finds
+    a wrong minimum.
+  * Held-out validation error rises during training.
+* **z = 6 and 8 work, with a gap.**
+  * At z = 6 the S decoder beats PCA by 3x, while M only matches it.
+  * At z = 8 every decoder beats PCA, by 3x to 9x.
+  * Held-out error is still 7x to 70x above the training-EOS error.
+* **z >= 12 works.**
+  * Re-fitted codes match the learned ones.
+  * Held-out error is within 2x of the training-EOS error.
+  * At z = 16 the held-out error is 35x below PCA-16. Per channel, the median relative error is
+    2e-5 to 1.5e-4 and the p99 on rotating stars is 2e-4 to 3.2e-3 (worst channel: T/W).
+* **Default:** `configs/default.yaml` now uses M_f8_z16. S_f4_z16 is the cheap alternative
+  (6 min instead of 13 min per 400 epochs on one GPU).
+* **Static stars are not exactly zero.**
+  * chi, Omega/Omega_K, T/W and eta are exactly 0 at u = 0. The network misses this by up to ~1e-3
+    in absolute error, while PCA reproduces it exactly.
+  * A hard constraint would fix it.
+
+```bash
+sbatch slurm/goethe_capacity.sh 0 1 2 3 4        # points by index, one GPU each
+python -m src.eval.capacity_sweep --summarize /work/astro/miler/neutron_net/capacity
+```
 
 ## Related work
 
