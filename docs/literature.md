@@ -697,6 +697,10 @@ Our Kepler-model numbers, taken apart:
   - It lies between BR16 (0.630) and ours (0.719).
   - Both literature values are below ours, so the offset is not yet shown to be a pure definition difference.
   - Worth checking: the unit conversion of RNS's Ω output; Ω at the maximum-frequency Kepler model against the maximum-mass one; and whether R_TOV is the areal radius.
+  - **Added in §2.9: Koliogiannis & Moustakidis 2020 support our value.**
+    - **Static normalisation:** their Table 2 gives f_K = 1266.68 Hz × (M_TOV/M☉)^½(10 km/R_TOV)^{3/2}, i.e. Ω_K ≈ 0.691 √(M_TOV/R_TOV³), with relative error 5.6 %, from 23 EOSs computed with RNS. Ours (0.719) is 4 % above it, inside their error. BR16's 0.630 is 9 % below it.
+    - **Own-model normalisation:** for the model's own M and R, they give 1781.90 Hz (≤ 1 %), i.e. Ω_K ≈ 0.972 √(M/R³), matching our 0.98.
+    - **Conclusion:** the b₃ discrepancy most likely lies in BR16, not in our data.
 
 **Most, Papenfort, Weih & Rezzolla 2020, Eq. (4) (arXiv:2006.14601).**
 - **χ_Kep.** Defined as "the maximum dimensionless spin at the mass shedding limit". Footnote 1 adds that the maximum mass under uniform rotation is the end of neither the turning-point line nor the neutral-stability line, and is larger than both. Which Kepler model gives χ_Kep (maximum spin on the Kepler sequence, end of the critical line, or maximum mass) is not stated: **UNVERIFIED**.
@@ -707,6 +711,57 @@ Our Kepler-model numbers, taken apart:
 - **Yes, the same model.** η := M_b/M_max ≃ 1.171 is the baryon-to-gravitational mass ratio of the **maximum-mass model on the mass-shedding sequence**. Fig. 2 shows M_b/M along each EOS's Kepler sequence, and the caption gives η as the mean of M₀/M at the maximum-mass points.
 - **σ = 6.8 × 10⁻³** is the spread across EOSs.
 - **Which model "M_max" means.** The symbol is M_max, but the model meant is what Musolino et al. call M_max,Kep, ≲ 1 % above the end of the critical line. Compare with the frames' M₀/M at the maximum-mass u = 1 node, not at the end of the critical line.
+
+### 2.9 Phase 7 candidates: prior art
+
+Checked on 2026-11-08: full texts on arXiv (HTML), and journal references from the arXiv abstract pages.
+
+**Searches run:**
+- web searches for T/|W| relations, gravitational binding energy against I, Kepler Ω against the rotating star's own M and R_e, and oblateness against T/|W|;
+- grep through the full texts already held for §1–§2: BR16, Papigkiotis & Pappas 2023, Papigkiotis et al. 2025 (×2), Krüger & Völkel 2023, Krüger & Celato, Musolino, Haensel et al. 2009.
+
+"Not found" means that, not "does not exist". Papers I did not open in full are marked UNVERIFIED.
+
+**New references, all verified on the abstract page and read in full text:**
+- R. Jiang, D. Wen, H. Chen (2019), *Universal behavior of compact star based upon gravitational binding energy*, arXiv:1911.10935, PRD 100, 123010, doi:10.1103/PhysRevD.100.123010.
+- Y. Gao, L. Shao, J. Steinhoff (2023), *A tight universal relation between the shape eccentricity and the moment of inertia for rotating neutron stars*, arXiv:2303.14130, ApJ 954, 16, doi:10.3847/1538-4357/ace776.
+- F. Cipolletta et al. (2015), *Fast rotating neutron stars with realistic nuclear matter equation of state*, arXiv:1506.05926, PRD 92, 023007, doi:10.1103/PhysRevD.92.023007.
+- P. S. Koliogiannis, Ch. C. Moustakidis (2020), *Effects of the equation of state on the bulk properties of maximally-rotating neutron stars*, arXiv:1907.13375, PRC 101, 015805, doi:10.1103/PhysRevC.101.015805.
+- A. W. Steiner et al. (2016), *Neutron star radii, universal relations, and the role of prior distributions*, arXiv:1510.07515, EPJA 52, 18, doi:10.1140/epja/i2016-16018-1. Section read only.
+- W. Sun, D. Wen, J. Wang (2020), *New quasi-universal relations for static and rapid rotating neutron stars*, arXiv:2008.02958, PRD 102, 023039, doi:10.1103/PhysRevD.102.023039. Found by following the INSPIRE citations of Jiang, Wen & Chen.
+
+**Two identities to apply before counting relations.**
+- **MΩ.** Ω = J/I gives MΩ ≡ χ/Ī exactly.
+- **T/W.** For uniform rotation T = ½JΩ (RNS's definition; check that the frames satisfy it), so T/W ≡ (χ²/2Ī)·M/W, with RNS's W = M_p + T − M > 0.
+- **Consequence.**
+  - The surfaces {χ, Ī, T/W}, {χ, MΩ, T/W} and {χ, Ī, W/M} are one relation, not three.
+  - Candidate 1 is really **W/M as a function of (Ī, χ)**.
+  - Any relation that uses MΩ together with χ and Ī is an identity.
+
+**Accuracy measures differ.** Ours is the population scatter at fixed inputs, which is RMS-like. Most published numbers are a **maximum** relative error or a P99. Report max and P99 next to the scatter before claiming "10× tighter".
+
+| # | Our candidate (our scatter) | Closest published | Published form and accuracy | Verdict |
+|---|---|---|---|---|
+| 1 | χ, Ī, T/W on one surface (0.1–0.2 %), equivalently W/M(Ī, χ) | **Jiang, Wen & Chen 2019** (static); **Sun, Wen & Wang 2020** (rotating, one variable); Papigkiotis & Pappas 2023; Krüger & Völkel 2023; Krüger & Celato 2025 | **Rotating, closest:** Sun, Wen & Wang fit (\|E_g\|/M)⁻² = Σ_{n≤4} A_n xⁿ with x = M/α, α = J/M² (Table 1, Fig. 5: A₀..A₄ = 3.013, −1.515, 0.6256, −0.1361, 0.0107). The details: 11 tabulated EOSs; spin frequencies 200–900 Hz in 100 Hz steps; units of x not stated (x = M³/J = 1/(ĪΩ) is dimensional, so the fit is tied to their units); E_g = M − M_p is defined as in the static case, so \|E_g\| = W − T in RNS terms; accuracy shown only in the figure. **Static:** Ī = 0.1806 (\|E_g\|/M)⁻² + 9.314, with E_g = M − M_p. For a static star \|E_g\| = W, so this is the **u = 0 limit of our relation**. It holds for neutron and quark stars alike; the accuracy is shown only in their Fig. 3. The authors say it may fail near the Kepler frequency. **Rotating:** T/\|W\| = Σ c_nm χⁿ(ln Q̄)ᵐ, max error 2.8 % (Papigkiotis & Pappas, Eq. 14). Ī(T/\|W\|, Q̄), max 5.6 %. Krüger & Völkel and Krüger & Celato fit T/W and W from the *static* star's (M, R, I) plus Ω/Ω_K: T/W < 4.3 % max, W P99 1.6 %. | **The static limit is published, and so is a one-variable rotating version** (Sun et al.: binding energy against 1/(ĪΩ), dimensional, ≤ 900 Hz, 11 EOSs). The scale-free two-variable form W/M(Ī, χ), equivalently T/W(χ, Ī), up to mass shedding, was not found. A defensible claim is a scale-free, higher-precision generalisation that holds up to mass shedding, citing both papers. Compare with Sun et al.'s form on our stars, using their \|E_g\| = W − T. Test: does W/M(Ī) alone already hold at 0.1–0.2 % on rotating stars (then the news is that the static relation survives rotation), or does χ carry real information? Check u = 0 against Jiang's Eq. 13. |
+| 2 | M₀/M from (C, spin), (Ī, C), (C, MΩ): 0.2–0.3 %; Kepler row M₀/M(MΩ) 0.18 %, M₀/M(C) 0.20 %; static M₀/M(C) 0.36 % | BR16 Eqs. 21–23; Lattimer & Prakash 2001 (via BR16); Cipolletta et al. 2015; Rezzolla, Most & Weih 2018; Krüger & Celato 2025; Koliogiannis & Moustakidis 2020; Steiner et al. 2016 | **BR16:** BE := M_b − M; BE/M = c₁C/(1 − c₂C) or d₁C + d₂C²; rotating: d₁ → d₁(1 + αj + βj²), d₂ → d₂(1 + γj + δj²), j = J/M². **They quote only χ²_red** (7.55 × 10⁻⁵ static, 1.62 × 10⁻⁴ rotating), with no percentage and no stated error model, so these cannot be turned into a relative error. Which R enters C for rotating stars is not stated. **Cipolletta:** M_b = M + (13/200)M²(1 − j^1.7/130), with M in M☉ and j := cJ/(GM☉²), a dimensional spin rather than J/M²; within 2 %, 3 RMF EOSs. **Kepler maximum-mass model:** M_b/M = 1.171, σ = 0.0068 (Rezzolla et al.); M_b = 1.17 M, max error < 3.3 % (Koliogiannis & Moustakidis). **Krüger & Celato:** M₀ along sequences from static inputs, P99 0.81 %. **Steiner et al.:** BE/M against 1/Ī (Fig. 24), total BE = Nm_n − M; section read only. | **Known in form**, as BE(C, j) (BR16). Compare like for like: 0.25 % in M₀/M is ≈ 0.0025 absolute, i.e. **1–2.5 % in BE/M**. Refit BR16's Eqs. 22–23 on our data and quote max and P99 in BE/M. The (Ī, C) and (C, MΩ) forms were not found, but they are likely re-expressions of the same compactness dependence. |
+| 3 | R_p/R_e (proper) from (T/W, M₀/M): 0.2–0.4 % | Gao, Shao & Steinhoff 2023; Papigkiotis et al. 2025; Musolino et al. 2023; Krüger & Celato 2025; Yagi et al. 2014; Maclaurin spheroids | **Gao et al.:** e/(RΩ) = Σ_{k≤3} a_k (ln Ī)ᵏ, with a₀ = −0.855572, a₁ = 2.185502, a₂ = −0.428061, a₃ = 0.051177; < 1 % in Hartle–Thorne, M and R of the static background. For Ī ≲ 30: e/(RΩ) = 0.11418 + 1.04115 ln Ī. It extends to fast rotation with RNS; the coefficients depend on whether e uses coordinate or circumferential radii. **Papigkiotis et al.:** R_p/R_e(C, σ), max 2.79 %. **Musolino et al.:** b₂ along the critical line. **Krüger & Celato:** 𝔯 = r_p/r_e (coordinate) against Ω/Ω_K, P99 1.39 %. **Newtonian:** along the Maclaurin sequence, eccentricity and T/\|W\| determine each other (classical textbook result, not re-checked here). | **Not found** as oblateness against T/W. The physical content is "shape set by (spin measure, compactness)": T/W is the Maclaurin-style spin measure, and M₀/M stands in for compactness, as C does in Papigkiotis et al. Worth presenting as a relativistic, compressible version of the Maclaurin relation, compared head to head with R_p/R_e(C, σ) on the same stars. |
+| 4 | Kepler row: C against MΩ (0.2–0.3 %) | **Koliogiannis & Moustakidis 2020**; Haensel et al. 2009; Riahi et al. 2019; Konstantinou & Morsink 2022; Krüger & Celato 2025 | **Own-model form, maximum-mass Kepler model only:** f_K = 1781.90 Hz (M/M☉)^½(10 km/R)^{3/2}, ≤ 1 %, with M and R that model's own mass and equatorial radius; 23 EOSs, RNS; radius type not stated. That is Ω_K ≈ **0.972** √(M/R³), equivalently MΩ_K ≈ 0.972 C^{3/2}. **Static normalisation:** 1266.68 Hz (5.6 %); Haensel 1.22 kHz for the maximum-frequency model; the same-mass static radius, C_NS = 1.08 kHz (§2.4); f_K/f_S polynomials in the static compactness (Riahi et al.; Koliogiannis & Moustakidis Appendix, ≤ 4 %); Ω_K from static (M, R, I), P99 0.45 % (Krüger & Celato). | **Known in essence.** A Roche-type Ω_K ≈ k√(M/R_e³), with k ≈ 0.97 published at the maximum-mass point. A k(C) fit along the whole Kepler row was not found, but it adds little. Use it as a **positive control** and report k(C), not as a discovery. |
+
+**Bottom line for round 1:**
+- **Candidate 1** is the only one whose exact form was not found. Two papers must be cited:
+  - its static limit (Jiang, Wen & Chen 2019);
+  - a one-variable, dimensional rotating version at ≤ 900 Hz (Sun, Wen & Wang 2020).
+
+  Frame the result as "the binding-energy–Ī relation, made scale-free with χ, holds to 0.1–0.2 % up to mass shedding" (if χ is needed).
+- **Candidate 2** is a known relation family; quote accuracies in BE/M.
+- **Candidate 3** looks new in this form, but it sits next to Gao et al. and Papigkiotis et al.
+- **Candidate 4** is a control.
+
+**Search gaps:**
+- Of the 23 INSPIRE citations of Jiang, Wen & Chen 2019, I read only Sun, Wen & Wang 2020. Two citing papers have no arXiv version and were not read; their titles suggest static binding-energy relations. UNVERIFIED:
+  - *Inferring the gravitational binding energy and moment of inertia of PSR J0030+0451 and PSR J0740+6620 from new universal relations*;
+  - *Exploring the universal relations with the correlation analysis of neutron star properties*.
+- The Stergioulas Living Review (gr-qc/0302034) and Cook, Shapiro & Teukolsky (1994), the likely sources of Kepler-row folklore, were not read.
 
 ---
 
