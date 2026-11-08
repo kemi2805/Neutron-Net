@@ -10,6 +10,8 @@ ROOT holds one directory per run, named N{n}_s{seed}[_tag], laid out as on Goeth
     search_deg12/search.json             src.discovery.search, control fitted on the run's N EOS
     search_deg12_ctlall/search.json      ... control fitted on all 800 train EOS (N800: = search_deg12)
     critical_pairs/critical_pairs.json   src.discovery.critical_pairs (optional)
+    breaking/breaking_maps.npz           src.discovery.breaking on N800_s0's top triples (optional):
+                                         latent / model-free at the slow-rotation edge vs the interior
 
 Writes OUT/scaling.json (per-run metrics, power-law fits, extrapolations) and OUT/scaling.png.
 Runs with a tag (e.g. N100_s0_e400, a diagnostic) are tabulated but not fitted.
@@ -35,6 +37,26 @@ def _load(p: Path):
 
 
 CTOV_OBS = {"C", "sigma"}   # observables that need C_TOV, i.e. the latent world's head ln C_TOV(z)
+U_EDGE, U_INNER = 0.2, (0.3, 0.95)   # first rotating row; interior rows (as in PHASE7.md section 9)
+
+
+def edge_split(maps) -> dict:
+    """Latent and model-free (degree 12) scatter maps of src.discovery.breaking, split into the first
+    rotating row u = 0.2 and the interior 0.3 <= u <= 0.95: median over the nodes of each map."""
+    u = np.asarray(maps["_u"])
+    rows = {"edge": np.isclose(u, U_EDGE), "inner": (u >= U_INNER[0] - 1e-9) & (u <= U_INNER[1] + 1e-9)}
+    out = {}
+    for k in maps.keys():
+        if k.startswith("_"):
+            continue
+        lat, dat = np.asarray(maps[k][0]), np.asarray(maps[k][2])
+        e = {"no_ctov": not any(o in k.replace("(", ",").replace(")", "").split(",") for o in CTOV_OBS)}
+        for w, m in rows.items():
+            e[f"{w}_latent"] = float(np.nanmedian(lat[:, m]))
+            e[f"{w}_data"] = float(np.nanmedian(dat[:, m]))
+            e[f"{w}_ratio"] = e[f"{w}_latent"] / e[f"{w}_data"]
+        out[k] = e
+    return out
 
 
 def _spearman(a, b) -> float:
@@ -153,6 +175,10 @@ def collect_run(d: Path, ref_search: dict | None) -> dict:
                                  "Rp_y1_latent": cp["Rp_at_y"]["latent"][i1], "Rp_y1_rns": cp["Rp_at_y"]["rns"][i1],
                                  "M_line_ratio": ratio("M_at_y"), "Rp_line_ratio": ratio("Rp_at_y"),
                                  "jK_at_C_latent": cp["jK_at_C_TOV"]["latent"], "jK_at_C_rns": cp["jK_at_C_TOV"]["rns"]}
+    bm = d / "breaking" / "breaking_maps.npz"
+    if bm.exists():
+        with np.load(bm) as z:
+            row["edge"] = edge_split(z)
     return row
 
 
@@ -242,12 +268,23 @@ METRICS = {
     "R_scatter_ratio": (lambda r: r["critical_pairs"]["R_latent"] / r["critical_pairs"]["R_rns"],
                         "population scatter of R = M_crit(y=1)/M_TOV: latent / RNS lines"),
     "chi_Ibar_TW": (lambda r: r["relations"]["chi(Ibar,TW)"]["latent"], "latent scatter of chi at fixed (Ibar, T/W)"),
+    "edge_ratio_chi": (lambda r: r["edge"]["chi(Ibar,TW)"]["edge_ratio"],
+                       "chi(Ibar, T/W), latent / model-free at the slow-rotation edge u = 0.2"),
+    "inner_ratio_chi": (lambda r: r["edge"]["chi(Ibar,TW)"]["inner_ratio"],
+                        "chi(Ibar, T/W), latent / model-free in the interior 0.3 <= u <= 0.95"),
+    "ratio_chi_all": (lambda r: r["relations_dep_all"]["chi(Ibar,TW)"]["dep_latent"] / r["relations_dep_all"]["chi(Ibar,TW)"]["dep_data"],
+                      "chi(Ibar, T/W), latent / model-free over the whole 2-D domain (search)"),
+    "edge_latent_chi": (lambda r: r["edge"]["chi(Ibar,TW)"]["edge_latent"],
+                        "chi(Ibar, T/W), latent scatter at u = 0.2 (median over x)"),
+    "edge_data_chi": (lambda r: r["edge"]["chi(Ibar,TW)"]["edge_data"],
+                      "chi(Ibar, T/W), model-free (degree 12) spread at u = 0.2"),
     "Ibar_C_chi": (lambda r: r["relations"]["Ibar(C,chi)"]["latent"], "latent scatter of Ibar at fixed (C, chi)"),
 }
 FIT = ("nmse_heldout", "nmse_capacity", "nmse_gap", "med_rel_heldout", "rp99_heldout", "static_abs_heldout", "nmse_pca_heldout", "R_err_median",
        "floor_TW", "floor_chi", "floor_Ibar", "floor_C", "floor_M", "floor_median", "ctov_head_1mR2",
        "spearman_def_2d_all", "spearman_def_kep_all", "spearman_def_2d_noctov", "spearman_def_kep_noctov",
-       "top12_dev", "top12_dev_noctov", "spearman_def_vs800_noctov", "mf_excess_2d", "mf_excess_2d_q95")
+       "top12_dev", "top12_dev_noctov", "spearman_def_vs800_noctov", "mf_excess_2d", "mf_excess_2d_q95",
+       "edge_ratio_chi", "inner_ratio_chi", "edge_latent_chi")
 
 
 def summarize(rows: list[dict]) -> dict:
@@ -320,7 +357,7 @@ def plot(rows: list[dict], fits: dict, out: Path) -> None:
     series(a, "med_rel_heldout", S1, "median rel. error", "med_rel_heldout", "--")
     series(a, "rp99_heldout", S2, "worst-channel p99, rotating", "rp99_heldout", "--")
     series(a, "static_abs_heldout", S3, "static row, max abs", "static_abs_heldout", "--")
-    a.set(yscale="log", ylabel="error (physical units)", title="Reconstruction errors, held-out stars")
+    a.set(yscale="log", ylabel="relative error (static row: absolute)", title="Reconstruction errors, held-out stars")
     a.legend(loc="upper right")
 
     a = axs[0, 2]
@@ -346,13 +383,14 @@ def plot(rows: list[dict], fits: dict, out: Path) -> None:
     a.legend(loc="upper right")
 
     a = axs[1, 2]
-    for key, color, label in (("chi(Ibar,TW)", S1, "χ at fixed (Ī, T/W)"), ("Ibar(C,chi)", S2, "C at fixed (Ī, χ) (BR16)")):
-        series(a, lambda r, k=key: r["relations_dep_all"][k]["dep_latent"], color, label + ", latent")
-        d = [r["relations_dep_all"][key]["dep_data"] for r in main if "relations_dep_all" in r]
-        if d:
-            a.axhline(np.mean(d), color=color, lw=1.0, ls="-.", label=label + ", model-free")
-    a.set(yscale="log", ylim=(5e-4, 0.6), ylabel="relative scatter", title="Two relations: latent vs model-free (800)")
-    a.legend(loc="upper right", fontsize=7.5)
+    series(a, "edge_ratio_chi", S1, "first rotating row, u = 0.2")
+    series(a, "ratio_chi_all", S2, "whole 2-D domain")
+    series(a, "inner_ratio_chi", S3, "interior, 0.3 ≤ u ≤ 0.95")
+    a.axhline(1.0, color=INK2, lw=0.8)
+    a.set(yscale="log", ylim=(0.8, 30), ylabel="latent / model-free (degree 12, 800 EOS)",
+          title="χ(Ī, T/W): the excess sits at slow rotation")
+    a.set_yticks([1, 2, 5, 10, 20], ["1", "2", "5", "10", "20"])
+    a.legend(loc="upper right")
 
     a = axs[2, 0]
     series(a, "ctov_head_1mR2", S1, "C_TOV(z) head, 1 − R² (test)")
