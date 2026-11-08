@@ -201,6 +201,22 @@ sbatch slurm/goethe_capacity.sh 0 1 2 3 4        # points by index, one GPU each
 python -m src.eval.capacity_sweep --summarize /work/astro/miler/neutron_net/capacity
 ```
 
+## Phase 6 results on the final RNS frames
+
+`PHASE6.md` reports the latent model on the final 1000-EOS frames (EOS/106, 9 channels, 64 × 32 grid):
+- **dim(z) against PCA:** 10× better at z = 8, 45× at z = 16.
+- **Seeds:** z = 16 is reproducible across seeds (CKA ≥ 0.996).
+- **Physics latent:** the learned z = 16 beats a decoder driven by all 39 EOS features by 46×.
+- **Phase 5 from the decoder:** the turning-point line of the decoder's own fields reproduces the RNS grid's ℛ to 6e-5.
+- **Latent atlas:** what each latent direction encodes and where in (x, u) it acts.
+
+Tools:
+- `src/baselines/physics_latent.py`
+- `src/eval/critical_decoder.py`
+- `src/eval/cka.py`
+- `src/eval/latent_atlas.py`
+- `slurm/goethe_phase6.sh`
+
 ## Related work
 
 * C. Musolino, C. Ecker, L. Rezzolla (2023), *On the maximum mass and oblateness of rotating neutron
