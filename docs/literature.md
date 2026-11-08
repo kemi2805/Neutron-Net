@@ -589,7 +589,7 @@ Accuracy: R_e is typically < 2 % for Ω_n ≤ 0.8. M is off by up to 4 % at Ω_n
 
 | Relation | Form | Coefficients | Accuracy / notes | Source |
 |---|---|---|---|---|
-| Kepler maximum-mass model in TOV units | M_Kep ≃ b₁M_TOV; R_Kep ≃ b₂R_TOV; Ω_Kep ≃ b₃(M_TOV/R_TOV³)^½; J_Kep ≃ b₄(M_TOV³R_TOV)^½ | b₁ = 1.204 ± 0.002, b₂ = 1.310 ± 0.014, b₃ = 0.6303 ± 0.0022, b₄ = 0.5543 ± 0.0068 (direct fit) | | BR16, Eqs. (14)–(17) |
+| Kepler maximum-mass model in TOV units | M_Kep ≃ b₁M_TOV; R_Kep ≃ b₂R_TOV; Ω_Kep ≃ b₃(M_TOV/R_TOV³)^½; J_Kep ≃ b₄(M_TOV³R_TOV)^½ | b₁ = 1.204 ± 0.002, b₂ = 1.310 ± 0.014, b₃ = 0.6303 ± 0.0022, b₄ = 0.5543 ± 0.0068 (direct fit) | Radius type and units not stated. Printed Eq. (17) drops 1/b₁², and b₃ disagrees with b₁ and b₂ by 14 % (§2.8) | BR16, Eqs. (14)–(17) |
 | Kepler frequency, empirical | f_K ≈ C (M/M☉)^½ (R/10 km)^−3/2, with M the Keplerian mass and R the radius of the static star **of the same M** | C_NS = 1.08 kHz (Lattimer & Prakash's original: 1.04 kHz) | ≲ 2 % typically, ≤ 6 % at the highest masses; LORENE | Haensel, Zdunik, Bejger & Lattimer 2009 (arXiv:0901.1268, A&A, doi:10.1051/0004-6361/200811605) |
 | f_K/f_S at the same ε_c | y = a₀ + a₁x + a₂x² + a₃x³, x = (M_S/M☉)(km/R_S), f_S = 1833 (M_S/M☉)^½ (10 km/R_S)^{3/2} Hz | a₀ = 0.5926, a₁ = 1.5933, a₂ = −9.9582, a₃ = 26.2608 | ~2 %, 4 % for x ≤ 0.05 | Riahi, Kalantari & Rueda 2019, Eq. (2) |
 | Spin parameter at Kepler | χ_Kep,max | ≈ 0.7 (no fit) | Wide class of NS EOSs; > 1 for quark stars | Lo & Lin 2011 |
@@ -622,7 +622,7 @@ Accuracy: R_e is typically < 2 % for Ω_n ≤ 0.8. M is off by up to 4 % at Ω_n
 ### 2.7 Which ones each phase should reproduce
 
 - **Phase 5 (gate).**
-  - 2.1: the critical line with the BR16 j_Kep normalisation, then ℛ and a₂ (with a₄ = ℛ − 1 − a₂), compared per EOS against Musolino Table 1 and BR16 Eq. (12).
+  - 2.1: the critical line with the BR16 j_Kep normalisation, then ℛ and a₂ (with a₄ = ℛ − 1 − a₂), compared with Musolino Table 1 and BR16 Eq. (12). Musolino's values are fits to the median curve, not medians of per-EOS fits (§2.8).
   - 2.2: b₂ along the critical line.
   - 2.4: the BR16 b₁–b₄ scalings and χ_Kep(C_TOV), as cheap Kepler-row checks.
   - 2.5: the PA14 or Musolino I-Q plane, **only after** Q̄ is fixed.
@@ -630,6 +630,83 @@ Accuracy: R_e is typically < 2 % for Ω_n ≤ 0.8. M is off by up to 4 % at Ω_n
   - Positives: M_crit/M_TOV against j/j_Kep (1-D, on the critical line); R_p/R_e against j/j_Kep (on the critical line); the Krüger–Celato normalised sequences (2.3) as 2-D-domain relations; Ī against (Q̄, χ) once Q̄ exists.
   - Negatives: static M/M_TOV against R/R_TOV; Ī against Q̄ at fixed f (Doneva).
 - **For the record.** Papigkiotis & Pappas (2023), Tables II and IV (Q̄(C, σ) and K(χ, Q̄)), contain duplicated coefficients and fail simple numerical checks. Their Ī(χ, Q̄), D, E and S̄₃ tables pass. Do not use the first two without contacting the authors.
+
+### 2.8 Definitions checked for Phase 5
+
+Checked on 2026-11-08 against these full texts:
+- Musolino et al.: arXiv v1 HTML and the published ApJ 962, 61 (IOPscience HTML);
+- BR16: arXiv HTML and PDF;
+- Most et al. 2020, Rezzolla, Most & Weih 2018, and Haensel et al. 2009: arXiv HTML.
+
+"Not stated" means I searched the text and found nothing; treat it as UNVERIFIED.
+
+They are compared with the Phase 5 measurements on the 1000 `EOS/106` EOSs:
+- ℛ = 1.250;
+- a₂ = 0.162, as the median of per-EOS fits with ℛ fixed per EOS;
+- b₂ = 0.358, from proper radii along the critical line;
+- the maximum-mass Kepler model gives Ω/(M_TOV/R_TOV³)^½ = 0.719, J/(M_TOV³R_TOV)^½ = 0.605, M/M_TOV = 1.25 and R_e/R_TOV = 1.326, with circumferential R_e.
+
+**Musolino, Ecker & Rezzolla (arXiv:2307.03225; ApJ 962, 61).**
+
+| Question | What the text says | Status |
+|---|---|---|
+| Critical line | Turning points, ∂M/∂n_c\|_J = 0. RNS models are built along constant-J sequences from J = 0 to J_Kep(n_c). | Same as ours |
+| j | Not written out. It is inherited from BR16 (j = J/M²), and j_crit and j_Kep are "also denoted" χ_crit and χ_Kep. | Inferred from BR16 |
+| j_Kep | The published version says j at the mass-shedding limit **along the critical line**: one constant per EOS, at the critical line's mass-shedding end. M_max := M_crit(j_crit = j_Kep) is kept separate from M_max,Kep, the end of the Kepler sequence, which is ≲ 1 % heavier. arXiv v1 says only "at the mass-shedding limit". | **Verified** (ApJ). Matches ours |
+| Which R_p, R_e | The polar and equatorial **proper** radii, along the critical line (ApJ). How they are computed is not stated. Fig. 1 also calls the radius on the axis of its Kepler-model M–R plot "equatorial proper radii", where a circumferential radius would be usual. So "proper" may be a strict proper length or a loose name for circumferential. | Radius type **UNVERIFIED** |
+| b₂ fit | One fit to the **medians** of R_p/R_e at fixed j/j_Kep across EOSs, with 1 − b₂(j/j_Kep)² (intercept fixed at 1, b₂ the only parameter). Weighting, sampling in j and fit range are not stated; Fig. 3 covers 0 ≤ j/j_Kep ≤ 1. How the ±0.02 is obtained is not stated. ApJ adds that the relation holds only for stars close to the critical mass. | Median fit verified; weighting, range and errors **UNVERIFIED** |
+| a₂ fit | One fit to the median curve of M_crit/M_TOV against j/j_Kep, with a₂ and ℛ both free and a₄ = ℛ − (a₂ + 1). Note to Table 1 (ApJ): central values are medians, and the a₂ bounds are computed from Eq. (1) using the ℛ bounds. So the a₂ interval is **not** the spread of per-EOS a₂. Weighting and sampling are not stated. | Verified; weighting **UNVERIFIED** |
+
+What this means for the two disagreements:
+- **a₂ (0.162 against 0.18).**
+  - The two estimators differ. Ours is the median of per-EOS fits with ℛ fixed per EOS. Theirs is one fit to the median curve with ℛ free.
+  - The intervals are not comparable either. Ours (0.139–0.195) is a population spread; theirs (+0.03 −0.02) comes from the edges of the ℛ band.
+  - A like-for-like test: take the median of M_crit/M_TOV at each y on a uniform y grid, then fit (a₂, ℛ) jointly.
+  - The ensembles also differ. Theirs is ~10⁶ 10-segment sound-speed EOSs with pQCD, M_TOV > 2.2 M☉ and the NICER/GW170817 cuts. ℛ agrees, but a₂ is set mainly at y ≲ 0.7, where the two populations need not agree.
+- **b₂ (0.358 against 0.41).** The radius definition is the only open definition question. Two points come before it:
+  - Their "0.59 at y = 1" is 1 − b₂, not a reported median end point. The paper calls the quadratic very accurate for the medians but quotes no residual.
+  - Our quadratic fits badly (max residual 0.036). If the median curve is not quadratic, the fitted b₂ depends strongly on weighting and range.
+
+  Test on the grid: refit the medians with (i) proper R_p over proper R_e (ours), (ii) RNS's coordinate r_ratio, and (iii) proper R_p over circumferential R_e. A variant that lands at b₂ ≈ 0.41 with a good quadratic fit is the likely definition.
+
+**Breu & Rezzolla 2016, Eqs. (14)–(17) (arXiv:1601.06083).**
+
+| Question | What the text says | Status |
+|---|---|---|
+| Which "Kep" model | Eq. (14) refers to "the mass-shedding model" at a given angular momentum, scaled to the maximum-mass static model; the text does not name it. b₁ = 1.204 equals 1 + a₂ + a₄ = 1.203, so it is the end of the critical line (≈ the maximum-mass Kepler model; BR16 do not separate the two). j_Kep := J_Kep/M_Kep² is defined as the maximum angular momentum normalised to the maximum mass. | Inferred, **UNVERIFIED** as a statement |
+| R_Kep, R_TOV | Never defined. The only definition is C := M/R, with R "the radius of the star". Circumferential or coordinate is not stated. | **UNVERIFIED** |
+| Ω or f | Written Ω_Kep and set ≃ √(M_Kep/R_Kep³), so it is an angular velocity, although the text calls it the Keplerian frequency. | Ω (inferred from Eq. 15) |
+| Units | Not stated. The dimensionless j := J/M² and the scalings imply G = c = 1; whether M☉ = 1 is not stated. | **UNVERIFIED** |
+
+Arithmetic on BR16's own printed numbers. These are checks on the paper, independent of our data:
+1. **b₃ disagrees with b₁ and b₂.**
+   - The first ≃ in Eq. (15) with b₁ and b₂ gives b₃ = √(b₁/b₂³) = 0.732. The fitted b₃ = 0.6303 is 14 % lower.
+   - So in BR16's data Ω_Kep ≈ 0.86 √(M_Kep/R_Kep³). The text does not comment on this.
+   - Our 0.719 equals our measured 0.98 × 0.732, consistent with BR16's own b₁ and b₂.
+2. **b₄ = b₁b₂²b₃ is off by the factor dropped in Eq. (16).** It gives 1.302, not 0.554, because J ≃ MR²Ω drops I/(MR²) (≈ 0.43 implied). Use only the direct fit, b₄ = 0.5543.
+3. **Eq. (17) drops a factor 1/b₁².**
+   - From Eqs. (14) and (16), j_Kep = J_Kep/M_Kep² = (b₄/b₁²)/√C_TOV = 0.382/√C_TOV. The printed form is b₄/√C_TOV = 0.554/√C_TOV.
+   - At C_TOV = 0.3 the corrected form gives 0.698, close to Most et al.'s Eq. (4) (0.691). The printed form gives 1.01, above the χ_Kep ≈ 0.7 typical of neutron stars (Lo & Lin 2011).
+
+Our Kepler-model numbers, taken apart:
+- **M/M_TOV = 1.25 against b₁ = 1.204.** This is the same ℛ shift as against BR16's ℛ (Musolino: 1.255). It is not a definition issue.
+- **R_e/R_TOV = 1.326 against b₂ = 1.310.** Within 1.2 %, about one quoted σ.
+- **J/(M_TOV³R_TOV)^½ = 0.605 against b₄ = 0.554.** Taking out M_Kep², j_Kep√C_TOV = 0.605/1.25² = 0.387, against BR16's corrected 0.382: agreement to 1.3 %. The 9 % offset in J is almost all the (1.25/1.204)² = 1.078 mass factor.
+- **Ω: the 14 % offset remains.** An independent value: Haensel et al. 2009, Eq. (7), quoting Haensel et al. 1995, gives f_max ≈ 1.22 kHz (M_max^stat/M☉)^½ (R^stat/10 km)^−3/2. With their f₀ = 1.8335 kHz, that is Ω_max ≈ 0.665 √(M_TOV/R_TOV³).
+  - This is for the maximum-*frequency* model, normalised by the static model's radius.
+  - It lies between BR16 (0.630) and ours (0.719).
+  - Both literature values are below ours, so the offset is not yet shown to be a pure definition difference.
+  - Worth checking: the unit conversion of RNS's Ω output; Ω at the maximum-frequency Kepler model against the maximum-mass one; and whether R_TOV is the areal radius.
+
+**Most, Papenfort, Weih & Rezzolla 2020, Eq. (4) (arXiv:2006.14601).**
+- **χ_Kep.** Defined as "the maximum dimensionless spin at the mass shedding limit". Footnote 1 adds that the maximum mass under uniform rotation is the end of neither the turning-point line nor the neutral-stability line, and is larger than both. Which Kepler model gives χ_Kep (maximum spin on the Kepler sequence, end of the critical line, or maximum mass) is not stated: **UNVERIFIED**.
+- **Coefficients.** α₁ = 0.045 ± 0.021 and α₂ = 1.112 ± 0.072 are cited to "Most et al., 2020" and built on Koliogiannis & Moustakidis (2020). The fit, its EOS set and its weighting are not described in this paper.
+- **C_TOV.** Defined as M_TOV/R_TOV. The radius type is not stated; for a TOV star the usual choice is the areal (circumferential) radius, but this is **UNVERIFIED**.
+
+**Rezzolla, Most & Weih 2018, Eq. (4) (arXiv:1711.00314).**
+- **Yes, the same model.** η := M_b/M_max ≃ 1.171 is the baryon-to-gravitational mass ratio of the **maximum-mass model on the mass-shedding sequence**. Fig. 2 shows M_b/M along each EOS's Kepler sequence, and the caption gives η as the mean of M₀/M at the maximum-mass points.
+- **σ = 6.8 × 10⁻³** is the spread across EOSs.
+- **Which model "M_max" means.** The symbol is M_max, but the model meant is what Musolino et al. call M_max,Kep, ≲ 1 % above the end of the critical line. Compare with the frames' M₀/M at the maximum-mass u = 1 node, not at the end of the critical line.
 
 ---
 
