@@ -331,7 +331,18 @@ So **the two-variable relation is real**. It is not the static relation survivin
 **Static limit.** The χ⁰ part of the structured form is stable across shapes: W/M(Ī) = 0.298, 0.222, 0.183, 0.158, 0.135, 0.111, 0.096 at Ī = 6, 8, 10, 12, 15, 20, 25.
 - Jiang, Wen & Chen's static fit, Ī = 0.1806 (W/M)⁻² + 9.314, has a pole at Ī = 9.314, below which our compact stars sit.
 - On our slowest row (u = 0.2, Ī > 12) it is **+17 % high** (robust σ 14 %).
-- This looks like a definition mismatch (Ī or E_g). The lit-review session is checking their definitions. Until then the comparison is UNRESOLVED.
+- **Resolved as a definition problem on their side** (lit review §2.9, follow-up note on the lit-review branch):
+  - Jiang et al. define E_g = M − M_p (Eq. 7), so |E_g| = W in the static case, as we use.
+  - But their Ī is never defined for Eq. 13. Mapped through their own figures, it is 0.9× the standard I/M³ at β ≈ 0.075, 1.2× at 0.16 and 2.3× at 0.33. Their data never go below Ī ≈ 10, while maximum-mass stars sit at 4–6.
+  - The paper is cited as the qualitative static precursor only. Its coefficients are not comparable.
+
+**Sun, Wen & Wang 2020**, the one-variable rotating precursor:
+- **Their form:** log₁₀[(|E_g|/M)⁻²] = Σₙ₌₀⁴ Aₙxⁿ with x = M/χ (M in M☉) and |E_g| = M_p − M = W − T, over 0.1 ≤ x ≤ 5 M☉ (68 % of our test stars).
+- **On our stars**, robust σ / p99 / max of |E_g|/M:
+  - their coefficients: 19.6 / 254 / 481 %;
+  - their form refitted on our train EOSs: 10.6 / 141 / 301 %;
+  - our W/M(Ī, χ), mapped to |E_g|/M = W/M − χ²/(2Ī): **0.21 / 1.1 / 2.1 %**.
+- x = M/χ is not scale-free: it carries M_TOV and mixes mass with spin. A single-variable relation in it does not hold on a population with a spread in M_TOV.
 
 **Like for like with BR16's Ī(C, χ)**, same machinery, error in Ī:
 
@@ -400,5 +411,5 @@ A positive control, as expected.
 ## 16. Still to do in round 3
 
 - **pQCD out of family.** The pqcd_v1 grid is running on calea (≈ 200 / 1000 EOSs after 2 h; ≈ 11 h in total), then finalize, frames and Phase 5. Then `closed_forms --eval-frames` on it, and Musolino's pQCD column.
-- Jiang et al.'s definitions (lit-review session), then the static-limit comparison, and Sun et al.'s one-variable form on our stars.
+- ~~Jiang et al.'s definitions; Sun et al.'s form on our stars~~ (done, §13).
 - The (x, η) coordinate test and the physics-latent score.

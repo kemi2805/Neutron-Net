@@ -82,6 +82,16 @@ static limit of `lnWM = sum (lnI)^i chi^2j, i<=5, j<=3`: Ī = 6: ours 0.2981 / J
 
 static limit of `lnWM = sum (lnI)^i chi^2j, i<=6, j<=3`: Ī = 6: ours 0.2980 / Jiang nan, 8: ours 0.2215 / Jiang nan, 10: ours 0.1829 / Jiang 0.5131, 12: ours 0.1587 / Jiang 0.2593, 15: ours 0.1349 / Jiang 0.1782, 20: ours 0.1106 / Jiang 0.1300, 25: ours 0.0956 / Jiang 0.1073
 
+Sun, Wen & Wang 2020, |E_g|/M = (W − T)/M against x = M/χ (M in M☉); 68 % of test stars lie in their range:
+
+| form | all | bulk | edge |
+|---|---|---|---|
+| published, 0.1 <= x <= 5 | 19.581 / 253.64 / 480.66 | 23.649 / 282.82 / 480.66 | 11.467 / 62.91 / 107.26 |
+| Sun form refitted (deg 4), 0.1 <= x <= 5 | 10.627 / 141.49 / 301.41 | 13.683 / 162.14 / 301.41 | 6.389 / 27.43 / 32.06 |
+| Sun form refitted (deg 8), 0.1 <= x <= 5 | 10.663 / 139.98 / 306.78 | 13.619 / 161.76 / 306.78 | 6.214 / 26.54 / 31.09 |
+| ours: W/M(Ibar, chi) deg 6, as |E_g|/M, 0.1 <= x <= 5 | 0.214 / 1.13 / 2.11 | 0.230 / 1.09 / 2.03 | 0.178 / 1.22 / 2.11 |
+| ours: W/M(Ibar, chi) deg 6, as |E_g|/M, all stars | 0.224 / 1.08 / 2.11 | 0.235 / 1.05 / 2.03 | 0.178 / 1.22 / 2.11 |
+
 Reference with the same machinery, BR16's Ī(C, χ) (error in Ī):
 
 | form | coefficients | all | bulk | edge |
