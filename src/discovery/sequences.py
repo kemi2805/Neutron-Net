@@ -16,8 +16,13 @@ lie close to one curve (the within-EOS map has rank ~ 1), so the pair breaks in 
 
 Model-free control from the RNS frames, same stars: a polynomial ln Q_n(ln Omega_n) fitted on the
 train EOS (all columns: "total"; per column: "at fixed x"; per test EOS over its own columns:
-"within EOS"), robust scatter (1.4826 median |r|) on the test EOS. The published f of Krueger &
-Celato is evaluated on the same stars.
+"within EOS"), robust scatter (1.4826 median |r|) of the pooled residuals on the test EOS. The
+published f of Krueger & Celato is evaluated on the same stars.
+
+Metric. Relative errors of Q_n itself blow up at slow rotation, where Q - Q_* -> 0 (and the RNS
+precision of Q - Q_* is a large fraction of it). The primary number is therefore the relative error
+of Q given its column's end points, delta ln Q = delta ln Q_n * (1 - Q_*/Q), as Krueger & Celato
+quote; the ln Q_n versions are kept in the JSON (suffix _lnQn). For T/W (Q_* = 0) both coincide.
 
 Quantities (constants of the EOS cancel in Q_n): M ~ M~, M_0 ~ (M_0/M) M~, R_e ~ R~, T/W (static
 value 0 by definition) and the proper R_p/R_e (static value 1 by definition; Krueger & Celato use
@@ -39,7 +44,7 @@ from pathlib import Path
 import h5py
 import numpy as np
 
-from src.discovery.baseline import fit_relation
+from src.discovery.baseline import poly_fit_predict
 from src.discovery.score import sqrtm_psd
 
 # name -> (channel exponents, static value by definition or None, published (nu, c2, c4, c6, c8) or None)
@@ -82,18 +87,20 @@ def sequence_domain(x, u, valid, stable):
 
 
 def data_sequences(frames, names, u, mask):
-    """ln Q_n per quantity and ln Omega_n from the RNS frames, NaN outside `mask`."""
+    """ln Q_n per quantity, ln Omega_n and the factor |1 - Q_*/Q| (d ln Q = d ln Q_n * factor at fixed
+    end points) from the RNS frames, NaN outside `mask`."""
     i0, i1 = int(np.argmin(u)), int(np.argmax(u))
     with np.errstate(divide="ignore", invalid="ignore"):
         w = _mono(frames, names, OMEGA)
         lnW = np.log(w / w[:, :, i1:i1 + 1])
-        out = {}
+        out, fac = {}, {}
         for q, (expo, q_static, _) in KC.items():
             v = _mono(frames, names, expo)
             v0 = q_static if q_static is not None else v[:, :, i0:i0 + 1]
             Qn = (v - v0) / (v[:, :, i1:i1 + 1] - v0)
             out[q] = np.where(mask & (Qn > 0), np.log(Qn), np.nan)
-    return out, np.where(mask & np.isfinite(lnW), lnW, np.nan)
+            fac[q] = np.where(mask, np.abs(1.0 - v0 / v), np.nan)
+    return out, np.where(mask & np.isfinite(lnW), lnW, np.nan), fac
 
 
 def _lin(vals, J, names, expo):
@@ -154,28 +161,37 @@ def _robust(r):
     return float(1.4826 * np.median(np.abs(r - np.median(r))))
 
 
-def data_scores(lnQ, lnW, tr, te, deg: int = 8, deg_sub: int = 6) -> dict:
-    """Model-free scatters of ln Q_n(ln Omega_n): total, at fixed x (per column), within one EOS."""
-    def flat(idx, sl=np.s_[:]):
-        a, b = lnQ[idx][:, sl].ravel(), lnW[idx][:, sl].ravel()
-        ok = np.isfinite(a) & np.isfinite(b)
-        return a[ok], b[ok][:, None]
-    ytr, Xtr = flat(tr)
-    yte, Xte = flat(te)
-    tot = fit_relation(ytr, Xtr, yte, Xte, deg)
-    per_x = []
+def data_scores(lnQ, lnW, fac, tr, te, deg: int = 8, deg_sub: int = 6) -> dict:
+    """Model-free scatters of ln Q_n(ln Omega_n), pooled residuals on the test EOS: total (fit on all
+    train stars), at fixed x (one fit per column), within EOS (one fit per test EOS on its own stars).
+    Each as the relative error of Q at fixed end points (residual * |1 - Q_*/Q|) and of Q_n."""
+    def pick(idx, sl=np.s_[:]):
+        a, b, f = lnQ[idx][:, sl].ravel(), lnW[idx][:, sl].ravel(), fac[idx][:, sl].ravel()
+        ok = np.isfinite(a) & np.isfinite(b) & np.isfinite(f)
+        return a[ok], b[ok][:, None], f[ok]
+    ytr, Xtr, _ = pick(tr)
+    yte, Xte, fte = pick(te)
+    res = {"total": (yte - poly_fit_predict(ytr, Xtr, Xte, deg), fte)}
+    rx, fx = [], []
     for ix in range(lnQ.shape[1]):
-        a, A = flat(tr, ix)
-        b, B = flat(te, ix)
+        a, A, _ = pick(tr, ix)
+        b, B, f = pick(te, ix)
         if len(a) >= 50 and len(b) >= 20:
-            per_x.append(1.4826 * fit_relation(a, A, b, B, deg_sub)["test_median_abs"])
-    per_e = []
+            rx.append(b - poly_fit_predict(a, A, B, deg_sub)), fx.append(f)
+    res["at_fixed_x"] = (np.concatenate(rx), np.concatenate(fx))
+    re, fe = [], []
     for k in te:
-        a, A = flat(np.array([k]))
+        a, A, f = pick(np.array([k]))
         if len(a) >= 50:
-            per_e.append(1.4826 * fit_relation(a, A, a, A, deg_sub)["train_median_abs"])
-    return {"total": 1.4826 * tot["test_median_abs"], "at_fixed_x": float(np.median(per_x)),
-            "within_eos": float(np.median(per_e)), "n_test_stars": int(len(yte))}
+            re.append(a - poly_fit_predict(a, A, A, deg_sub)), fe.append(f)
+    res["within_eos"] = (np.concatenate(re), np.concatenate(fe))
+    out = {"n_test_stars": int(len(yte))}
+    for k, (r, f) in res.items():
+        out[k] = _robust(r * f)
+        out[k + "_lnQn"] = _robust(r)
+    r, f = res["total"]
+    out["total_p99"], out["total_max"] = float(np.quantile(np.abs(r * f), 0.99)), float(np.max(np.abs(r * f)))
+    return out
 
 
 def run(rep, frames_path: str) -> dict:
@@ -189,7 +205,7 @@ def run(rep, frames_path: str) -> dict:
     tr = np.array([pos[e] for e in rep.train_ids])
     te = np.array([pos[e] for e in rep.test_ids])
     mask = sequence_domain(x, u, data.valid_mask, stable)
-    lnQ, lnW = data_sequences(data.frames, names, u, mask)
+    lnQ, lnW, fac = data_sequences(data.frames, names, u, mask)
     Sh = sqrtm_psd(np.cov(rep.Z, rowvar=False))
     s_spread = float(np.std(np.log(x[x <= 1.0 + 1e-9])))
 
@@ -203,21 +219,26 @@ def run(rep, frames_path: str) -> dict:
         lnq_dec, JQ = lat[q]
         sc = rank1_score(JQ, JW, Sh)
         dat = lnQ[q][te][k_te, ix, iu]
-        ok = np.isfinite(sc["eos"]) & np.isfinite(dat)
-        within_lat = sc["x_slope"] * s_spread
-        row = {"latent_eos_at_fixed_x": float(np.median(sc["eos"][ok])),
-               "latent_eos_p90": float(np.quantile(sc["eos"][ok], 0.9)),
-               "latent_within_eos": float(np.median(within_lat[ok])),
-               "latent_total": float(np.median(np.hypot(sc["eos"], within_lat)[ok])),
-               "decoder_floor": float(np.sqrt(np.nanmean((lnq_dec - dat) ** 2)))}
-        row.update({f"data_{k}": v for k, v in data_scores(lnQ[q], lnW, tr, te).items()})
+        f = fac[q][te][k_te, ix, iu]
+        ok = np.isfinite(sc["eos"]) & np.isfinite(dat) & np.isfinite(f)
+        within = sc["x_slope"] * s_spread
+        row = {}
+        for suf, w in (("", f), ("_lnQn", np.ones_like(f))):
+            e, wi = sc["eos"][ok] * w[ok], within[ok] * w[ok]
+            row.update({"latent_eos_at_fixed_x" + suf: float(np.median(e)),
+                        "latent_eos_p90" + suf: float(np.quantile(e, 0.9)),
+                        "latent_within_eos" + suf: float(np.median(wi)),
+                        "latent_total" + suf: float(np.median(np.hypot(e, wi))),
+                        "decoder_floor" + suf: float(np.sqrt(np.nanmean(((lnq_dec - dat) * w) ** 2)))})
+        row.update({f"data_{k}": v for k, v in data_scores(lnQ[q], lnW, fac[q], tr, te).items()})
         if KC[q][2] is not None:                       # the published relation on our test stars
-            Wn, Qn = np.exp(lnW[te]), np.exp(lnQ[q][te])
-            okp = np.isfinite(Wn) & np.isfinite(Qn)
-            f = kc_published(q, Wn[okp])
-            row["kc_published_median_abs"] = float(np.median(np.abs(Qn[okp] - f)))
-            row["kc_published_p99_rel"] = float(np.quantile(np.abs(Qn[okp] / f - 1), 0.99))
-            row["kc_published_robust_rel"] = _robust(np.log(Qn[okp] / f))
+            Wn, Qn, ft = np.exp(lnW[te]), np.exp(lnQ[q][te]), fac[q][te]
+            okp = np.isfinite(Wn) & np.isfinite(Qn) & np.isfinite(ft)
+            rel = (Qn[okp] / kc_published(q, Wn[okp]) - 1) * ft[okp]     # relative error of Q
+            row["kc_published_robust"] = _robust(rel)
+            row["kc_published_p99"] = float(np.quantile(np.abs(rel), 0.99))
+            row["kc_published_max"] = float(np.max(np.abs(rel)))
+            row["kc_published_median_bias"] = float(np.median(rel))
         res["quantities"][q] = row
     return res
 
@@ -226,14 +247,24 @@ def report(res: dict, out: Path) -> str:
     L = [f"# Krüger–Celato sequences: `{res['run']}`\n",
          f"- test EOS {res['n_test_eos']}, stars {res['n_stars']} (x ≤ 1, stable, 0.2 ≤ u ≤ 0.9956); "
          f"spread of ln x over the columns {res['ln_x_spread']:.3f}; floor of ln Ω_n {res['omega_n_floor']:.1e}\n",
-         "Relative scatter of Q_n at fixed Ω_n (latent: median over stars; model-free: robust σ of a polynomial fit).\n",
-         "| Q | latent EOS (fixed x) | data EOS (fixed x) | latent within EOS | data within EOS | latent total | data total | decoder floor | K&C published: robust rel. / p99 rel. |",
-         "|---|---|---|---|---|---|---|---|---|"]
+         "Relative error of Q at fixed Ω_n given its column's end points (δ ln Q_n · |1 − Q_*/Q|). Latent: median "
+         "over stars; model-free: robust σ of pooled polynomial residuals on the test EOS. Last column: the "
+         "published Krüger & Celato f(Ω_n) on our test stars (robust σ / p99 / max; their own p99 / max in the lit review).\n",
+         "| Q | latent EOS (fixed x) | data EOS (fixed x) | latent within EOS | data within EOS | latent total | data total | data total p99 / max | decoder floor | K&C published |",
+         "|---|---|---|---|---|---|---|---|---|---|"]
     for q, r in res["quantities"].items():
-        pub = (f"{r['kc_published_robust_rel']:.2e} / {r['kc_published_p99_rel']:.2e}"
-               if "kc_published_p99_rel" in r else "—")
+        pub = (f"{r['kc_published_robust']:.1e} / {r['kc_published_p99']:.1e} / {r['kc_published_max']:.1e}"
+               if "kc_published_p99" in r else "—")
         L.append(f"| {q} | {r['latent_eos_at_fixed_x']:.2e} | {r['data_at_fixed_x']:.2e} | {r['latent_within_eos']:.2e} | "
-                 f"{r['data_within_eos']:.2e} | {r['latent_total']:.2e} | {r['data_total']:.2e} | {r['decoder_floor']:.1e} | {pub} |")
+                 f"{r['data_within_eos']:.2e} | {r['latent_total']:.2e} | {r['data_total']:.2e} | "
+                 f"{r['data_total_p99']:.1e} / {r['data_total_max']:.1e} | {r['decoder_floor']:.1e} | {pub} |")
+    L += ["", "Same in ln Q_n (relative error of the normalised quantity itself, dominated by slow rotation):\n",
+          "| Q | latent EOS (fixed x) | data EOS (fixed x) | latent within | data within | latent total | data total | decoder floor |",
+          "|---|---|---|---|---|---|---|---|"]
+    for q, r in res["quantities"].items():
+        L.append(f"| {q} | {r['latent_eos_at_fixed_x_lnQn']:.2e} | {r['data_at_fixed_x_lnQn']:.2e} | "
+                 f"{r['latent_within_eos_lnQn']:.2e} | {r['data_within_eos_lnQn']:.2e} | {r['latent_total_lnQn']:.2e} | "
+                 f"{r['data_total_lnQn']:.2e} | {r['decoder_floor_lnQn']:.1e} |")
     text = "\n".join(L) + "\n"
     (out / "sequences.md").write_text(text)
     return text
@@ -249,7 +280,7 @@ def plot(rep, frames_path: str, out: Path) -> None:
     pos = {e: i for i, e in enumerate(data.eos_ids)}
     te = np.array([pos[e] for e in rep.test_ids])
     mask = sequence_domain(data.x, data.u, data.valid_mask, stable)
-    lnQ, lnW = data_sequences(data.frames, rep.channel_names, data.u, mask)
+    lnQ, lnW, _ = data_sequences(data.frames, rep.channel_names, data.u, mask)
     fig, ax = plt.subplots(1, len(KC), figsize=(4 * len(KC), 3.6))
     w = np.linspace(0.05, 1, 200)
     for a, q in zip(ax, KC):

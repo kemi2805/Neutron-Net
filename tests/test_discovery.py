@@ -214,7 +214,8 @@ def test_kc_sequence_scores():
     frames = v.numpy().reshape(K, Nx, Nu, -1).transpose(0, 3, 1, 2)
     mask = np.ones((K, Nx, Nu), bool)
     mask[:, :, [0, 6]] = False
-    lnQ, lnWd = data_sequences(frames, rep.channel_names, u_grid, mask)
+    lnQ, lnWd, fac = data_sequences(frames, rep.channel_names, u_grid, mask)
+    assert np.allclose(fac["T_W"][np.isfinite(lnWd)], 1.0)
     ok = np.isfinite(lnWd)
     assert ok.sum() == K * Nx * 5
     assert np.allclose(lnQ["M"][ok], 2 * lnWd[ok], atol=1e-12)
@@ -233,3 +234,13 @@ def test_breaking_helpers():
     r = feature_correlations(t, F, names)
     assert r["top"][0][0] == "d" and r["top"][0][1] < -0.99
     assert r["cv_r2_all_features"] > 0.99 and abs(r["r_C_TOV"]) < 0.15
+
+
+def test_knn_predict_recovers_a_curved_relation():
+    from src.discovery.baseline import knn_predict
+    rng = np.random.default_rng(5)
+    X = rng.uniform(-1, 1, size=(20000, 2))
+    f = lambda X: np.sin(3 * X[:, 0]) * np.cos(2 * X[:, 1]) + X[:, 0] ** 3
+    Xt = rng.uniform(-0.9, 0.9, size=(500, 2))
+    err = np.abs(knn_predict(f(X), X, Xt) - f(Xt))            # curvature bias of a local linear fit only
+    assert np.median(err) < 2e-3 and np.max(err) < 1e-2
