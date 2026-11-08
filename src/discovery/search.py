@@ -96,7 +96,7 @@ def _spearman(a, b):
     return float(np.corrcoef(ra, rb)[0, 1]) if ok.sum() > 2 else float("nan")
 
 
-def run(rep, frames_path: str, subsample: int = 1) -> dict:
+def run(rep, frames_path: str, subsample: int = 1, deg_triple: int = 6, deg_pair: int = 8) -> dict:
     """rep: a representation from src/discovery/representations.py (decoder or PCA)."""
     data = rep.data
     with h5py.File(frames_path, "r") as h:
@@ -130,6 +130,7 @@ def run(rep, frames_path: str, subsample: int = 1) -> dict:
         "kepler": stable & valid & (u == 1.0)[None, None, :],
     }
     res = {"run": rep.label, "representation": rep.kind, "latent_dim": int(Z.shape[1]),
+           "control_degree": {"triple": deg_triple, "pair": deg_pair},
            "ctov_head_r2_test": float(r2_head),
            "ctov_head_cv_r2_train": head_cv_r2,
            "n_test_eos": len(te_idx), "regions": {}}
@@ -167,7 +168,7 @@ def run(rep, frames_path: str, subsample: int = 1) -> dict:
             dep = S[i_best]
             others = [n for n in S if n != dep]
             base = fit_relation(dtr[dep], np.column_stack([dtr[o] for o in others]),
-                                dte[dep], np.column_stack([dte[o] for o in others]), deg=8 if k == 2 else 6)
+                                dte[dep], np.column_stack([dte[o] for o in others]), deg=deg_pair if k == 2 else deg_triple)
             rb = res_i[i_best]
             row = {"subset": list(S), "dependent": dep, "latent_scatter": med[i_best], "latent_scatter_p90": p90[i_best],
                    "latent_median_all": med, "resolvable_frac_all": frac, "resolvable_frac": frac[i_best],
@@ -238,6 +239,8 @@ def main(argv=None) -> int:
     ap.add_argument("--out", type=Path)
     ap.add_argument("--device", default="auto")
     ap.add_argument("--subsample", type=int, default=1)
+    ap.add_argument("--deg-triple", type=int, default=6, help="degree of the model-free polynomial for triples")
+    ap.add_argument("--deg-pair", type=int, default=8, help="... and for pairs on a row")
     a = ap.parse_args(argv)
     from src.discovery.representations import DecoderRep, PCARep
     from src.data.frames import load_frames as _lf
@@ -246,9 +249,10 @@ def main(argv=None) -> int:
     rep = DecoderRep(a.run, _lf(frames), a.device)
     if a.pca:
         rep = PCARep(rep, a.pca)
-    out = a.out or a.run / ("search" if not a.pca else f"search_pca{a.pca}")
+    tag = "" if (a.deg_triple, a.deg_pair) == (6, 8) else f"_deg{a.deg_triple}"
+    out = a.out or a.run / (("search" if not a.pca else f"search_pca{a.pca}") + tag)
     out.mkdir(parents=True, exist_ok=True)
-    res = run(rep, frames, a.subsample)
+    res = run(rep, frames, a.subsample, a.deg_triple, a.deg_pair)
     (out / "search.json").write_text(json.dumps(res, indent=1))
     print(report(res, out)[:6000])
     plot(res, out)

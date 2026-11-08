@@ -23,7 +23,7 @@ from pathlib import Path
 import h5py
 import numpy as np
 
-from src.discovery.baseline import knn_predict, poly_fit_predict
+from src.discovery.baseline import poly_fit_predict
 from src.discovery.observables import OBSERVABLES
 from src.discovery.score import observable_logs, sqrtm_psd, triple_score
 from src.discovery.search import N_MIN, U_FIRST, U_LAST, _data_logs, fit_ctov_head
@@ -47,6 +47,14 @@ def node_map(values, ix, iu, shape, stat):
         if len(v):
             out[k[0] // shape[1], k[0] % shape[1]] = stat(v)
     return out
+
+
+def _feature_r(t, F):
+    ok = np.isfinite(F).all(1) & np.isfinite(t)
+    r = np.full(F.shape[1], np.nan)
+    Fs = (F[ok] - F[ok].mean(0)) / np.where(F[ok].std(0) > 0, F[ok].std(0), 1)
+    r[:] = Fs.T @ ((t[ok] - t[ok].mean()) / t[ok].std()) / ok.sum()
+    return r
 
 
 def feature_correlations(t, F, names, folds: int = 5, top: int = 5) -> dict:
@@ -109,14 +117,16 @@ def run(rep, frames_path: str, candidates) -> tuple[dict, dict]:
                              np.column_stack([lny[o][te[k_te], ix, iu] for o in others]), deg=6)
         resid = lny[dep][te[k_te], ix, iu] - pred
         dat_map = node_map(resid, ix, iu, shape, _robust_sd)
-        # stiffness of the model-free control: polynomial degree sweep and a local (kNN) linear fit
+        # stiffness of the model-free control: polynomial degree sweep. (A local, k-nearest-neighbour fit
+        # is NOT a valid control on grid data: the neighbours of a test star are the same (x, u) node of
+        # similar train EOS, so it conditions on the grid coordinates too; it gave 0.6 % for I_bar(C, chi).)
         ytr = lny[dep][tr[k_tr], ix_tr, iu_tr]
         Xtr = np.column_stack([lny[o][tr[k_tr], ix_tr, iu_tr] for o in others])
         Xte = np.column_stack([lny[o][te[k_te], ix, iu] for o in others])
         yte = lny[dep][te[k_te], ix, iu]
         by_deg = {d: float(_robust_sd(yte - poly_fit_predict(ytr, Xtr, Xte, d))) for d in (3, 6, 9, 12)}
-        knn_resid = yte - knn_predict(ytr, Xtr, Xte)
-        knn_map = node_map(knn_resid, ix, iu, shape, _robust_sd)
+        resid12 = yte - poly_fit_predict(ytr, Xtr, Xte, 12)
+        map12 = node_map(resid12, ix, iu, shape, _robust_sd)
         G = sc["g"][res] / sc["n_abs"][res, i][:, None]                   # (P, d), scatter units of dep
         _, sv, Vt = np.linalg.svd(G / np.sqrt(len(G)), full_matrices=False)
         frac = sv**2 / np.sum(sv**2)
@@ -125,16 +135,25 @@ def run(rep, frames_path: str, candidates) -> tuple[dict, dict]:
             t = Xi @ Vt[kdir]
             dirs.append({"singular_value": float(sv[kdir]), "variance_fraction": float(frac[kdir]),
                          **feature_correlations(t, feats, data.feature_names)})
+        # the leading two directions are near-degenerate (their order and rotation differ between
+        # seeds); their span is stable. The projections on them are uncorrelated with unit variance,
+        # so the R^2 of a feature explained by the span is r_1^2 + r_2^2.
+        r12 = np.array([_feature_r(Xi @ Vt[kdir], feats) for kdir in range(2)])
+        r2_span = np.sum(r12**2, 0)
+        order = np.argsort(-r2_span)[:5]
+        span = {"variance_fraction": float(frac[:2].sum()),
+                "top_features_r2": [[data.feature_names[j], float(r2_span[j])] for j in order],
+                "r2_C_TOV": float(r2_span[data.feature_names.index("C_TOV")])}
         key = f"{dep}({', '.join(others)})"
-        maps[key] = {"latent": lat_map, "data": dat_map, "data_knn": knn_map}
+        maps[key] = {"latent": lat_map, "data": dat_map, "data_deg12": map12}
         out["candidates"].append({"subset": list(S), "dependent": dep, "label": key,
                                   "latent_scatter": float(np.median(sc["scatter"][res, i])),
                                   "data_scatter": float(_robust_sd(resid)),
                                   "data_scatter_by_degree": by_deg,
-                                  "data_scatter_knn": float(_robust_sd(knn_resid)),
+                                  "data_scatter_deg12": float(_robust_sd(resid12)),
                                   "variance_fraction_top3": frac[:3].tolist(),
                                   "rms_singular_value": float(np.sqrt(np.sum(sv**2))),
-                                  "directions": dirs})
+                                  "directions": dirs, "span2": span})
     maps["_x_crit"] = np.nanmedian(x_crit[te], 0) if x_crit is not None else None
     return out, maps
 
@@ -148,10 +167,10 @@ def plot(maps: dict, x, u, out: Path) -> None:
     fig, ax = plt.subplots(len(keys), 3, figsize=(13, 2.8 * len(keys)), squeeze=False)
     xc = maps.get("_x_crit")
     for row, k in zip(ax, keys):
-        both = np.concatenate([maps[k][w].ravel() for w in ("latent", "data", "data_knn")])
+        both = np.concatenate([maps[k][w].ravel() for w in ("latent", "data", "data_deg12")])
         both = both[np.isfinite(both) & (both > 0)]
         norm = LogNorm(*np.quantile(both, [0.02, 0.98])) if len(both) else None
-        for a, which in zip(row, ("latent", "data", "data_knn")):
+        for a, which in zip(row, ("latent", "data", "data_deg12")):
             im = a.pcolormesh(u, x, maps[k][which], norm=norm, shading="nearest", cmap="viridis")
             if xc is not None:
                 a.plot(u, xc, "w--", lw=0.8)
@@ -166,16 +185,16 @@ def report(res: dict, out: Path) -> str:
     L = [f"# Breaking of the top relations: `{res['run']}`\n",
          "Latent: median scatter of the dependent at fixed others; model-free: robust σ of the polynomial "
          "residual on test EOS. Spectrum: variance fraction of the first three EOS directions (whitened). "
-         "Directions: Pearson r of the per-EOS projection with the EOS features, CV R² of a linear fit on all.\n",
-         "| relation | latent | model-free (poly 6) | model-free (kNN local linear) | variance fractions | direction 1: top features (r) | r(C_TOV) | CV R² | direction 2: top features | CV R² |",
-         "|---|---|---|---|---|---|---|---|---|---|"]
+         "Span: R² of each EOS feature explained by the projections on the leading two directions (stable across seeds; "
+         "the directions themselves rotate within it). Direction 1: Pearson r with the features.\n",
+         "| relation | latent | model-free poly 6 / 12 | variance fractions | span of directions 1-2: features by R² | R²(C_TOV) | direction 1: top features (r) |",
+         "|---|---|---|---|---|---|---|"]
     for c in res["candidates"]:
-        d1, d2 = c["directions"]
+        sp, d1 = c["span2"], c["directions"][0]
+        fs = ", ".join(f"{n} {r:.2f}" for n, r in sp["top_features_r2"][:3])
         f1 = ", ".join(f"{n} {r:+.2f}" for n, r in d1["top"][:3])
-        f2 = ", ".join(f"{n} {r:+.2f}" for n, r in d2["top"][:3])
-        L.append(f"| {c['label']} | {c['latent_scatter']:.2e} | {c['data_scatter']:.2e} | {c['data_scatter_knn']:.2e} | "
-                 f"{', '.join(f'{v:.2f}' for v in c['variance_fraction_top3'])} | {f1} | {d1['r_C_TOV']:+.2f} | "
-                 f"{d1['cv_r2_all_features']:.2f} | {f2} | {d2['cv_r2_all_features']:.2f} |")
+        L.append(f"| {c['label']} | {c['latent_scatter']:.2e} | {c['data_scatter']:.2e} / {c['data_scatter_deg12']:.2e} | "
+                 f"{', '.join(f'{v:.2f}' for v in c['variance_fraction_top3'])} | {fs} | {sp['r2_C_TOV']:.2f} | {f1} |")
     text = "\n".join(L) + "\n"
     (out / "breaking.md").write_text(text)
     return text
@@ -207,7 +226,7 @@ def main(argv=None) -> int:
     out.mkdir(parents=True, exist_ok=True)
     res, maps = run(rep, frames, cands)
     (out / "breaking.json").write_text(json.dumps(res, indent=1))
-    np.savez(out / "breaking_maps.npz", **{k.replace(" ", ""): np.stack([v["latent"], v["data"], v["data_knn"]])
+    np.savez(out / "breaking_maps.npz", **{k.replace(" ", ""): np.stack([v["latent"], v["data"], v["data_deg12"]])
                                            for k, v in maps.items() if not k.startswith("_")})
     print(report(res, out))
     plot(maps, rep.data.x, rep.data.u, out)
