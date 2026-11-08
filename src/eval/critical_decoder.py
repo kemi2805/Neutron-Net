@@ -68,7 +68,8 @@ def trace(s_grid: np.ndarray, M: np.ndarray, F: np.ndarray) -> np.ndarray:
     return out
 
 
-def line_metrics(field, s_lo: float, s_hi: float, n_s: int = 300, n_u: int = 100, u_end: float = U_END) -> dict:
+def line_metrics(field, s_lo: float, s_hi: float, n_s: int = 300, n_u: int = 100, u_end: float = U_END,
+                 u_min: float = 0.2) -> dict:
     s_grid = np.linspace(s_lo, s_hi, n_s)
     u_grid = np.linspace(0.0, u_end, n_u)
     M, chi, F = field_derivatives(field, s_grid, u_grid)
@@ -83,10 +84,15 @@ def line_metrics(field, s_lo: float, s_hi: float, n_s: int = 300, n_u: int = 100
     R, jK = float(Ml[-1]), float(chil[-1])
     y = chil / jK
     ok = np.isfinite(y) & np.isfinite(Ml)
-    y, m = y[ok], Ml[ok]
     res = {"line_complete": True, "R": R, "j_Kep": jK, "x_kepler": float(np.exp(s1)),
-           "x_static": float(np.exp(sc[0])), "y_monotone": bool(np.all(np.diff(y) > 0))}
-    if res["y_monotone"] and abs(y[-1] - 1) < 1e-9:
+           "x_static": float(np.exp(sc[0])), "y_monotone": bool(np.all(np.diff(y[ok]) > 0))}
+    # The fit uses what the data constrain: the static star (y = 0) and the line from the first
+    # rotating grid row (u >= u_min) on. In between the decoder only interpolates, and its chi is
+    # not exactly 0 at u = 0 (~1e-3), which can make y non-monotone there.
+    keep = ok & ((u_all >= u_min) | (u_all == 0))
+    y, m = np.where(u_all == 0, 0.0, y)[keep], Ml[keep]
+    res["y_monotone_fit"] = bool(np.all(np.diff(y) > 0))
+    if res["y_monotone_fit"] and abs(y[-1] - 1) < 1e-9:
         dy = np.diff(y)
         w = np.concatenate([[dy[0]], dy[:-1] + dy[1:], [dy[-1]]]) / 2
         t2, t4 = y**2, y**4
