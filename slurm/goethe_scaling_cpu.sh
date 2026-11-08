@@ -3,10 +3,13 @@
 #
 #   TASKS="search ctlall" sbatch slurm/goethe_scaling_cpu.sh N100_s0 N100_s1 ...
 #   TASKS=critpairs       sbatch slurm/goethe_scaling_cpu.sh N100_s0 ...
+#   TASKS=breaking        sbatch slurm/goethe_scaling_cpu.sh N800_s0 N50_s0 ...
 #
 # search    src.discovery.search, degree-12 model-free control fitted on the run's own N train EOS
 # ctlall    the same with the control fitted on all 800 train EOS (fixed reference for every N)
 # critpairs src.discovery.critical_pairs (R, M_crit and R_p/R_e at fixed y on the critical line)
+# breaking  src.discovery.breaking on N800_s0's top 6 triples (+ BR16, Papigkiotis): latent and
+#           model-free maps in (x, u), for the slow-rotation edge (u = 0.2) vs interior split
 # N800_s0/1/2 are Phase 6's M_z16, M_z16_s1, M_z16_s2 (read only; output goes to OUT/N800_s*).
 #SBATCH --job-name=nn-scaling-cpu
 #SBATCH --partition=test
@@ -47,6 +50,9 @@ for NAME in "$@"; do
       critpairs) python -u -m src.discovery.critical_pairs "$RUN" --rns-lines "$DATA/rns_critical_lines.npz" \
                 --phase5 "$DATA/phase5_eos.csv" --workers "$WORKERS" --out "$OUT/$NAME/critical_pairs" \
                 > "$OUT/$NAME.critpairs.log" 2>&1 ;;
+      breaking) python -u -m src.discovery.breaking "$RUN" --device cpu --frames "$DATA/frames_eos106_64x32.h5" \
+                --search "$OUT/N800_s0/search_deg12/search.json" --top 6 --out "$OUT/$NAME/breaking" \
+                > "$OUT/$NAME.breaking.log" 2>&1 ;;
     esac
     echo "done  $NAME $T exit=$? $(date +%T)"
   done
