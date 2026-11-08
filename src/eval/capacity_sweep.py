@@ -180,7 +180,7 @@ def run(cfg: dict, out: Path, epochs: int, infer_steps: int) -> dict:
     t_eval = time.perf_counter() - t0
     np.savez_compressed(out / "test_predictions.npz", **keep)
     n_params = sum(p.numel() for p in model.decoder.parameters())
-    summary = {"model": cfg["model"], "epochs": epochs, "decoder_params": int(n_params),
+    summary = {"model": cfg["model"], "seed": int(cfg.get("seed", 0)), "epochs": epochs, "decoder_params": int(n_params),
                "train_seconds": round(t_train, 1), "eval_seconds": round(t_eval, 1),
                "final_train_loss": tr_info.get("train_loss"), "best_val": tr_info.get("best_val"),
                "infer_steps": infer_steps, "device": str(device), "torch": torch.__version__,
@@ -229,6 +229,8 @@ def main() -> None:
     ap.add_argument("--latent", type=int)
     ap.add_argument("--epochs", type=int, default=400)
     ap.add_argument("--infer-steps", type=int, default=1000)
+    ap.add_argument("--seed", type=int, help="override the config seed (code init and batch order)")
+    ap.add_argument("--data", help="override data.path")
     ap.add_argument("--out", type=Path)
     ap.add_argument("--summarize", type=Path)
     a = ap.parse_args()
@@ -236,6 +238,10 @@ def main() -> None:
         summarize(a.summarize)
         return
     cfg = yaml.safe_load(Path(a.config).read_text())
+    if a.seed is not None:
+        cfg["seed"] = int(a.seed)
+    if a.data:
+        cfg["data"]["path"] = a.data
     for k, v in (("hidden", a.hidden), ("n_layers", a.layers), ("n_freqs", a.freqs), ("latent_dim", a.latent)):
         if v is not None:
             cfg["model"][k] = int(v)
