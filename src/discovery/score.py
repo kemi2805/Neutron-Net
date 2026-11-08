@@ -86,7 +86,7 @@ def triple_score(Jys, sigma_half: np.ndarray):
     with np.errstate(divide="ignore", invalid="ignore"):
         scatter = disp[:, None] / np.abs(n)
         ratio = sv[:, 1] / sv[:, 0]
-    return {"scatter": scatter, "disp": disp, "sv_ratio": ratio, "naive": naive}
+    return {"scatter": scatter, "disp": disp, "sv_ratio": ratio, "naive": naive, "n_abs": np.abs(n)}
 
 
 def pair_score_row(Jys, sigma_half: np.ndarray):
@@ -101,7 +101,7 @@ def pair_score_row(Jys, sigma_half: np.ndarray):
     naive = np.linalg.norm(B @ sigma_half, axis=2)
     with np.errstate(divide="ignore", invalid="ignore"):
         scatter = disp[:, None] / np.abs(n)
-    return {"scatter": scatter, "disp": disp, "naive": naive}
+    return {"scatter": scatter, "disp": disp, "naive": naive, "n_abs": np.abs(n)}
 
 
 def sqrtm_psd(S: np.ndarray) -> np.ndarray:

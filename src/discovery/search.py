@@ -34,6 +34,8 @@ from src.discovery.score import (decoder_log_jacobians, observable_logs, pair_sc
 from src.train import load_model, pick_device
 
 U_FIRST, U_LAST = 0.2, 0.9956            # first rotating row; last node below the Kepler row
+N_MIN = 0.1        # a member is "resolvable" at a star if its normal component |n_i| >= N_MIN: there it is
+                   # locally a function of the others; where |n_i| -> 0 the scatter-at-fixed-others diverges
 
 
 def _data_logs(frames, names, idx, ln_ctov):
@@ -120,17 +122,23 @@ def run(run_dir: Path, frames_path: str | None, device: str, subsample: int = 1)
             good = np.isfinite(sc["disp"])
             if k == 3:
                 good &= sc["sv_ratio"] > 1e-3
-            lat = [float(np.sqrt(np.nanmean(sc["scatter"][good, i] ** 2))) for i in range(k)]
-            i_best = int(np.nanargmin(lat))
+            res_i = [good & (sc["n_abs"][:, i] >= N_MIN) for i in range(k)]
+            frac = [float(r.mean()) for r in res_i]
+            med = [float(np.nanmedian(sc["scatter"][r, i])) if r.sum() > 10 else np.inf for i, r in enumerate(res_i)]
+            p90 = [float(np.nanquantile(sc["scatter"][r, i], 0.9)) if r.sum() > 10 else np.inf for i, r in enumerate(res_i)]
+            ok_m = [i for i in range(k) if frac[i] >= 0.5] or list(range(k))
+            i_best = min(ok_m, key=lambda i: med[i])
             dep = S[i_best]
             others = [n for n in S if n != dep]
             base = fit_relation(dtr[dep], np.column_stack([dtr[o] for o in others]),
                                 dte[dep], np.column_stack([dte[o] for o in others]), deg=8 if k == 2 else 6)
-            row = {"subset": list(S), "dependent": dep, "latent_scatter": lat[i_best],
-                   "latent_scatter_p95": float(np.nanquantile(sc["scatter"][good, i_best], 0.95)),
-                   "latent_scatter_all": lat, "naive_spread": float(np.sqrt(np.nanmean(sc["naive"][good, i_best] ** 2))),
-                   "data_scatter": base["test_rms"], "data_scatter_p95": base["test_p95"],
-                   "data_fit_floor": base["train_rms"], "decoder_floor": floor[dep], "n_stars": int(good.sum())}
+            rb = res_i[i_best]
+            row = {"subset": list(S), "dependent": dep, "latent_scatter": med[i_best], "latent_scatter_p90": p90[i_best],
+                   "latent_median_all": med, "resolvable_frac_all": frac, "resolvable_frac": frac[i_best],
+                   "naive_spread": float(np.nanmedian(sc["naive"][rb, i_best])),
+                   "data_scatter": base["test_median_abs"], "data_scatter_rms": base["test_rms"],
+                   "data_scatter_p95": base["test_p95"], "data_fit_floor": base["train_median_abs"],
+                   "decoder_floor": floor[dep], "n_stars": int(rb.sum())}
             if k == 3:
                 row["sv_ratio_median"] = float(np.nanmedian(sc["sv_ratio"]))
                 row["rank_deficient_frac"] = float(np.mean(~(sc["sv_ratio"] > 1e-3)))
@@ -151,12 +159,15 @@ def report(res: dict, out: Path) -> str:
         L += [f"## {titles[reg]}: {r['n_stars']} stars\n",
               f"- rank correlation (Spearman) latent vs model-free scatter over all candidates: "
               f"**{r['spearman_latent_vs_data']:.3f}**\n",
-              "| subset | dependent | latent scatter | p95 | model-free scatter | fit floor | decoder floor | naive spread |",
-              "|---|---|---|---|---|---|---|---|"]
+              "Scatters are relative (in ln y of the dependent member at fixed others): latent = median over the",
+              "stars where the dependent is resolvable (|n_i| >= 0.1) of the population standard deviation;",
+              "model-free = median |residual| of a polynomial relation fitted on train EOS, on test EOS.\n",
+              "| subset | dependent | latent scatter | latent p90 | resolvable | model-free scatter | fit floor (train) | decoder floor | naive spread |",
+              "|---|---|---|---|---|---|---|---|---|"]
         for c in r["candidates"]:
             L.append(f"| {', '.join(c['subset'])} | {c['dependent']} | {c['latent_scatter']:.2e} | "
-                     f"{c['latent_scatter_p95']:.2e} | {c['data_scatter']:.2e} | {c['data_fit_floor']:.2e} | "
-                     f"{c['decoder_floor']:.2e} | {c['naive_spread']:.2e} |")
+                     f"{c['latent_scatter_p90']:.2e} | {c['resolvable_frac']:.2f} | {c['data_scatter']:.2e} | "
+                     f"{c['data_fit_floor']:.2e} | {c['decoder_floor']:.2e} | {c['naive_spread']:.2e} |")
         L.append("")
     text = "\n".join(L)
     (out / "search.md").write_text(text)

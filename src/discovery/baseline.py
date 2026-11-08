@@ -37,4 +37,5 @@ def fit_relation(train_y: np.ndarray, train_X: np.ndarray, test_y: np.ndarray, t
     r_tr = train_y[ok_tr] - Ftr @ coef
     r_te = test_y[ok_te] - poly_features((test_X[ok_te] - mu) / sd, deg) @ coef
     return {"train_rms": float(np.sqrt(np.mean(r_tr**2))), "test_rms": float(np.sqrt(np.mean(r_te**2))),
-            "test_p95": float(np.quantile(np.abs(r_te), 0.95)), "n_train": int(ok_tr.sum()), "n_test": int(ok_te.sum())}
+            "test_p95": float(np.quantile(np.abs(r_te), 0.95)), "test_median_abs": float(np.median(np.abs(r_te))),
+            "train_median_abs": float(np.median(np.abs(r_tr))), "n_train": int(ok_tr.sum()), "n_test": int(ok_te.sum())}
