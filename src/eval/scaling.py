@@ -389,6 +389,43 @@ def plot(rows: list[dict], fits: dict, out: Path) -> None:
     plt.close(fig)
 
 
+def _fmt(v, f="{:.2g}"):
+    return "—" if v is None or not np.isfinite(v) else f.format(v)
+
+
+def markdown(fits: dict, rows: list[dict]) -> str:
+    """Per-N table (mean over seeds, min–max in brackets when there are several) and the fits."""
+    ns = sorted({r["n_train"] for r in rows if not r["tag"]})
+
+    def cell(name, f="{:.2g}"):
+        out = []
+        for n in ns:
+            e = fits.get(name, {}).get("per_n", {}).get(str(n)) or fits.get(name, {}).get("per_n", {}).get(n)
+            if e is None:
+                out.append("—")
+            elif e["k"] > 1:
+                out.append(f"{_fmt(e['mean'], f)} ({_fmt(e['min'], f)}–{_fmt(e['max'], f)})")
+            else:
+                out.append(_fmt(e["mean"], f))
+        return out
+
+    L = ["| metric | " + " | ".join(f"N = {n}" for n in ns) + " |", "|---" * (len(ns) + 1) + "|"]
+    for name, (_, desc) in METRICS.items():
+        if name in fits:
+            f = "{:.3f}" if name.startswith(("ratio", "R_scatter")) else "{:.2g}"
+            L.append(f"| {desc} | " + " | ".join(cell(name, f)) + " |")
+    L += ["", "| metric | b (y ∝ N^-b) | y(1e4) | y(1e5) | y(1e6) | with a constant: c | b | y(1e6) |",
+          "|---|---|---|---|---|---|---|---|"]
+    for name, e in fits.items():
+        if "power" not in e:
+            continue
+        p, q = e["power"], e["floor_fit"]
+        L.append(f"| {e['description']} | {p['b']:.2f} ± {p['b_err']:.2f} | " +
+                 " | ".join(_fmt(p["extrapolated"][k]) for k in ("1e+04", "1e+05", "1e+06")) +
+                 f" | {_fmt(q['c'])} | {q['b']:.2f} | {_fmt(q['extrapolated']['1e+06'])} |")
+    return "\n".join(L) + "\n"
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("root", type=Path)
@@ -402,6 +439,7 @@ def main(argv=None) -> int:
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out / "scaling.json").write_text(json.dumps({"runs": rows, "fits": fits}, indent=1))
     plot(rows, fits, a.out)
+    (a.out / "scaling_tables.md").write_text(markdown(fits, rows))
     hdr = ("run", "nmse_heldout", "med_rel_heldout", "rp99_heldout", "R_err_median")
     print(" ".join(f"{h:>15s}" for h in hdr))
     for r in rows:
