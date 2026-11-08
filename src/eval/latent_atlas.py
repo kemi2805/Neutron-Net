@@ -107,6 +107,16 @@ def compute(run: Path, k: int = 5, n_eos: int = 100, device: str = "auto", data_
                                                "names": np.array(names)}}
 
 
+def _log_x_axis(a, size):
+    from matplotlib.ticker import FixedLocator, NullFormatter, NullLocator
+    a.set_xscale("log")
+    a.xaxis.set_major_locator(FixedLocator([0.3, 0.5, 0.7, 1.0, 1.3]))
+    a.set_xticklabels(["0.3", "0.5", "0.7", "1", "1.3"])
+    a.xaxis.set_minor_locator(NullLocator())
+    a.xaxis.set_minor_formatter(NullFormatter())
+    a.tick_params(labelsize=size)
+
+
 def plot(res: dict, out: Path) -> None:
     import matplotlib
     matplotlib.use("Agg")
@@ -122,9 +132,7 @@ def plot(res: dict, out: Path) -> None:
         for c in range(C):
             a = ax[j, c]
             im = a.pcolormesh(x, u, sens[j, c].T, shading="nearest", vmin=0, vmax=vmax, cmap="viridis")
-            a.set_xscale("log")
-            a.set_xticks([0.3, 0.5, 1.0]), a.set_xticklabels(["0.3", "0.5", "1"], fontsize=6)
-            a.tick_params(labelsize=6)
+            _log_x_axis(a, 6)
             if j == 0:
                 a.set_title(names[c], fontsize=8)
             if c == 0:
@@ -146,8 +154,7 @@ def plot(res: dict, out: Path) -> None:
             a = ax[j, p]
             for t, colr in zip(range(len(ts)), cols):
                 a.plot(x, trav[j, t, c, :, col], color=colr, lw=1.2, label=f"{ts[t]:+.0f}σ")
-            a.set_xscale("log")
-            a.tick_params(labelsize=7)
+            _log_x_axis(a, 7)
             if j == 0:
                 a.set_title(title, fontsize=9)
             if p == 0:
