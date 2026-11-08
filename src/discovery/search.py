@@ -96,30 +96,27 @@ def _spearman(a, b):
     return float(np.corrcoef(ra, rb)[0, 1]) if ok.sum() > 2 else float("nan")
 
 
-def run(run_dir: Path, frames_path: str | None, device: str, subsample: int = 1) -> dict:
-    model, ck = load_model(run_dir / "last.pt")
-    path = frames_path or ck["config"]["data"]["path"]
-    data = load_frames(path)
-    with h5py.File(path, "r") as h:
+def run(rep, frames_path: str, subsample: int = 1) -> dict:
+    """rep: a representation from src/discovery/representations.py (decoder or PCA)."""
+    data = rep.data
+    with h5py.File(frames_path, "r") as h:
         stable = h["stable_mask"][()] if "stable_mask" in h else None
     if stable is None:
         raise ValueError("frames file has no stable_mask (schema >= 2 needed)")
-    names = list(ck["channel_names"])
-    mean, std = np.asarray(ck["normalizer"]["mean"]), np.asarray(ck["normalizer"]["std"])
+    names = rep.channel_names
     pos = {e: i for i, e in enumerate(data.eos_ids)}
     fi = data.feature_names.index("C_TOV")
     ln_ctov_true = np.log(data.eos_features[:, fi].astype(float))
 
     # codes, population covariance, C_TOV head
-    Z = model.codes.weight.detach().numpy().astype(float)
-    tr_idx = np.array([pos[e] for e in ck["train_eos_ids"]])
+    Z = rep.Z
+    tr_idx = np.array([pos[e] for e in rep.train_ids])
     Sigma = np.cov(Z, rowvar=False)
     Sh = sqrtm_psd(Sigma)
     head, head_grad, head_cv_r2 = fit_ctov_head(Z, ln_ctov_true[tr_idx])
-    pred = np.load(run_dir / "test_predictions.npz")
-    te_ids = [str(e) for e in pred["test_eos_ids"]]
+    te_ids = rep.test_ids
     te_idx = np.array([pos[e] for e in te_ids])
-    Zte = pred["z_unseen"].astype(float)
+    Zte = rep.Zte
     ln_ctov_head = head(Zte)
     r2_head = 1 - np.var(ln_ctov_true[te_idx] - ln_ctov_head) / np.var(ln_ctov_true[te_idx])
     dln_ctov_te = head_grad(Zte)                        # (n_test, d)
@@ -132,8 +129,8 @@ def run(run_dir: Path, frames_path: str | None, device: str, subsample: int = 1)
         "static": stable & valid & (u == 0)[None, None, :],
         "kepler": stable & valid & (u == 1.0)[None, None, :],
     }
-    dev = pick_device(device)
-    res = {"run": str(run_dir), "latent_dim": int(Z.shape[1]), "ctov_head_r2_test": float(r2_head),
+    res = {"run": rep.label, "representation": rep.kind, "latent_dim": int(Z.shape[1]),
+           "ctov_head_r2_test": float(r2_head),
            "ctov_head_cv_r2_train": head_cv_r2,
            "n_test_eos": len(te_idx), "regions": {}}
     lny_true = _data_logs(data.frames, names, np.arange(len(data.eos_ids)), ln_ctov_true)
@@ -142,10 +139,10 @@ def run(run_dir: Path, frames_path: str | None, device: str, subsample: int = 1)
         k_te, ix, iu = np.nonzero(M[te_idx])
         if subsample > 1:
             k_te, ix, iu = k_te[::subsample], ix[::subsample], iu[::subsample]
-        vals, J = decoder_log_jacobians(model.decoder, mean, std, Zte[k_te], x[ix], u[iu], device=dev)
+        vals, J = rep.log_jacobians(k_te, ix, iu)
         obs_names = static_names() if reg == "static" else list(OBSERVABLES)
         L = observable_logs(vals, J, names, ln_ctov_head[k_te], dln_ctov_te[k_te], obs_names)
-        # decoder reconstruction error of each observable at these stars (floor)
+        # the representation's reconstruction error of each observable at these stars (floor)
         floor = {n: float(np.sqrt(np.nanmean((L[n][0] - lny_true[n][te_idx[k_te], ix, iu]) ** 2))) for n in obs_names}
         # data (model-free) stars of the same region: train and test EOS
         k_tr2, ix_tr, iu_tr = np.nonzero(M[tr_idx])
@@ -235,15 +232,23 @@ def plot(res: dict, out: Path) -> None:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("run", type=Path)
+    ap.add_argument("run", type=Path, help="trained auto-decoder (also fixes splits and normalisation for PCA)")
+    ap.add_argument("--pca", type=int, default=0, help="score PCA-k (same train/test EOS) instead of the decoder")
     ap.add_argument("--frames")
     ap.add_argument("--out", type=Path)
     ap.add_argument("--device", default="auto")
     ap.add_argument("--subsample", type=int, default=1)
     a = ap.parse_args(argv)
-    out = a.out or a.run / "search"
+    from src.discovery.representations import DecoderRep, PCARep
+    from src.data.frames import load_frames as _lf
+    ck = load_model(a.run / "last.pt")[1]
+    frames = a.frames or ck["config"]["data"]["path"]
+    rep = DecoderRep(a.run, _lf(frames), a.device)
+    if a.pca:
+        rep = PCARep(rep, a.pca)
+    out = a.out or a.run / ("search" if not a.pca else f"search_pca{a.pca}")
     out.mkdir(parents=True, exist_ok=True)
-    res = run(a.run, a.frames, a.device, a.subsample)
+    res = run(rep, frames, a.subsample)
     (out / "search.json").write_text(json.dumps(res, indent=1))
     print(report(res, out)[:6000])
     plot(res, out)

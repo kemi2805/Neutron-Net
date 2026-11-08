@@ -102,3 +102,31 @@ def test_ctov_head_recovers_a_quadratic_and_its_gradient():
     assert np.allclose(f(Zt), 0.3 * Zt[:, 0] - 0.2 * Zt[:, 1] ** 2 + 0.1 * Zt[:, 2] * Zt[:, 3], atol=1e-3)
     gt = np.column_stack([0.3 + 0 * Zt[:, 0], -0.4 * Zt[:, 1], 0.1 * Zt[:, 3], 0.1 * Zt[:, 2]])
     assert np.allclose(g(Zt), gt, atol=2e-3)
+
+
+def test_pca_field_jacobians(data):
+    """PCA-k as a linear decoder: d ln f / dz exact, d ln f / ds matches a finite difference along x."""
+    from types import SimpleNamespace
+    from src.data.frames import ChannelNormalizer
+    from src.discovery.representations import PCARep
+    norm = ChannelNormalizer.fit(data, "train")
+    ids = list(data.eos_ids)
+    ref = SimpleNamespace(data=data, channel_names=list(data.channel_names), mean=norm.mean, std=norm.std,
+                          train_ids=[ids[i] for i in data.indices("train")],
+                          test_ids=[ids[i] for i in data.indices("test")])
+    rep = PCARep(ref, 3)
+    k_te, ix, iu = np.array([0, 0]), np.array([3, 4]), np.array([4, 5])
+    vals, J = rep.log_jacobians(k_te, ix, iu)
+    c = list(data.channel_names).index("M/M_TOV")
+    z0 = rep.Zte[0].copy()
+    for kk in range(3):                                     # exact in z
+        rep.Zte[0] = z0 + 1e-4 * np.eye(3)[kk]
+        vp, _ = rep.log_jacobians(k_te, ix, iu)
+        rep.Zte[0] = z0
+        assert (np.log(vp[0, c]) - np.log(vals[0, c])) / 1e-4 == pytest.approx(J[0, c, 2 + kk], rel=1e-3, abs=1e-8)
+    s = np.log(data.x)                                      # along s: spline vs central difference of nodes
+    _, Jm = rep.log_jacobians(k_te, ix - 1, iu)
+    v_lo, _ = rep.log_jacobians(k_te, ix - 1, iu)
+    v_hi, _ = rep.log_jacobians(k_te, ix + 1, iu)
+    fd = (np.log(v_hi[:, c]) - np.log(v_lo[:, c])) / (s[ix + 1] - s[ix - 1])
+    assert np.allclose(J[:, c, 0], fd, rtol=0.1, atol=1e-3)
