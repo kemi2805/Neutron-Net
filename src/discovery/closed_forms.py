@@ -47,7 +47,7 @@ JIANG = {"a": 0.1806, "b": 9.314}
 KM20_K = 0.972
 
 
-def star_table(frames, names, ln_ctov, mask):
+def star_table(frames, names, ln_ctov, mask, m_tov=None):
     """Observables of the stars in `mask` (K, Nx, Nu) as 1-D arrays, plus their EOS and grid indices."""
     k, ix, iu = np.nonzero(mask)
     ch = {n: frames[k, names.index(n), ix, iu].astype(float) for n in
@@ -56,6 +56,8 @@ def star_table(frames, names, ln_ctov, mask):
          "Rp_Re": ch["Rp_over_Re"], "M0_M": ch["M0_over_M"]}
     t["C"] = ch["M_over_MTOV"] / ch["R_e_over_RTOV"] * np.exp(ln_ctov[k])
     t["BEM"] = ch["M0_over_M"] - 1.0
+    if m_tov is not None:
+        t["M_sun"] = ch["M_over_MTOV"] * m_tov[k]
     with np.errstate(divide="ignore", invalid="ignore"):
         t["WM"] = ch["chi"] ** 2 / (2.0 * ch["I_bar"] * ch["T_W"])
         t["sigma"] = ch["chi"] ** 2 / (ch["I_bar"] ** 2 * t["C"] ** 3)
@@ -185,8 +187,9 @@ def run(frames_path, eval_paths=()) -> dict:
     m2d, mstat, mkep = _region_masks(data, stable)
     tr, te = data.indices("train"), data.indices("test")
     sel = lambda m, idx: m & np.isin(np.arange(data.n_eos), idx)[:, None, None]
-    T_tr = star_table(data.frames, names, ln_ctov, sel(m2d, tr))
-    T_te = star_table(data.frames, names, ln_ctov, sel(m2d, te))
+    m_tov = data.eos_features[:, data.feature_names.index("M_TOV")].astype(float)
+    T_tr = star_table(data.frames, names, ln_ctov, sel(m2d, tr), m_tov)
+    T_te = star_table(data.frames, names, ln_ctov, sel(m2d, te), m_tov)
     u_te = data.u[T_te["iu"]]
     res = {"frames": str(frames_path), "n_train_eos": len(tr), "n_test_eos": len(te),
            "n_train_stars": int(len(T_tr["k"])), "n_test_stars": int(len(T_te["k"])), "forms": {}, "published": {},
@@ -206,7 +209,9 @@ def run(frames_path, eval_paths=()) -> dict:
     slow = np.isclose(u_te, U_FIRST) & ok_j
     wm_j = np.sqrt(JIANG["a"] / (T_te["Ibar"][slow] - JIANG["b"]))
     res["published"]["WM_Jiang_static_on_u0.2_Ibar>12"] = rel_metrics(wm_j, T_te["WM"][slow])
-    res["wm_scan"] = scan_wm(T_tr, T_te, u_te)
+    preds = {}
+    res["wm_scan"] = scan_wm(T_tr, T_te, u_te, keep=preds)
+    res["sun20"] = sun_comparison(T_tr, T_te, u_te, preds["lnWM(lnI, chi2) deg 6"])
     res["wm_structured"] = scan_structured(T_tr, T_te, u_te)
     res["ibar_reference"] = scan_reference(T_tr, T_te, u_te)
     x_te = data.x[T_te["ix"]]
@@ -255,7 +260,8 @@ WM_CHARTS = {
 }
 
 
-def scan_wm(T_tr, T_te, u_te, degrees=(2, 3, 4, 5, 6, 8)) -> dict:
+def scan_wm(T_tr, T_te, u_te, degrees=(2, 3, 4, 5, 6, 8), keep=None) -> dict:
+    """keep: optional dict that receives the W/M predictions of every chart and degree (by name)."""
     out = {}
     for chart, (inp, tgt, back) in WM_CHARTS.items():
         Xtr, Xte = inp(T_tr), inp(T_te)
@@ -269,6 +275,35 @@ def scan_wm(T_tr, T_te, u_te, degrees=(2, 3, 4, 5, 6, 8)) -> dict:
             coef, *_ = np.linalg.lstsq(A[ok], ytr[ok], rcond=None)
             pred = back(_mono(z(Xte), d) @ coef, T_te)
             out[f"{chart} deg {d}"] = {"n_coef": int(A.shape[1]), **rel_metrics(pred, T_te["WM"], u_te)}
+            if keep is not None:
+                keep[f"{chart} deg {d}"] = pred
+    return out
+
+
+SUN20_A = (3.013, -1.515, 0.6256, -0.1361, 0.0107)     # log10[(|E_g|/M)^-2] = sum A_n x^n, x = M/chi in M_sun
+
+
+def sun_comparison(T_tr, T_te, u_te, wm_pred_te) -> dict:
+    """Sun, Wen & Wang 2020: one variable x = M/chi (M in M_sun), |E_g| = M_p - M = W - T, fitted as
+    log10[(|E_g|/M)^-2] = poly4(x) over 0.1 <= x <= 5 M_sun. Their coefficients, their form refitted on
+    our train stars, and our two-variable W/M(I_bar, chi) mapped to |E_g|/M = W/M - chi^2/(2 I_bar)."""
+    eg = lambda t: t["WM"] - t["chi"] ** 2 / (2 * t["Ibar"])
+    x = lambda t: t["M_sun"] / t["chi"]
+    out = {}
+    rng_te = (x(T_te) >= 0.1) & (x(T_te) <= 5.0)
+    Y = np.polyval(SUN20_A[::-1], x(T_te))
+    out["published, 0.1 <= x <= 5"] = rel_metrics((10 ** Y) ** -0.5 * np.where(rng_te, 1, np.nan), eg(T_te), u_te)
+    rng_tr = (x(T_tr) >= 0.1) & (x(T_tr) <= 5.0)
+    yt = np.log10(eg(T_tr) ** -2.0)
+    ok = rng_tr & np.isfinite(yt)
+    for d in (4, 8):
+        c = np.polyfit(x(T_tr)[ok], yt[ok], d)
+        pred = (10 ** np.polyval(c, x(T_te))) ** -0.5
+        out[f"Sun form refitted (deg {d}), 0.1 <= x <= 5"] = rel_metrics(np.where(rng_te, pred, np.nan), eg(T_te), u_te)
+    pred2 = wm_pred_te - T_te["chi"] ** 2 / (2 * T_te["Ibar"])
+    out["ours: W/M(Ibar, chi) deg 6, as |E_g|/M, 0.1 <= x <= 5"] = rel_metrics(np.where(rng_te, pred2, np.nan), eg(T_te), u_te)
+    out["ours: W/M(Ibar, chi) deg 6, as |E_g|/M, all stars"] = rel_metrics(pred2, eg(T_te), u_te)
+    out["fraction of test stars with 0.1 <= x <= 5"] = float(np.mean(rng_te))
     return out
 
 
@@ -367,6 +402,13 @@ def report(res: dict, out: Path) -> str:
         sl = m["static_limit"]
         L.append(f"\nstatic limit of `{n}`: Ī = " + ", ".join(
             f"{i:g}: ours {w:.4f} / Jiang {j:.4f}" for i, w, j in zip(sl["Ibar"], sl["WM_ours_chi0"], sl["WM_Jiang"])))
+    if "sun20" in res:
+        L += ["", f"Sun, Wen & Wang 2020, |E_g|/M = (W − T)/M against x = M/χ (M in M☉); "
+              f"{100 * res['sun20']['fraction of test stars with 0.1 <= x <= 5']:.0f} % of test stars lie in their range:\n",
+              "| form | all | bulk | edge |", "|---|---|---|---|"]
+        for n, m in res["sun20"].items():
+            if isinstance(m, dict):
+                L.append(f"| {n} | {_fmt(m['all'])} | {_fmt(m['bulk'])} | {_fmt(m['edge'])} |")
     L += ["", "Reference with the same machinery, BR16's Ī(C, χ) (error in Ī):\n",
           "| form | coefficients | all | bulk | edge |", "|---|---|---|---|---|"]
     for n, m in res.get("ibar_reference", {}).items():
