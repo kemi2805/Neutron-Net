@@ -89,3 +89,16 @@ def test_zero_exponent_channels_do_not_poison_static_row():
     L = observable_logs(vals, J, names, np.array([np.log(0.3)]), np.zeros(1), ["M", "C"])
     assert np.isfinite(L["M"][0]).all() and np.isfinite(L["C"][0]).all() and np.isfinite(L["C"][1]).all()
     assert L["C"][0][0] == pytest.approx(np.log(0.9 / 1.1 * 0.3))
+
+
+def test_ctov_head_recovers_a_quadratic_and_its_gradient():
+    from src.discovery.search import fit_ctov_head
+    rng = np.random.default_rng(3)
+    Z = rng.normal(size=(800, 4))
+    y = 0.3 * Z[:, 0] - 0.2 * Z[:, 1] ** 2 + 0.1 * Z[:, 2] * Z[:, 3]
+    f, g, r2 = fit_ctov_head(Z, y)
+    assert r2 > 0.999
+    Zt = rng.normal(size=(50, 4))
+    assert np.allclose(f(Zt), 0.3 * Zt[:, 0] - 0.2 * Zt[:, 1] ** 2 + 0.1 * Zt[:, 2] * Zt[:, 3], atol=1e-3)
+    gt = np.column_stack([0.3 + 0 * Zt[:, 0], -0.4 * Zt[:, 1], 0.1 * Zt[:, 3], 0.1 * Zt[:, 2]])
+    assert np.allclose(g(Zt), gt, atol=2e-3)

@@ -51,6 +51,44 @@ def _data_logs(frames, names, idx, ln_ctov):
     return out
 
 
+def fit_ctov_head(Z: np.ndarray, y: np.ndarray, lams=(1e-4, 1e-3, 1e-2, 1e-1, 1.0), folds: int = 5):
+    """ln C_TOV as a quadratic function of the code (ridge, lambda by k-fold CV on the train codes).
+    Returns (value_fn, grad_fn, cv_r2). The latent world needs C_TOV(z) for compactness; a linear head
+    (R^2 ~ 0.98) left errors of ~1 % in its gradient that leaked into every relation with C."""
+    d = Z.shape[1]
+    iu = np.triu_indices(d)
+    mu, sd = Z.mean(0), Z.std(0)
+
+    def feats(Zq):
+        X = (Zq - mu) / sd
+        return np.column_stack([np.ones(len(X)), X, (X[:, :, None] * X[:, None, :])[:, iu[0], iu[1]]])
+
+    F = feats(Z)
+    rng = np.random.default_rng(0)
+    fold = rng.permutation(len(Z)) % folds
+    best = None
+    for lam in lams:
+        pred = np.empty(len(Z))
+        for f in range(folds):
+            tr, te = fold != f, fold == f
+            A = F[tr].T @ F[tr] + lam * len(F[tr]) * np.diag(np.r_[0, np.ones(F.shape[1] - 1)])
+            pred[te] = F[te] @ np.linalg.solve(A, F[tr].T @ y[tr])
+        r2 = 1 - np.var(y - pred) / np.var(y)
+        if best is None or r2 > best[1]:
+            best = (lam, r2)
+    lam, r2 = best
+    A = F.T @ F + lam * len(F) * np.diag(np.r_[0, np.ones(F.shape[1] - 1)])
+    w = np.linalg.solve(A, F.T @ y)
+    wl, Wq = w[1:1 + d], np.zeros((d, d))
+    Wq[iu] = w[1 + d:]
+
+    def grad(Zq):                                      # d/dz of w0 + wl.X + X^T Wq X, X = (z - mu)/sd
+        X = (Zq - mu) / sd
+        return (wl + X @ (Wq + Wq.T)) / sd
+
+    return (lambda Zq: feats(Zq) @ w), grad, float(r2)
+
+
 def _spearman(a, b):
     a, b = np.asarray(a, float), np.asarray(b, float)
     ok = np.isfinite(a) & np.isfinite(b)
@@ -77,14 +115,14 @@ def run(run_dir: Path, frames_path: str | None, device: str, subsample: int = 1)
     tr_idx = np.array([pos[e] for e in ck["train_eos_ids"]])
     Sigma = np.cov(Z, rowvar=False)
     Sh = sqrtm_psd(Sigma)
-    A = np.column_stack([np.ones(len(Z)), Z])
-    coef, *_ = np.linalg.lstsq(A, ln_ctov_true[tr_idx], rcond=None)
+    head, head_grad, head_cv_r2 = fit_ctov_head(Z, ln_ctov_true[tr_idx])
     pred = np.load(run_dir / "test_predictions.npz")
     te_ids = [str(e) for e in pred["test_eos_ids"]]
     te_idx = np.array([pos[e] for e in te_ids])
     Zte = pred["z_unseen"].astype(float)
-    ln_ctov_head = np.column_stack([np.ones(len(Zte)), Zte]) @ coef
+    ln_ctov_head = head(Zte)
     r2_head = 1 - np.var(ln_ctov_true[te_idx] - ln_ctov_head) / np.var(ln_ctov_true[te_idx])
+    dln_ctov_te = head_grad(Zte)                        # (n_test, d)
 
     valid = data.valid_mask
     x, u = data.x, data.u
@@ -96,6 +134,7 @@ def run(run_dir: Path, frames_path: str | None, device: str, subsample: int = 1)
     }
     dev = pick_device(device)
     res = {"run": str(run_dir), "latent_dim": int(Z.shape[1]), "ctov_head_r2_test": float(r2_head),
+           "ctov_head_cv_r2_train": head_cv_r2,
            "n_test_eos": len(te_idx), "regions": {}}
     lny_true = _data_logs(data.frames, names, np.arange(len(data.eos_ids)), ln_ctov_true)
 
@@ -105,7 +144,7 @@ def run(run_dir: Path, frames_path: str | None, device: str, subsample: int = 1)
             k_te, ix, iu = k_te[::subsample], ix[::subsample], iu[::subsample]
         vals, J = decoder_log_jacobians(model.decoder, mean, std, Zte[k_te], x[ix], u[iu], device=dev)
         obs_names = static_names() if reg == "static" else list(OBSERVABLES)
-        L = observable_logs(vals, J, names, ln_ctov_head[k_te], coef[1:], obs_names)
+        L = observable_logs(vals, J, names, ln_ctov_head[k_te], dln_ctov_te[k_te], obs_names)
         # decoder reconstruction error of each observable at these stars (floor)
         floor = {n: float(np.sqrt(np.nanmean((L[n][0] - lny_true[n][te_idx[k_te], ix, iu]) ** 2))) for n in obs_names}
         # data (model-free) stars of the same region: train and test EOS
@@ -136,8 +175,9 @@ def run(run_dir: Path, frames_path: str | None, device: str, subsample: int = 1)
             row = {"subset": list(S), "dependent": dep, "latent_scatter": med[i_best], "latent_scatter_p90": p90[i_best],
                    "latent_median_all": med, "resolvable_frac_all": frac, "resolvable_frac": frac[i_best],
                    "naive_spread": float(np.nanmedian(sc["naive"][rb, i_best])),
-                   "data_scatter": base["test_median_abs"], "data_scatter_rms": base["test_rms"],
-                   "data_scatter_p95": base["test_p95"], "data_fit_floor": base["train_median_abs"],
+                   # robust standard deviation (1.4826 x median |r|), comparable with the latent sigma
+                   "data_scatter": 1.4826 * base["test_median_abs"], "data_scatter_rms": base["test_rms"],
+                   "data_scatter_p95": base["test_p95"], "data_fit_floor": 1.4826 * base["train_median_abs"],
                    "decoder_floor": floor[dep], "n_stars": int(rb.sum())}
             if k == 3:
                 row["sv_ratio_median"] = float(np.nanmedian(sc["sv_ratio"]))
@@ -161,7 +201,8 @@ def report(res: dict, out: Path) -> str:
               f"**{r['spearman_latent_vs_data']:.3f}**\n",
               "Scatters are relative (in ln y of the dependent member at fixed others): latent = median over the",
               "stars where the dependent is resolvable (|n_i| >= 0.1) of the population standard deviation;",
-              "model-free = median |residual| of a polynomial relation fitted on train EOS, on test EOS.\n",
+              "model-free = robust standard deviation (1.4826 median |residual|) of a polynomial relation fitted",
+              "on train EOS, on test EOS.\n",
               "| subset | dependent | latent scatter | latent p90 | resolvable | model-free scatter | fit floor (train) | decoder floor | naive spread |",
               "|---|---|---|---|---|---|---|---|---|"]
         for c in r["candidates"]:
