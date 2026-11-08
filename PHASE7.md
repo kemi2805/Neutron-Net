@@ -1,4 +1,4 @@
-# Phase 7 — discovering QURs from the latent space (rounds 1–2)
+# Phase 7 — discovering QURs from the latent space (rounds 1–3)
 
 **Setup.**
 - **Model:** the z = 16 auto-decoder of Phase 6 (PHASE6.md), three seeds, trained on the 800 train EOSs of EOS/106.
@@ -291,3 +291,114 @@ Prior art from `docs/literature.md` §2.9. Two exact identities apply first: MΩ
 2. **Out of family:** the same fits on the `pqcd_v1` frames once its grid and Phase 4/5 are done, and Musolino's pQCD column.
 3. **Remaining controls:** the (x, η) coordinate test, and the score of the physics latent.
 4. **Q̄** in the frames (after the fixed-RNS production run): the I-Q positive and the Doneva negative.
+
+# Round 3 (in progress)
+
+**Code:** `src/discovery/closed_forms.py`. No network: every number comes from the RNS frames.
+- Forms are fitted on the 800 train EOSs and scored on the 100 test EOSs.
+- Stars: stable, 0.2 ≤ u ≤ 1, Kepler row included (154k test stars).
+- Errors are relative errors of the dependent quantity, as robust σ / p99 / max.
+- Published relations are evaluated on the same stars.
+- `--eval-frames` scores the same fits on another family (for the pQCD frames, once built).
+
+**Results:** `reports/phase7/round3/closed_forms_eos106.{md,json}`.
+
+```bash
+python -m src.discovery.closed_forms --frames frames_eos106_64x32.h5 [--eval-frames frames_pqcd_v1.h5] --out DIR
+```
+
+**Definitions.** RNS defines T = ½JΩ and W = M_p − M + T exactly (`rns.c:1462–1472`). So W/M = χ²/(2Ī·T/W) is read from the frames without assumptions. An error δ in W/M at fixed (Ī, χ) is δ/2 in χ at fixed (Ī, T/W), the chart the search used.
+
+## 13. W/M(Ī, χ): closed form
+
+**Does χ carry information?** Yes.
+
+| form | coefficients | robust σ / p99 / max (W/M, %) |
+|---|---|---|
+| ln W/M = poly(ln Ī), degree 4 / 8 (Ī alone, the static-relation shape) | 5 / 9 | 1.55 / 4.7 / 5.7, 1.56 / 4.8 / 5.4 |
+| Jiang-type, (W/M)⁻² = Σ a_ij Ī^i χ^{2j}, i ≤ 1 / 2, j ≤ 2 | 6 / 9 | 1.56 / 8.0 / 12.5, 0.66 / 2.2 / 14.9 |
+| ln W/M = poly(ln Ī, χ²), total degree 3 / 4 / 5 / **6** / 8 | 10 / 15 / 21 / **28** / 45 | 0.61 / 1.8 / 9.9, 0.34 / 1.07 / 6.3, 0.23 / 0.98 / 3.2, **0.21 / 0.98 / 1.84**, 0.20 / 0.99 / 1.80 |
+| ln W/M = Σ_{i≤6, j≤3} c_ij (ln Ī)^i χ^{2j} (a χ² expansion with Ī-dependent coefficients) | 28 | 0.22 / 1.00 / 1.89 |
+| other charts, (ln Ī, ln χ), (1/Ī, χ²), the search's ln χ(ln Ī, ln T/W) | 28–45 | worse at equal size (max 3–14 %) |
+
+**Converged accuracy.** About 0.2 % robust, 1.0 % p99 and 1.8 % max in W/M, i.e. 0.1 / 0.5 / 0.9 % in χ.
+- The p99 floor of ≈ 1 % is reached already at degree 5. It is the population's own tail, not misfit.
+- The maxima at low degree come from one EOS (EOS84232, at x < 0.5).
+- With Ī alone the error is U-shaped in u: 2.3 % at u = 0.2, 0.24 % at u ≈ 0.7, 2.1 % at mass shedding.
+
+So **the two-variable relation is real**. It is not the static relation surviving rotation: χ tightens it 7.5× (robust), 4.8× (p99) and 3× (max).
+
+**Static limit.** The χ⁰ part of the structured form is stable across shapes: W/M(Ī) = 0.298, 0.222, 0.183, 0.158, 0.135, 0.111, 0.096 at Ī = 6, 8, 10, 12, 15, 20, 25.
+- Jiang, Wen & Chen's static fit, Ī = 0.1806 (W/M)⁻² + 9.314, has a pole at Ī = 9.314, below which our compact stars sit.
+- On our slowest row (u = 0.2, Ī > 12) it is **+17 % high** (robust σ 14 %).
+- This looks like a definition mismatch (Ī or E_g). The lit-review session is checking their definitions. Until then the comparison is UNRESOLVED.
+
+**Like for like with BR16's Ī(C, χ)**, same machinery, error in Ī:
+
+| relation | robust σ / p99 / max |
+|---|---|
+| Ī(C, χ), polynomial degree 4 / 6 / 8 | 2.6 / 10.0 / 14.6, 2.6 / 9.3 / 17.4, 2.5 / 9.1 / 14.2 % (BR16 quote L∞ ≈ 9 %) |
+| Ī(W/M, χ), from the converged W/M fit (÷ |d ln W/M / d ln Ī| ≈ 0.72; the slope runs from −1.03 to −0.65) | ≈ 0.29 / 1.4 / 2.6 % |
+
+**Ī is 6–9× better fixed by (W/M, χ) than by (C, χ).** That is 8.6× in robust σ, 6.6× in p99 and 5.6× in max, on the same 100 test EOSs.
+
+**Caveat on usefulness.** W (or T/W) is not observable. The relation is structural: given χ and Ī, it fixes T/W, which sets the rotational instabilities, and the binding energy.
+
+## 14. The other candidates as closed forms
+
+**BE/M, BR16.** Errors are in BE/M = M₀/M − 1, with M₀/M in brackets.
+
+| form | coefficients | robust σ / p99 / max |
+|---|---|---|
+| BR16 published (Eq. 22–23) | — | 5.6 / 26 / 78 % [0.90 / 2.1 / 2.9 %], bias −4 % |
+| BR16 published, static, on our static row | — | 6.0 / 30 / 79 % |
+| BR16's form refitted | 6 | 2.9 / 8.7 / 40 % [0.32 / 1.3 / 2.4 %] |
+| ln BE/M = poly(ln C, χ), degree 4 | 15 | 1.95 / 6.7 / 13 % [0.23 / 1.1 / 2.1 %] |
+| ln BE/M = poly(ln Ī, ln C), degree 4 (round 1's M₀/M(Ī, C)) | 15 | 1.70 / 6.4 / 24 % [0.20 / 0.92 / 1.8 %] |
+
+The "0.2 % universality" of M₀/M is 1.7–2.9 % in BE/M, BR16's level. A flexible form beats BR16's by 1.5×; nothing here is new.
+
+**R_p/R_e (proper)**, 15-coefficient polynomials of total degree 4:
+
+| form | robust σ / p99 / max | by u |
+|---|---|---|
+| (C, σ), Papigkiotis et al.'s variables | 0.47 / 2.6 / 4.2 % | 0.05 % at u = 0.2, rising to 1.3 % at mass shedding |
+| (T/W, BE/M), round 1's candidate | 0.69 / 5.2 / 21 % | 0.23–0.4 % for u ≤ 0.75, then up to 1.8 % / max 21 % at mass shedding |
+
+**Round 1's R_p/R_e(T/W, M₀/M) does not survive as a closed form.** Its bulk advantage (search: 0.22 % against 0.41 %) disappears into a heavy mass-shedding tail. It is dropped as a candidate.
+
+**Kepler row, MΩ_K = k C^{3/2}:**
+- constant k = 0.9855: 1.24 / 2.7 / 2.9 %;
+- k linear in C: 0.42 / 1.2 / 2.6 %;
+- the published k = 0.972 (Koliogiannis & Moustakidis, maximum-mass model only): bias −1.3 %, max 4.2 %.
+
+A positive control, as expected.
+
+## 15. What 10⁶ EOSs would change
+
+**Cost.**
+- The dense 64 × 32 grid costs 0.68 core-h per EOS (GRID.md: 675 core-h for 1000 EOSs, 10.8 h on one 64-core node). 10⁶ EOSs is therefore ≈ 7 × 10⁵ core-h, about 4.4 days on 100 such nodes.
+- A 32 × 16 grid would be 4× cheaper.
+- Frames take ≈ 74 kB per EOS in float32, ≈ 74 GB in total.
+- Training the auto-decoder on 2 × 10⁹ pixels is a few GPU-days with pixel subsampling. The code table, 10⁶ × 16, is no issue.
+
+**What it would not change.**
+- The scatter estimates are already converged. With 100 test EOSs the robust σ is known to ≈ 7 % (≈ 1/√(2N)); all 1000 EOSs, cross-validated, would give ≈ 2 %.
+- A relation's population scatter is a property of the EOS prior, not of the sample size. 10⁶ draws from the same piecewise-c_s² prior give the same numbers to within these errors.
+- The latent/data ratio (≈ 1.3) is systematic (the decoder's slow-rotation edge), not statistical.
+
+**What it would change.**
+1. **Maxima grow with N.** For a near-Gaussian scatter the expected maximum over N EOSs is σ√(2 ln N): 3.0σ at 100, 3.7σ at 10³, 5.3σ at 10⁶, more with heavy tails. Published "max error" numbers (BR16 on ~20 EOSs, Papigkiotis on 70) are not comparable with a 10⁶-EOS maximum; only quantiles (p99, p99.9) are. A 10⁶ set would make p99.9 and the shape of the tails measurable, which decides whether a relation can be trusted for an arbitrary EOS.
+2. **Rare EOSs become a population.** EOS/106 has 33 twin-maximum EOSs (3 %). At 10⁶ there would be ~3 × 10⁴, enough to study the breaking subpopulation (and EOS84232-like outliers) on their own.
+3. **The decoder's floor drops** where the EOS space is sparse, which lowers the level below which universality can be claimed. Phase 6's capacity sweep says dim z, not decoder size, is the limit: a broader prior would probably need z > 16.
+4. **Inference** (observation → z → EOS, "Later") benefits most: the latent prior would cover the population densely.
+
+**Recommendation.** Diversity buys more than count. Several parametrisations (as Krüger & Celato did, capped per parametrisation), pQCD-constrained and hybrid or twin EOSs, 10⁴–10⁵ in total, would test universality more than 10⁶ draws from one prior. With the latent, EOSs could also be *chosen*: screen a 10⁶-EOS pool through an EOS → z head and run RNS only where the score says relations break or the decoder is uncertain.
+
+**Measurable now.** How the decoder floor and the score's agreement with the data scale with the number of training EOSs (100, 200, 400, 800). That predicts the gain from 10⁴–10⁶ before anything is generated.
+
+## 16. Still to do in round 3
+
+- **pQCD out of family.** The pqcd_v1 grid is running on calea (≈ 200 / 1000 EOSs after 2 h; ≈ 11 h in total), then finalize, frames and Phase 5. Then `closed_forms --eval-frames` on it, and Musolino's pQCD column.
+- Jiang et al.'s definitions (lit-review session), then the static-limit comparison, and Sun et al.'s one-variable form on our stars.
+- The (x, η) coordinate test and the physics-latent score.
