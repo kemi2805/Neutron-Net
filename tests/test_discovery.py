@@ -235,3 +235,27 @@ def test_breaking_helpers():
     assert r["top"][0][0] == "d" and r["top"][0][1] < -0.99
     assert r["cv_r2_all_features"] > 0.99 and abs(r["r_C_TOV"]) < 0.15
 
+
+
+def test_closed_forms_recover_known_relations():
+    from src.discovery.closed_forms import BR16_ROT, fit_form, predict_form, rel_metrics
+    rng = np.random.default_rng(6)
+    n = 3000
+    Ibar, chi, C = rng.uniform(6, 20, n), rng.uniform(0.05, 0.7, n), rng.uniform(0.1, 0.3, n)
+    base = 5.5 * Ibar - 50 + 3 * chi**2 + 0.4 * Ibar * chi**2                  # Jiang-type with chi terms
+    WM = np.where(base > 0, base, np.nan) ** -0.5
+    p = BR16_ROT
+    BEM = p["d1"] * (1 + p["a"] * chi + p["b"] * chi**2) * C + p["d2"] * (1 + p["g"] * chi + p["e"] * chi**2) * C**2
+    ok = 5.5 * Ibar - 50 > 1
+    t = {k: v[ok] for k, v in dict(Ibar=Ibar, chi=chi, C=C, WM=WM, BEM=BEM).items()}
+    tr = {k: v[: len(v) // 2] for k, v in t.items()}
+    te = {k: v[len(v) // 2:] for k, v in t.items()}
+    for name, dep in (("WM_jiang_chi2", "WM"), ("BE_BR16", "BEM")):
+        coef = fit_form(name, tr)
+        m = rel_metrics(predict_form(name, coef, te, tr), te[dep])["all"]
+        assert m["max"] < 1e-9, name
+    coef = fit_form("BE_BR16", tr)                     # (d1, d1 a, d1 b, d2, d2 g, d2 e)
+    assert np.allclose(coef, [p["d1"], p["d1"] * p["a"], p["d1"] * p["b"], p["d2"], p["d2"] * p["g"], p["d2"] * p["e"]])
+    # I_bar alone cannot carry the chi-dependence: a clearly larger error
+    coef = fit_form("WM_Ibar_only_d4", tr)
+    assert rel_metrics(predict_form("WM_Ibar_only_d4", coef, te, tr), te["WM"])["all"]["robust"] > 1e-3
