@@ -266,7 +266,7 @@ The latent score's systematic excess (about 1.3×) sits at the edges of the doma
 
 ## 10. Candidates after round 2
 
-Prior art from `docs/literature.md` §2.9 (lit-review branch, commit 160c38a). Two exact identities apply first: MΩ ≡ χ/Ī and T/W ≡ (χ²/2Ī)·M/W. So {χ, Ī, T/W}, {χ, MΩ, T/W} and {χ, Ī, W/M} are one relation.
+Prior art from `docs/literature.md` §2.9. Two exact identities apply first: MΩ ≡ χ/Ī and T/W ≡ (χ²/2Ī)·M/W. So {χ, Ī, T/W}, {χ, MΩ, T/W} and {χ, Ī, W/M} are one relation.
 
 | candidate | status | prior art | next |
 |---|---|---|---|
