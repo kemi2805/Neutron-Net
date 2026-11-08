@@ -1,0 +1,200 @@
+"""Phase 7 search: rank observable subsets by universality, from the latent model and from the data.
+
+    python -m src.discovery.search RUN_DIR [--frames F] [--out DIR] [--device auto] [--subsample 1]
+
+RUN_DIR is a trained auto-decoder with test_predictions.npz (src.eval.capacity_sweep). Scored on
+the TEST EOS (codes fitted on all their stars), on stable valid stars only (frames' stable_mask):
+
+  * triples on the 2-D domain (rotating stars, first rotating row u = 0.2 to the last node below the
+    Kepler row), every subset of OBSERVABLES except exact ones;
+  * pairs along the static row (u = 0) and along the Kepler row (u = 1).
+
+For every candidate: the latent scatter (src/discovery/score.py; RMS over stars of the population
+standard deviation of member i at fixed others, best-conditioned member reported), the naive spread
+of that member alone, the model-free scatter of a polynomial relation fitted on the train EOS of the
+RNS frames and scored on the test EOS (src/discovery/baseline.py), and the decoder's own
+reconstruction error of the dependent member as a floor. C_TOV enters through compactness; the
+decoder world uses a linear head ln C_TOV(z) fitted on the train codes (its accuracy is reported).
+Writes OUT/search.json, OUT/search.md and OUT/latent_vs_data.png.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+import h5py
+import numpy as np
+
+from src.data.frames import load_frames
+from src.discovery.baseline import fit_relation
+from src.discovery.observables import OBSERVABLES, candidate_subsets, kepler_names, static_names
+from src.discovery.score import (decoder_log_jacobians, observable_logs, pair_score_row, sqrtm_psd,
+                                 triple_score)
+from src.train import load_model, pick_device
+
+U_FIRST, U_LAST = 0.2, 0.9956            # first rotating row; last node below the Kepler row
+
+
+def _data_logs(frames, names, idx, ln_ctov):
+    """ln y of each observable from the RNS frames: dict name -> (K, Nx, Nu)."""
+    from src.discovery.observables import exponents
+    lnf = np.log(np.where(frames > 0, frames, np.nan))
+    out = {}
+    for n in OBSERVABLES:
+        a, b = exponents(n, names)
+        out[n] = np.einsum("c,kcxu->kxu", np.asarray(a), lnf[idx]) + b * ln_ctov[idx][:, None, None]
+    return out
+
+
+def _spearman(a, b):
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    ok = np.isfinite(a) & np.isfinite(b)
+    ra, rb = np.argsort(np.argsort(a[ok])), np.argsort(np.argsort(b[ok]))
+    return float(np.corrcoef(ra, rb)[0, 1]) if ok.sum() > 2 else float("nan")
+
+
+def run(run_dir: Path, frames_path: str | None, device: str, subsample: int = 1) -> dict:
+    model, ck = load_model(run_dir / "last.pt")
+    path = frames_path or ck["config"]["data"]["path"]
+    data = load_frames(path)
+    with h5py.File(path, "r") as h:
+        stable = h["stable_mask"][()] if "stable_mask" in h else None
+    if stable is None:
+        raise ValueError("frames file has no stable_mask (schema >= 2 needed)")
+    names = list(ck["channel_names"])
+    mean, std = np.asarray(ck["normalizer"]["mean"]), np.asarray(ck["normalizer"]["std"])
+    pos = {e: i for i, e in enumerate(data.eos_ids)}
+    fi = data.feature_names.index("C_TOV")
+    ln_ctov_true = np.log(data.eos_features[:, fi].astype(float))
+
+    # codes, population covariance, C_TOV head
+    Z = model.codes.weight.detach().numpy().astype(float)
+    tr_idx = np.array([pos[e] for e in ck["train_eos_ids"]])
+    Sigma = np.cov(Z, rowvar=False)
+    Sh = sqrtm_psd(Sigma)
+    A = np.column_stack([np.ones(len(Z)), Z])
+    coef, *_ = np.linalg.lstsq(A, ln_ctov_true[tr_idx], rcond=None)
+    pred = np.load(run_dir / "test_predictions.npz")
+    te_ids = [str(e) for e in pred["test_eos_ids"]]
+    te_idx = np.array([pos[e] for e in te_ids])
+    Zte = pred["z_unseen"].astype(float)
+    ln_ctov_head = np.column_stack([np.ones(len(Zte)), Zte]) @ coef
+    r2_head = 1 - np.var(ln_ctov_true[te_idx] - ln_ctov_head) / np.var(ln_ctov_true[te_idx])
+
+    valid = data.valid_mask
+    x, u = data.x, data.u
+    rot = (u >= U_FIRST - 1e-9) & (u <= U_LAST + 1e-9)
+    regions = {
+        "2d": stable & valid & rot[None, None, :],
+        "static": stable & valid & (u == 0)[None, None, :],
+        "kepler": stable & valid & (u == 1.0)[None, None, :],
+    }
+    dev = pick_device(device)
+    res = {"run": str(run_dir), "latent_dim": int(Z.shape[1]), "ctov_head_r2_test": float(r2_head),
+           "n_test_eos": len(te_idx), "regions": {}}
+    lny_true = _data_logs(data.frames, names, np.arange(len(data.eos_ids)), ln_ctov_true)
+
+    for reg, M in regions.items():
+        k_te, ix, iu = np.nonzero(M[te_idx])
+        if subsample > 1:
+            k_te, ix, iu = k_te[::subsample], ix[::subsample], iu[::subsample]
+        vals, J = decoder_log_jacobians(model.decoder, mean, std, Zte[k_te], x[ix], u[iu], device=dev)
+        obs_names = static_names() if reg == "static" else list(OBSERVABLES)
+        L = observable_logs(vals, J, names, ln_ctov_head[k_te], coef[1:], obs_names)
+        # decoder reconstruction error of each observable at these stars (floor)
+        floor = {n: float(np.sqrt(np.nanmean((L[n][0] - lny_true[n][te_idx[k_te], ix, iu]) ** 2))) for n in obs_names}
+        # data (model-free) stars of the same region: train and test EOS
+        k_tr2, ix_tr, iu_tr = np.nonzero(M[tr_idx])
+        sel = slice(None, None, max(1, len(k_tr2) // 400000 + 1))
+        k_tr2, ix_tr, iu_tr = k_tr2[sel], ix_tr[sel], iu_tr[sel]
+        dtr = {n: lny_true[n][tr_idx[k_tr2], ix_tr, iu_tr] for n in obs_names}
+        dte = {n: lny_true[n][te_idx[k_te], ix, iu] for n in obs_names}
+        k = 2 if reg in ("static", "kepler") else 3
+        rows = []
+        for S in candidate_subsets(obs_names, k):
+            Jys = [L[n][1] for n in S]
+            sc = pair_score_row(Jys, Sh) if k == 2 else triple_score(Jys, Sh)
+            good = np.isfinite(sc["disp"])
+            if k == 3:
+                good &= sc["sv_ratio"] > 1e-3
+            lat = [float(np.sqrt(np.nanmean(sc["scatter"][good, i] ** 2))) for i in range(k)]
+            i_best = int(np.nanargmin(lat))
+            dep = S[i_best]
+            others = [n for n in S if n != dep]
+            base = fit_relation(dtr[dep], np.column_stack([dtr[o] for o in others]),
+                                dte[dep], np.column_stack([dte[o] for o in others]), deg=8 if k == 2 else 6)
+            row = {"subset": list(S), "dependent": dep, "latent_scatter": lat[i_best],
+                   "latent_scatter_p95": float(np.nanquantile(sc["scatter"][good, i_best], 0.95)),
+                   "latent_scatter_all": lat, "naive_spread": float(np.sqrt(np.nanmean(sc["naive"][good, i_best] ** 2))),
+                   "data_scatter": base["test_rms"], "data_scatter_p95": base["test_p95"],
+                   "data_fit_floor": base["train_rms"], "decoder_floor": floor[dep], "n_stars": int(good.sum())}
+            if k == 3:
+                row["sv_ratio_median"] = float(np.nanmedian(sc["sv_ratio"]))
+                row["rank_deficient_frac"] = float(np.mean(~(sc["sv_ratio"] > 1e-3)))
+            rows.append(row)
+        rows.sort(key=lambda r: r["latent_scatter"])
+        res["regions"][reg] = {"n_stars": int(len(k_te)), "floor": floor, "candidates": rows,
+                               "spearman_latent_vs_data": _spearman([r["latent_scatter"] for r in rows],
+                                                                    [r["data_scatter"] for r in rows])}
+    return res
+
+
+def report(res: dict, out: Path) -> str:
+    L = [f"# Phase 7 search: `{res['run']}` (z = {res['latent_dim']})\n",
+         f"- test EOS: {res['n_test_eos']}; linear head ln C_TOV(z) on test EOS: R² = {res['ctov_head_r2_test']:.4f}\n"]
+    titles = {"2d": "Triples on the 2-D domain (stable rotating stars)", "static": "Pairs on the static row",
+              "kepler": "Pairs on the Kepler row"}
+    for reg, r in res["regions"].items():
+        L += [f"## {titles[reg]}: {r['n_stars']} stars\n",
+              f"- rank correlation (Spearman) latent vs model-free scatter over all candidates: "
+              f"**{r['spearman_latent_vs_data']:.3f}**\n",
+              "| subset | dependent | latent scatter | p95 | model-free scatter | fit floor | decoder floor | naive spread |",
+              "|---|---|---|---|---|---|---|---|"]
+        for c in r["candidates"]:
+            L.append(f"| {', '.join(c['subset'])} | {c['dependent']} | {c['latent_scatter']:.2e} | "
+                     f"{c['latent_scatter_p95']:.2e} | {c['data_scatter']:.2e} | {c['data_fit_floor']:.2e} | "
+                     f"{c['decoder_floor']:.2e} | {c['naive_spread']:.2e} |")
+        L.append("")
+    text = "\n".join(L)
+    (out / "search.md").write_text(text)
+    return text
+
+
+def plot(res: dict, out: Path) -> None:
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    fig, ax = plt.subplots(1, len(res["regions"]), figsize=(5 * len(res["regions"]), 4.5), squeeze=False)
+    for a, (reg, r) in zip(ax[0], res["regions"].items()):
+        lat = np.array([c["latent_scatter"] for c in r["candidates"]])
+        dat = np.array([c["data_scatter"] for c in r["candidates"]])
+        a.loglog(dat, lat, "o", ms=3)
+        lim = [min(lat.min(), dat.min()) / 2, max(lat.max(), dat.max()) * 2]
+        a.plot(lim, lim, "k:", lw=1)
+        a.set(xlabel="model-free scatter (RNS frames, test EOS)", ylabel="latent scatter",
+              title=f"{reg}: Spearman {r['spearman_latent_vs_data']:.2f}")
+    fig.tight_layout()
+    fig.savefig(out / "latent_vs_data.png", dpi=130)
+    plt.close(fig)
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("run", type=Path)
+    ap.add_argument("--frames")
+    ap.add_argument("--out", type=Path)
+    ap.add_argument("--device", default="auto")
+    ap.add_argument("--subsample", type=int, default=1)
+    a = ap.parse_args(argv)
+    out = a.out or a.run / "search"
+    out.mkdir(parents=True, exist_ok=True)
+    res = run(a.run, a.frames, a.device, a.subsample)
+    (out / "search.json").write_text(json.dumps(res, indent=1))
+    print(report(res, out)[:6000])
+    plot(res, out)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

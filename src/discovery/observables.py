@@ -1,0 +1,66 @@
+"""Observables for the QUR search, all positive and handled as logarithms (plan, Phase 7.1).
+
+Every observable is a monomial in the frame channels and C_TOV, so its logarithm is a linear
+combination of log-channels plus a multiple of ln C_TOV:
+
+    ln y = sum_c a_c ln(channel_c) + b ln C_TOV
+
+and the same coefficients give its Jacobian from the channel Jacobians. In geometric units
+(G = c = M_sun = 1), with M~ = M/M_TOV and R~ = R_e/R_TOV:
+
+    C      = M/R_e         = (M~/R~) C_TOV         compactness (needs C_TOV of the EOS)
+    MOmega = M Omega       = chi / I_bar           (I = J/Omega, I_bar = I/M^3, chi = J/M^2)
+    sigma  = Omega^2 R_e^3/M = chi^2 / (I_bar^2 C^3)   (Papigkiotis et al.'s spin parameter)
+
+eta and Omega/Omega_K are excluded from the search: eta needs the Kepler model at the same e_c
+(it is a coordinate, not a property of one star), and both are fixed to 1 at mass shedding.
+"""
+from __future__ import annotations
+
+import itertools
+
+CHANNELS = ("M_over_MTOV", "R_e_over_RTOV", "Rp_over_Re", "chi", "eta", "I_bar", "Omega_over_OmegaK",
+            "T_W", "M0_over_M")
+
+# name -> ({channel: exponent}, exponent of C_TOV)
+OBSERVABLES = {
+    "M": ({"M_over_MTOV": 1}, 0),
+    "R": ({"R_e_over_RTOV": 1}, 0),
+    "Rp_Re": ({"Rp_over_Re": 1}, 0),
+    "chi": ({"chi": 1}, 0),
+    "Ibar": ({"I_bar": 1}, 0),
+    "TW": ({"T_W": 1}, 0),
+    "M0_M": ({"M0_over_M": 1}, 0),
+    "C": ({"M_over_MTOV": 1, "R_e_over_RTOV": -1}, 1),
+    "MOmega": ({"chi": 1, "I_bar": -1}, 0),
+    "sigma": ({"chi": 2, "I_bar": -2, "M_over_MTOV": -3, "R_e_over_RTOV": 3}, -3),
+}
+# observables that are undefined or identically 0 / 1 on the static row (u = 0)
+NOT_STATIC = {"Rp_Re", "chi", "Ibar", "TW", "MOmega", "sigma"}
+# ... and on the Kepler row nothing is excluded except the coordinates eta and Omega/Omega_K
+
+# subsets whose members are exactly dependent by construction (trivially "universal")
+EXACT = [{"chi", "Ibar", "MOmega"}, {"MOmega", "sigma", "C"}]
+
+
+def exponents(name: str, channel_names) -> tuple[list[float], float]:
+    """Exponent vector over the frame's channels and the C_TOV exponent of one observable."""
+    a, b = OBSERVABLES[name]
+    return [float(a.get(c, 0)) for c in channel_names], float(b)
+
+
+def candidate_subsets(names, k: int, exclude_exact: bool = True):
+    out = []
+    for s in itertools.combinations(names, k):
+        if exclude_exact and any(e <= set(s) for e in EXACT):
+            continue
+        out.append(s)
+    return out
+
+
+def static_names():
+    return [n for n in OBSERVABLES if n not in NOT_STATIC]
+
+
+def kepler_names():
+    return list(OBSERVABLES)
