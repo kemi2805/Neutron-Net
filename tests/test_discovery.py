@@ -267,3 +267,11 @@ def test_rotating_rows_by_index():
     assert rotating_rows(u).tolist() == [False, True, True, True, False, False]
     with pytest.raises(ValueError):
         rotating_rows(np.array([0.1, 0.2, 0.5, 0.9, 0.95, 1.0]))
+
+
+def test_triple_score_tolerates_nonfinite_stars():
+    rng = np.random.default_rng(7)
+    J = [rng.normal(size=(20, 5)) for _ in range(3)]
+    J[1][3] = np.nan
+    sc = triple_score(J, np.eye(3))
+    assert np.isnan(sc["sv_ratio"][3]) and np.isfinite(np.delete(sc["sv_ratio"], 3)).all()

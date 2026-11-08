@@ -82,7 +82,9 @@ def triple_score(Jys, sigma_half: np.ndarray):
     n = n / np.where(nn > 0, nn, np.nan)
     g = np.einsum("pi,pid->pd", n, B) @ sigma_half
     disp = np.linalg.norm(g, axis=1)
-    sv = np.linalg.svd(A, compute_uv=False)                     # (P, 2)
+    sv = np.full((len(A), 2), np.nan)                           # (P, 2); stars with a non-finite
+    fin = np.isfinite(A).all((1, 2))                            # Jacobian (a channel <= 0) stay NaN
+    sv[fin] = np.linalg.svd(A[fin], compute_uv=False)
     naive = np.linalg.norm(B @ sigma_half, axis=2)
     with np.errstate(divide="ignore", invalid="ignore"):
         scatter = disp[:, None] / np.abs(n)
