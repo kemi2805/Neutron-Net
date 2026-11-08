@@ -408,8 +408,47 @@ A positive control, as expected.
 
 **Measurable now.** How the decoder floor and the score's agreement with the data scale with the number of training EOSs (100, 200, 400, 800). That predicts the gain from 10⁴–10⁶ before anything is generated.
 
-## 16. Still to do in round 3
+## 16. Coordinate test: retrained on (x, η)
+
+**Setup.**
+- **Frames:** `src/data/resample_eta.py` rewrites the frames on η = χ/χ_Kep(x) instead of u.
+  - Each node is the population-median η of the matching u node, so the scored region stays comparable while every EOS's stars move. η(u) differs per EOS by up to ~10 % at slow rotation, and 1 − η ≈ 7.5 (1 − u)² near mass shedding.
+  - Interpolation is done in u, through the inverted spline η(u). Interpolating in η is badly conditioned near mass shedding, and monotone interpolation in η left errors of 2 × 10⁻⁴.
+  - 99.99 % of nodes are valid. The stable fraction is 0.7784 against 0.7782.
+- **Model:** the same z = 16 decoder, retrained from scratch on the η frames (`phase7/eta_z16`). Its held-out reconstruction error is 6.5 × 10⁻⁷, against 5.4 × 10⁻⁷ on u.
+- **Domain:** defined by row index in both charts (`search.rotating_rows`).
+
+| | triples, 2-D (118) | Kepler-row pairs (45) | static-row pairs (6) |
+|---|---|---|---|
+| **latent ranking η vs u** (Spearman) | **0.999** | **0.994** | 1.000 |
+| seed vs seed on u, for scale | 0.999 | 0.993 | 1.000 |
+| latent scatter η / u, median | 1.006 | 1.002 | 1.000 |
+| η latent vs η model-free (degree 12) | 0.959, ratio 1.35 | 0.778, ratio 1.19 | 0.60 |
+| u latent vs u model-free, for comparison | 0.953, ratio 1.34 | 0.785, ratio 1.17 | 0.60 |
+
+**Top of the list.** The same six triples: χ(Ī, T/W) 0.205 % (u: 0.177 %), χ(T/W, MΩ), R_p/R_e(T/W, M₀/M), M₀/M(R_p/R_e, C), … u's top six rank 2, 1, 3, 4, 10, 5 on η. The one move, M₀/M(Ī, C), is within a near-tie at 2.5–2.9 × 10⁻³.
+
+**The score does not depend on the chart.** Retraining on a different parametrisation of the same stars changes the ranking no more than a different random seed does. This passes the plan's coordinate test.
+
+## 17. Physics-latent ablation
+
+The same decoder, with each EOS's code fixed to its standardised EOS features (Phase 6's `phys4` and `phys_all`), scored the same way (`search --phys`, degree-12 control):
+
+| code | triples: Spearman vs model-free | latent / model-free | ranking vs learned z | rank of χ(Ī, T/W) | Kepler-row Spearman |
+|---|---|---|---|---|---|
+| **learned z = 16** | **0.953** | **1.34** | 1 | **2** (tied with MΩ(Ī, T/W)) | **0.785** |
+| `phys_all` (39 features: c_s², log p at 1–8 n_sat, M_TOV, R, Λ, C_TOV, …) | 0.902 | 1.53 | 0.926 | 1 | 0.183 |
+| `phys4` (C_TOV, M_TOV, R₁.₄, log Λ₁.₄) | 0.877 | 2.26 | 0.884 | **34–40** | 0.140 |
+| PCA-16 (section 7) | 0.89 | 1.54 | 0.93 | 1–3 | 0.22 |
+
+**Reading.**
+- **Every representation that reconstructs the frames well enough finds χ–Ī–T/W at the top.** That covers the learned latent, PCA-16/24 and the 39-feature physics latent, so the leading candidate is not an artefact of one model.
+- **A latent of the four named physics quantities misses it** (rank 34–40, scatters 2.3× too high). Its top list is the M₀/M(·, C) family, which those four quantities describe well. Four features are not enough to describe the EOS family; the learned code is.
+- **Only the learned latent works on the Kepler row.** Its Spearman there is 0.79; every baseline is at 0.14–0.22. The mass-shedding edge needs a representation that follows the stars closely.
+- So the learned latent is the best instrument, measured against the data. The baselines confirm its top find but cannot replace it.
+
+## 18. Still to do in round 3
 
 - **pQCD out of family.** The pqcd_v1 grid is running on calea (≈ 200 / 1000 EOSs after 2 h; ≈ 11 h in total), then finalize, frames and Phase 5. Then `closed_forms --eval-frames` on it, and Musolino's pQCD column.
 - ~~Jiang et al.'s definitions; Sun et al.'s form on our stars~~ (done, §13).
-- The (x, η) coordinate test and the physics-latent score.
+- ~~The (x, η) coordinate test and the physics-latent score~~ (done, §16–17).
