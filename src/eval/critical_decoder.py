@@ -22,11 +22,11 @@ train EOS with their learned codes (``train``).
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
 import torch
 
 U_END = 0.9956                     # last grid node below the Kepler row (64x32 grid of the RNS run)
@@ -113,6 +113,7 @@ def main(argv=None) -> int:
     ap.add_argument("run", type=Path)
     ap.add_argument("--phase5", type=Path, required=True, help="phase5_eos.csv of the RNS grid")
     ap.add_argument("--n-train", type=int, default=100)
+    ap.add_argument("--n-test", type=int, default=None, help="limit the test EOS (smoke tests)")
     ap.add_argument("--out", type=Path)
     a = ap.parse_args(argv)
     model, ck = load_model(a.run / "last.pt")
@@ -122,34 +123,40 @@ def main(argv=None) -> int:
     xr = ck["model_kwargs"]["x_range"]
     s_lo, s_hi = float(np.log(xr[0])), float(np.log(xr[1]))
     pred = np.load(a.run / "test_predictions.npz")
-    test_ids = [str(e) for e in pred["test_eos_ids"]]
-    groups = {"unseen": (test_ids, torch.as_tensor(pred["z_unseen"])),
-              "heldout": (test_ids, torch.as_tensor(pred["z_heldout"])),
+    test_ids = [str(e) for e in pred["test_eos_ids"]][: a.n_test]
+    nt = len(test_ids)
+    groups = {"unseen": (test_ids, torch.as_tensor(pred["z_unseen"])[:nt]),
+              "heldout": (test_ids, torch.as_tensor(pred["z_heldout"])[:nt]),
               "train": (list(ck["train_eos_ids"])[: a.n_train], model.codes.weight.detach()[: a.n_train])}
-    truth = pd.read_csv(a.phase5).set_index("eos")
+    with open(a.phase5, newline="") as fh:                     # no pandas on the GPU nodes
+        truth = {r["eos"]: r for r in csv.DictReader(fh)}
+    tcol = {"R": "R", "a2": "a2", "j_Kep": "j_Kep_Musolino", "x_kepler": "line_x_kepler", "x_static": "line_x_static"}
     rows = []
     for g, (ids, Z) in groups.items():
         for e, z in zip(ids, Z):
             r = line_metrics(decoder_field(model.decoder, mean, std, i_m, i_chi, z), s_lo, s_hi)
             r.update(group=g, eos=e)
-            if e in truth.index:
-                t = truth.loc[e]
-                r.update(R_true=t["R"], a2_true=t["a2"], j_Kep_true=t["j_Kep_Musolino"],
-                         x_kepler_true=t["line_x_kepler"], x_static_true=t["line_x_static"])
+            if e in truth:
+                r.update({f"{q}_true": float(truth[e][c]) for q, c in tcol.items()})
             rows.append(r)
-    df = pd.DataFrame(rows)
     out = a.out or a.run / "critical_decoder"
     out.mkdir(parents=True, exist_ok=True)
-    df.to_csv(out / "per_eos.csv", index=False)
+    keys = sorted({k for r in rows for k in r})
+    with open(out / "per_eos.csv", "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=keys)
+        w.writeheader()
+        w.writerows(rows)
     summ = {}
-    for g, d in df.groupby("group"):
-        s = {"n": int(len(d)), "line_complete": int(d.line_complete.sum())}
-        for q, t in (("R", "R_true"), ("a2", "a2_true"), ("j_Kep", "j_Kep_true"), ("x_kepler", "x_kepler_true")):
-            if q in d and t in d:
-                diff = (d[q] - d[t]).abs().dropna()
-                s[q] = {"median_abs": float(diff.median()), "p95_abs": float(diff.quantile(0.95)),
-                        "max_abs": float(diff.max()), "truth_std": float(truth[{"R": "R", "a2": "a2",
-                        "j_Kep": "j_Kep_Musolino", "x_kepler": "line_x_kepler"}[q]].std())}
+    for g in groups:
+        d = [r for r in rows if r["group"] == g]
+        s = {"n": len(d), "line_complete": int(sum(r.get("line_complete", False) for r in d))}
+        for q in ("R", "a2", "j_Kep", "x_kepler"):
+            diff = np.array([abs(r[q] - r[f"{q}_true"]) for r in d if q in r and f"{q}_true" in r], float)
+            diff = diff[np.isfinite(diff)]
+            if diff.size:
+                tv = np.array([float(v[tcol[q]]) for v in truth.values()])
+                s[q] = {"median_abs": float(np.median(diff)), "p95_abs": float(np.quantile(diff, 0.95)),
+                        "max_abs": float(diff.max()), "truth_std": float(np.nanstd(tv))}
         summ[g] = s
     (out / "summary.json").write_text(json.dumps(summ, indent=1))
     print(json.dumps(summ, indent=1))
