@@ -59,3 +59,45 @@ def test_missing_data_fails_loudly(make_cfg, tmp_path):
     cfg["data"]["path"] = str(tmp_path / "nope.h5")
     with pytest.raises(FileNotFoundError):
         train(cfg)
+
+
+def test_nested_subset_is_seeded_nested_and_sorted():
+    import numpy as np
+    from src.data.frames import nested_subset
+
+    idx = np.arange(3, 803)
+    a100, a200 = nested_subset(idx, 100, 0), nested_subset(idx, 200, 0)
+    assert len(a100) == 100 and np.all(np.diff(a100) > 0) and set(a100) <= set(a200) <= set(idx)
+    assert np.array_equal(a100, nested_subset(idx, 100, 0))
+    assert not np.array_equal(a100, nested_subset(idx, 100, 1))
+    assert np.array_equal(nested_subset(idx, None, 0), idx) and np.array_equal(nested_subset(idx, 800, 5), idx)
+    for bad in (0, 801):
+        with pytest.raises(ValueError):
+            nested_subset(idx, bad, 0)
+
+
+def test_train_subset_keeps_normalisation_and_matches_steps(make_cfg, data):
+    import numpy as np
+    from src.data.frames import ChannelNormalizer, nested_subset
+
+    full = make_cfg(out="full", epochs=2, val_every=1, ckpt_every=1)
+    res_full = train(full)
+    n_train = len(data.indices("train"))
+    n = n_train // 3
+    sub = make_cfg(out="sub", epochs=2, val_every=1, ckpt_every=1, match_full_steps=True)
+    sub["data"]["train_subset"], sub["data"]["train_subset_seed"] = n, 4
+    res_sub = train(sub)
+    ck = torch.load(f"{sub['out_dir']}/last.pt", weights_only=True)
+    expect = [data.eos_ids[i] for i in nested_subset(data.indices("train"), n, 4)]
+    assert ck["train_eos_ids"] == expect and ck["model"]["codes.weight"].shape[0] == n
+    # the normaliser is the one of the full train split, so errors stay comparable across subsets
+    ref = ChannelNormalizer.fit(data, "train").state_dict()
+    assert np.allclose(ck["normalizer"]["mean"], ref["mean"]) and np.allclose(ck["normalizer"]["std"], ref["std"])
+    # epochs (and the validation / checkpoint cadence) scale by n_full / n; the saved config does not
+    f = n_train / n
+    assert ck["train_effective"] == {"epochs": round(2 * f), "val_every": round(f), "ckpt_every": round(f)}
+    assert ck["config"]["train"]["epochs"] == 2 and res_sub["epochs"] == round(2 * f)
+    assert abs(res_sub["step"] - res_full["step"]) <= res_sub["epochs"]  # equal up to the last partial batch
+    # resuming the finished subset run trains nothing more
+    sub["resume"] = "auto"
+    assert train(sub)["step"] == res_sub["step"]

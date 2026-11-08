@@ -184,7 +184,9 @@ def run(cfg: dict, out: Path, epochs: int, infer_steps: int) -> dict:
                "train_seconds": round(t_train, 1), "eval_seconds": round(t_eval, 1),
                "final_train_loss": tr_info.get("train_loss"), "best_val": tr_info.get("best_val"),
                "infer_steps": infer_steps, "device": str(device), "torch": torch.__version__,
-               "n_train": len(train_ids), "n_test": len(test_ids), "results": res}
+               "n_train": len(train_ids), "n_test": len(test_ids),
+               "train_subset": cfg["data"].get("train_subset"), "train_subset_seed": cfg["data"].get("train_subset_seed"),
+               "train_effective": ck.get("train_effective"), "results": res}
     (out / "results.json").write_text(json.dumps(summary, indent=2))
     return summary
 
@@ -231,6 +233,12 @@ def main() -> None:
     ap.add_argument("--infer-steps", type=int, default=1000)
     ap.add_argument("--seed", type=int, help="override the config seed (code init and batch order)")
     ap.add_argument("--data", help="override data.path")
+    ap.add_argument("--train-subset", type=int,
+                    help="train on a nested random subset of N train EOS (data.train_subset; subset seed = "
+                         "--subset-seed, default the run seed) with as many optimiser steps as on all of them")
+    ap.add_argument("--subset-seed", type=int, help="data.train_subset_seed")
+    ap.add_argument("--equal-epochs", action="store_true",
+                    help="with --train-subset: keep --epochs as given (fewer optimiser steps than on all EOS)")
     ap.add_argument("--out", type=Path)
     ap.add_argument("--summarize", type=Path)
     a = ap.parse_args()
@@ -242,6 +250,11 @@ def main() -> None:
         cfg["seed"] = int(a.seed)
     if a.data:
         cfg["data"]["path"] = a.data
+    if a.train_subset is not None:
+        cfg["data"]["train_subset"] = int(a.train_subset)
+        cfg["train"]["match_full_steps"] = not a.equal_epochs
+    if a.subset_seed is not None:
+        cfg["data"]["train_subset_seed"] = int(a.subset_seed)
     for k, v in (("hidden", a.hidden), ("n_layers", a.layers), ("n_freqs", a.freqs), ("latent_dim", a.latent)):
         if v is not None:
             cfg["model"][k] = int(v)
