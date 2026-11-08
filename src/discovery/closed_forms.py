@@ -207,6 +207,8 @@ def run(frames_path, eval_paths=()) -> dict:
     wm_j = np.sqrt(JIANG["a"] / (T_te["Ibar"][slow] - JIANG["b"]))
     res["published"]["WM_Jiang_static_on_u0.2_Ibar>12"] = rel_metrics(wm_j, T_te["WM"][slow])
     res["wm_scan"] = scan_wm(T_tr, T_te, u_te)
+    res["wm_structured"] = scan_structured(T_tr, T_te, u_te)
+    res["ibar_reference"] = scan_reference(T_tr, T_te, u_te)
     x_te = data.x[T_te["ix"]]
     res["residual_profiles"] = {}
     for name in ("WM_logpoly4", "WM_Ibar_only_d4", "RpRe_TW_BE", "RpRe_C_sigma", "BE_logpoly_Ibar_C"):
@@ -270,6 +272,46 @@ def scan_wm(T_tr, T_te, u_te, degrees=(2, 3, 4, 5, 6, 8)) -> dict:
     return out
 
 
+def scan_structured(T_tr, T_te, u_te, shapes=((3, 2), (4, 2), (4, 3), (5, 3), (6, 3))) -> dict:
+    """ln W/M = sum_{i<=a, j<=b} c_ij X^i chi^(2j), X = standardised ln I_bar: a polynomial in chi^2 whose
+    coefficients depend on I_bar, so chi = 0 gives a static relation W/M(I_bar) (compared with Jiang et al.)."""
+    lnI_tr, lnI_te = np.log(T_tr["Ibar"]), np.log(T_te["Ibar"])
+    mu, sd = lnI_tr.mean(), lnI_tr.std()
+    T = lambda lnI, chi, a, b: np.stack([((lnI - mu) / sd) ** i * chi ** (2 * j) for j in range(b + 1) for i in range(a + 1)], 1)
+    Ig = np.array([6.0, 8.0, 10.0, 12.0, 15.0, 20.0, 25.0])
+    out = {}
+    for a, b in shapes:
+        A = T(lnI_tr, T_tr["chi"], a, b)
+        y = np.log(T_tr["WM"])
+        ok = np.isfinite(y) & np.isfinite(A).all(1)
+        coef, *_ = np.linalg.lstsq(A[ok], y[ok], rcond=None)
+        pred = np.exp(T(lnI_te, T_te["chi"], a, b) @ coef)
+        static = np.exp(T(np.log(Ig), np.zeros_like(Ig), a, b) @ coef)
+        jiang = np.sqrt(JIANG["a"] / np.where(Ig > JIANG["b"], Ig - JIANG["b"], np.nan))
+        out[f"lnWM = sum (lnI)^i chi^2j, i<={a}, j<={b}"] = {
+            "n_coef": int(A.shape[1]), **rel_metrics(pred, T_te["WM"], u_te), "coef": coef.tolist(),
+            "lnI_mean_sd": [float(mu), float(sd)],
+            "static_limit": {"Ibar": Ig.tolist(), "WM_ours_chi0": static.tolist(), "WM_Jiang": jiang.tolist()}}
+    return out
+
+
+def scan_reference(T_tr, T_te, u_te, degrees=(4, 6, 8)) -> dict:
+    """BR16's I_bar(C, chi) with the same machinery: ln I_bar = poly(ln C, chi), total degree d."""
+    out = {}
+    X = lambda t: [np.log(t["C"]), t["chi"]]
+    Xtr, Xte = X(T_tr), X(T_te)
+    mu, sd = [x.mean() for x in Xtr], [x.std() for x in Xtr]
+    z = lambda Xs: [(x - m) / s for x, m, s in zip(Xs, mu, sd)]
+    for d in degrees:
+        A = _mono(z(Xtr), d)
+        y = np.log(T_tr["Ibar"])
+        ok = np.isfinite(y) & np.isfinite(A).all(1)
+        coef, *_ = np.linalg.lstsq(A[ok], y[ok], rcond=None)
+        out[f"lnIbar(lnC, chi) deg {d}"] = {"n_coef": int(A.shape[1]),
+                                            **rel_metrics(np.exp(_mono(z(Xte), d) @ coef), T_te["Ibar"], u_te)}
+    return out
+
+
 def residual_profile(r, u, x, k):
     """Where the relative errors sit: robust sigma and max by u row and by x band, and the worst EOS."""
     prof = {"by_u": [], "by_x": [], "worst_eos": []}
@@ -316,6 +358,18 @@ def report(res: dict, out: Path) -> str:
     L += ["## W/M(Ī, χ): chart and degree scan (test EOS; robust σ / p99 / max in %)\n",
           "| chart, degree | coefficients | all | bulk | edge |", "|---|---|---|---|---|"]
     for n, m in res.get("wm_scan", {}).items():
+        L.append(f"| {n} | {m['n_coef']} | {_fmt(m['all'])} | {_fmt(m['bulk'])} | {_fmt(m['edge'])} |")
+    L += ["", "Structured form, a polynomial in χ² with Ī-dependent coefficients (χ = 0: a static W/M(Ī)):\n",
+          "| form | coefficients | all | bulk | edge |", "|---|---|---|---|---|"]
+    for n, m in res.get("wm_structured", {}).items():
+        L.append(f"| {n} | {m['n_coef']} | {_fmt(m['all'])} | {_fmt(m['bulk'])} | {_fmt(m['edge'])} |")
+    for n, m in res.get("wm_structured", {}).items():
+        sl = m["static_limit"]
+        L.append(f"\nstatic limit of `{n}`: Ī = " + ", ".join(
+            f"{i:g}: ours {w:.4f} / Jiang {j:.4f}" for i, w, j in zip(sl["Ibar"], sl["WM_ours_chi0"], sl["WM_Jiang"])))
+    L += ["", "Reference with the same machinery, BR16's Ī(C, χ) (error in Ī):\n",
+          "| form | coefficients | all | bulk | edge |", "|---|---|---|---|---|"]
+    for n, m in res.get("ibar_reference", {}).items():
         L.append(f"| {n} | {m['n_coef']} | {_fmt(m['all'])} | {_fmt(m['bulk'])} | {_fmt(m['edge'])} |")
     L.append("")
     for n, prof in res.get("residual_profiles", {}).items():
