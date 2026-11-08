@@ -202,6 +202,19 @@ def run(frames_path, eval_paths=()) -> dict:
         if dep == "BEM":                                # the same fit, as an error in M_0/M
             res["forms"][name]["test_M0M"] = rel_metrics(1 + predict_form(name, coef, T_te, T_tr), T_te["M0_M"], u_te)
     res["published"] = published(T_te, u_te)
+    ok_j = T_te["Ibar"] > 12                            # Jiang's static fit has a pole at I_bar = 9.314
+    slow = np.isclose(u_te, U_FIRST) & ok_j
+    wm_j = np.sqrt(JIANG["a"] / (T_te["Ibar"][slow] - JIANG["b"]))
+    res["published"]["WM_Jiang_static_on_u0.2_Ibar>12"] = rel_metrics(wm_j, T_te["WM"][slow])
+    res["wm_scan"] = scan_wm(T_tr, T_te, u_te)
+    x_te = data.x[T_te["ix"]]
+    res["residual_profiles"] = {}
+    for name in ("WM_logpoly4", "WM_Ibar_only_d4", "RpRe_TW_BE", "RpRe_C_sigma", "BE_logpoly_Ibar_C"):
+        dep = FORMS[name][0]
+        r = predict_form(name, coefs[name], T_te, T_tr) / T_te[dep] - 1
+        prof = residual_profile(r, u_te, x_te, T_te["k"])
+        prof["worst_eos"] = [[str(data.eos_ids[w[0]]), w[1], w[2]] for w in prof["worst_eos"]]
+        res["residual_profiles"][name] = prof
     # static row: BR16 static BE/M(C)
     S = star_table(data.frames, names, ln_ctov, sel(mstat, te))
     be_s = BR16_STATIC["c1"] * S["C"] / (1 - BR16_STATIC["c2"] * S["C"])
@@ -255,6 +268,16 @@ def report(res: dict, out: Path) -> str:
     L += ["", f"Kepler row: M Ω_K = k C^(3/2) with k = {k['k_const']:.4f} (train median): {_fmt(k['test_k_const']['all'])}; "
           f"k linear in C: {_fmt(k['test_k_linear']['all'])}; published k = 0.972: {_fmt(k['test_KM20_0.972']['all'])} "
           f"(bias {100 * k['test_KM20_0.972']['all']['bias']:+.2f} %)\n"]
+    L += ["## W/M(Ī, χ): chart and degree scan (test EOS; robust σ / p99 / max in %)\n",
+          "| chart, degree | coefficients | all | bulk | edge |", "|---|---|---|---|---|"]
+    for n, m in res.get("wm_scan", {}).items():
+        L.append(f"| {n} | {m['n_coef']} | {_fmt(m['all'])} | {_fmt(m['bulk'])} | {_fmt(m['edge'])} |")
+    L.append("")
+    for n, prof in res.get("residual_profiles", {}).items():
+        L += [f"### Residual profile: {n}\n",
+              "by u (robust σ / max, %): " + ", ".join(f"{u:.2f}: {100 * a:.2f}/{100 * b:.1f}" for u, a, b in prof["by_u"]),
+              "\nby x: " + ", ".join(f"[{lo}, {hi}): {100 * a:.2f}/{100 * b:.1f}" for lo, hi, a, b in prof["by_x"]),
+              "\nworst EOS (max %, median |r| %): " + ", ".join(f"{e} {100 * a:.1f}/{100 * b:.2f}" for e, a, b in prof["worst_eos"]), ""]
     for p, o in res["out_of_family"].items():
         L += [f"## Out of family: `{Path(p).name}` ({o['n_eos']} EOS, {o['n_stars']} stars; fits from EOS/106 train)\n",
               "| form | all | bulk | edge |", "|---|---|---|---|"]
@@ -283,3 +306,48 @@ def main(argv=None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+# --- W/M(I_bar, chi): which chart and how many coefficients, and where the large errors sit -------------
+WM_CHARTS = {
+    # name: (inputs(t), fitted target(t), back to W/M(pred, t))
+    "lnWM(lnI, chi2)": (lambda t: [np.log(t["Ibar"]), t["chi"] ** 2], lambda t: np.log(t["WM"]), lambda p, t: np.exp(p)),
+    "lnWM(lnI, lnchi)": (lambda t: [np.log(t["Ibar"]), np.log(t["chi"])], lambda t: np.log(t["WM"]), lambda p, t: np.exp(p)),
+    "lnWM(1/I, chi2)": (lambda t: [1.0 / t["Ibar"], t["chi"] ** 2], lambda t: np.log(t["WM"]), lambda p, t: np.exp(p)),
+    # the search's chart: ln chi(ln I_bar, ln T/W), mapped back to W/M = chi^2/(2 I_bar T/W)
+    "lnchi(lnI, lnTW)": (lambda t: [np.log(t["Ibar"]), np.log(t["TW"])], lambda t: np.log(t["chi"]),
+                         lambda p, t: np.exp(2 * p) / (2 * t["Ibar"] * t["TW"])),
+}
+
+
+def scan_wm(T_tr, T_te, u_te, degrees=(2, 3, 4, 5, 6, 8)) -> dict:
+    out = {}
+    for chart, (inp, tgt, back) in WM_CHARTS.items():
+        Xtr, Xte = inp(T_tr), inp(T_te)
+        mu = [x.mean() for x in Xtr]
+        sd = [x.std() for x in Xtr]
+        z = lambda X: [(x - m) / s for x, m, s in zip(X, mu, sd)]
+        ytr = tgt(T_tr)
+        for d in degrees:
+            A = _mono(z(Xtr), d)
+            ok = np.isfinite(ytr) & np.isfinite(A).all(1)
+            coef, *_ = np.linalg.lstsq(A[ok], ytr[ok], rcond=None)
+            pred = back(_mono(z(Xte), d) @ coef, T_te)
+            out[f"{chart} deg {d}"] = {"n_coef": int(A.shape[1]), **rel_metrics(pred, T_te["WM"], u_te)}
+    return out
+
+
+def residual_profile(r, u, x, k):
+    """Where the relative errors sit: robust sigma and max by u row and by x band, and the worst EOS."""
+    prof = {"by_u": [], "by_x": [], "worst_eos": []}
+    for uu in np.unique(u):
+        s = (u == uu) & np.isfinite(r)
+        if s.sum() >= 10:
+            prof["by_u"].append([float(uu), float(1.4826 * np.median(np.abs(r[s] - np.median(r[s])))), float(np.abs(r[s]).max())])
+    for lo, hi in ((0.3, 0.5), (0.5, 0.7), (0.7, 0.9), (0.9, 1.31)):
+        s = (x >= lo) & (x < hi) & np.isfinite(r)
+        if s.sum() >= 10:
+            prof["by_x"].append([lo, hi, float(1.4826 * np.median(np.abs(r[s] - np.median(r[s])))), float(np.abs(r[s]).max())])
+    worst = sorted({int(kk) for kk in k}, key=lambda kk: -np.nanmax(np.abs(r[k == kk])))[:5]
+    prof["worst_eos"] = [[kk, float(np.nanmax(np.abs(r[k == kk]))), float(np.nanmedian(np.abs(r[k == kk])))] for kk in worst]
+    return prof
