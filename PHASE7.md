@@ -331,7 +331,7 @@ So **the two-variable relation is real**. It is not the static relation survivin
 **Static limit.** The χ⁰ part of the structured form is stable across shapes: W/M(Ī) = 0.298, 0.222, 0.183, 0.158, 0.135, 0.111, 0.096 at Ī = 6, 8, 10, 12, 15, 20, 25.
 - Jiang, Wen & Chen's static fit, Ī = 0.1806 (W/M)⁻² + 9.314, has a pole at Ī = 9.314, below which our compact stars sit.
 - On our slowest row (u = 0.2, Ī > 12) it is **+17 % high** (robust σ 14 %).
-- **Resolved as a definition problem on their side** (lit review §2.9, follow-up note on the lit-review branch):
+- **Resolved as a definition problem on their side** (`docs/literature.md` §2.9, follow-up note):
   - Jiang et al. define E_g = M − M_p (Eq. 7), so |E_g| = W in the static case, as we use.
   - But their Ī is never defined for Eq. 13. Mapped through their own figures, it is 0.9× the standard I/M³ at β ≈ 0.075, 1.2× at 0.16 and 2.3× at 0.33. Their data never go below Ī ≈ 10, while maximum-mass stars sit at 4–6.
   - The paper is cited as the qualitative static precursor only. Its coefficients are not comparable.
