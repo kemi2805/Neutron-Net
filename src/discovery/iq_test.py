@@ -14,9 +14,12 @@ there):
                           across EOSs at fixed f, up to 15 % at 800 Hz).
 
 f needs the EOS's mass scale: f = F0 MOmega / M[M_sun] with M = (M/M_TOV) M_TOV and
-F0 = c^3 / (2 pi G M_sun) = 32.3 kHz. In the decoder world ln M_TOV(z) is a quadratic head on the
-codes (fitted on the train EOS, as the search does for C_TOV), so f is a function of (z, x, u) and
-its z-derivative includes the head's gradient.
+F0 = c^3 / (2 pi G M_sun) = 32.3 kHz. The frames do not carry that scale: they are normalised by
+M_TOV and R_TOV, and rescaling an EOS (p, e -> lambda p, lambda e) changes M_TOV but no frame. So
+ln M_TOV is not a function of the code (a quadratic head on the codes reaches R^2 ~ 0.6 on pqcd, against
+0.9-0.99 for the dimensionless C_TOV), and the EOS gets one more coordinate: s = ln M_TOV, appended to
+z with the population covariance of (z, s) over the train EOS. Dimensionless observables do not
+depend on s; d ln f / d s = -1. A test EOS's s is its own M_TOV, as its z is its own fitted code.
 
 For each triple and each member as the dependent: the latent scatter (median over the stars where
 that member is resolvable), the model-free robust sigma (degree-`deg` polynomial fitted on the train
@@ -68,30 +71,30 @@ def run(rep, frames_path: str, deg: int = 12, cap: int = 400_000) -> dict:
     tr = np.array([pos[e] for e in rep.train_ids])
     te = np.array([pos[e] for e in rep.test_ids])
     Z, Zte = rep.Z, rep.Zte
-    Sh = sqrtm_psd(np.cov(Z, rowvar=False))
-    heads = {}
+    Sh = sqrtm_psd(np.cov(np.column_stack([Z, ln_mtov[tr]]), rowvar=False))     # code + scale s = ln M_TOV
+    heads = {}                     # diagnostic only: how much of each EOS constant the code determines
     for key, lnc in (("C_TOV", ln_ctov), ("M_TOV", ln_mtov)):
-        f, g, cv = fit_ctov_head(Z, lnc[tr])
-        pred = f(Zte)
-        heads[key] = {"value": pred, "grad": g(Zte), "cv_r2_train": cv,
-                      "r2_test": float(1 - np.var(lnc[te] - pred) / np.var(lnc[te]))}
+        f, _, cv = fit_ctov_head(Z, lnc[tr])
+        heads[key] = {"cv_r2_train": cv, "r2_test": float(1 - np.var(lnc[te] - f(Zte)) / np.var(lnc[te]))}
 
     u = data.u
     M = stable & data.valid_mask & (rotating_rows(u) & (u >= U_MIN["Qbar"] - 1e-9))[None, None, :]
     k, ix, iu = np.nonzero(M[te])
     vals, J = rep.log_jacobians(k, ix, iu)
-    base = ["Ibar", "Qbar", "chi", "MOmega", "M"]
-    L = observable_logs(vals, J, names, heads["C_TOV"]["value"][k], heads["C_TOV"]["grad"][k], base)
-    lf = ln_f_hz(L["MOmega"][0], L["M"][0], heads["M_TOV"]["value"][k])
+    base = ["Ibar", "Qbar", "chi", "MOmega", "M"]                 # none of them needs C_TOV
+    zero = np.zeros(len(k))
+    L = observable_logs(vals, J, names, zero, np.zeros((len(k), Z.shape[1])), base)
+    L = {n: (ly, np.column_stack([Jy, zero])) for n, (ly, Jy) in L.items()}   # d/ds = 0
     Jf = L["MOmega"][1] - L["M"][1]
-    Jf[:, 2:] -= heads["M_TOV"]["grad"][k]
-    L["f"] = (lf, Jf)
+    Jf[:, -1] = -1.0
+    L["f"] = (ln_f_hz(L["MOmega"][0], L["M"][0], ln_mtov[te[k]]), Jf)
 
     # RNS (true) logs of the same observables, every EOS
     T = _data_logs(data.frames, names, np.arange(data.n_eos), ln_ctov)
     T["f"] = ln_f_hz(T["MOmega"], T["M"], ln_mtov[:, None, None])
     true_te = {n: T[n][te[k], ix, iu] for n in L}
     floor = {n: float(np.sqrt(np.nanmean((L[n][0] - true_te[n]) ** 2))) for n in L}
+    floor_robust = {n: _robust(L[n][0] - true_te[n]) for n in L}
     kt, ixt, iut = np.nonzero(M[tr])
     st = max(1, len(kt) // cap + 1)
     kt, ixt, iut = kt[::st], ixt[::st], iut[::st]
@@ -100,7 +103,7 @@ def run(rep, frames_path: str, deg: int = 12, cap: int = 400_000) -> dict:
     res = {"run": rep.label, "frames": str(frames_path), "deg": deg, "n_test_eos": int(len(te)),
            "n_stars": int(len(k)), "u_min": U_MIN["Qbar"], "f0_hz": F0_HZ,
            "heads": {key: {kk: v for kk, v in h.items() if kk in ("cv_r2_train", "r2_test")} for key, h in heads.items()},
-           "floor": floor, "triples": {}}
+           "floor": floor, "floor_robust": floor_robust, "triples": {}}
     for key, S in TRIPLES.items():
         sc = triple_score([L[n][1] for n in S], Sh)
         good = np.isfinite(sc["disp"]) & (sc["sv_ratio"] > 1e-3)
@@ -114,7 +117,8 @@ def run(rep, frames_path: str, deg: int = 12, cap: int = 400_000) -> dict:
                          "latent_p90": float(np.nanquantile(sc["scatter"][rb, i], 0.9)) if rb.sum() > 10 else None,
                          "resolvable_frac": float(rb.mean()), "model_free": 1.4826 * mf["test_median_abs"],
                          "model_free_rms": mf["test_rms"], "model_free_p95": mf["test_p95"],
-                         "fit_floor_train": 1.4826 * mf["train_median_abs"], "decoder_floor": floor[dep]}
+                         "fit_floor_train": 1.4826 * mf["train_median_abs"], "decoder_floor": floor[dep],
+                         "decoder_floor_robust": floor_robust[dep]}
         res["triples"][key] = {"subset": list(S), "members": rows,
                                "sv_ratio_median": float(np.nanmedian(sc["sv_ratio"])),
                                "latent_disp_median": float(np.nanmedian(sc["disp"][good]))}
@@ -144,14 +148,16 @@ def report(res: dict) -> str:
          f"- {res['n_test_eos']} test EOS, {res['n_stars']} stable rotating stars with u >= {res['u_min']}; "
          f"model-free degree {res['deg']}; f = {res['f_range_hz'][0]:.0f}–{res['f_range_hz'][2]:.0f} Hz "
          f"(median {res['f_range_hz'][1]:.0f})",
-         "- heads on the codes, R² on test EOS: " + ", ".join(f"ln {k} {v['r2_test']:.4f}" for k, v in res["heads"].items()),
-         "", "Scatter of the dependent member at fixed other two (relative, %):", "",
+         "- how much the code fixes each EOS constant (quadratic head, R² on test EOS): " +
+         ", ".join(f"ln {k} {v['r2_test']:.4f}" for k, v in res["heads"].items()) + "; s = ln M_TOV enters as a coordinate",
+         "", "Scatter of the dependent member at fixed other two (relative, %); decoder floor RMS / robust:", "",
          "| triple | dependent | latent | latent p90 | resolvable | model-free | model-free p95 | decoder floor |",
          "|---|---|---|---|---|---|---|---|"]
     for key, t in res["triples"].items():
         for dep, r in t["members"].items():
             L.append(f"| {', '.join(t['subset'])} | {dep} | {p(r['latent_scatter'])} | {p(r['latent_p90'])} | "
-                     f"{r['resolvable_frac']:.2f} | {p(r['model_free'])} | {p(r['model_free_p95'])} | {p(r['decoder_floor'])} |")
+                     f"{r['resolvable_frac']:.2f} | {p(r['model_free'])} | {p(r['model_free_p95'])} | "
+                     f"{p(r['decoder_floor'])} / {p(r['decoder_floor_robust'])} |")
     for key, unit in (("f", "Hz"), ("chi", "")):
         L += ["", f"Ibar at fixed (Qbar, {key}), model-free on RNS stars, by {key} (robust σ / p95 / max, %):", "",
               f"| {key} {unit} | stars | robust σ | p95 | max |", "|---|---|---|---|---|"]
