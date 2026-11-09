@@ -640,7 +640,7 @@ Reports: `reports/phase7/round3/pqcd_v1v2_decoder/` (training scores, critical l
 - **{Ī, Q̄, MΩ}**, a check of the method. With Q̄ dependent, both triples hold (Ī, χ) fixed, so that scatter must agree star by star.
 - **{Ī, Q̄, f}** with f = c³ MΩ / (2πG M) in Hz, the known negative (Doneva et al. 2014).
 
-**f needs the EOS's mass scale, which the code does not carry.** The frames are normalised by M_TOV and R_TOV. Rescaling an EOS (p, e → λp, λe) changes M_TOV and changes no frame. A quadratic head on the codes recovers ln M_TOV with R² = 0.58 / 0.84 / 0.89 on the test EOSs (C_TOV, dimensionless: 0.91 / 0.97 / 0.99). So s = ln M_TOV enters as one more EOS coordinate next to z, with the population covariance of (z, s). Dimensionless observables do not depend on s, and ∂ ln f/∂s = −1. A first version used the head instead; its f floor was 5.5 %, so the value was not a measurement.
+**f needs the EOS's mass scale, which the code does not carry.** The frames are normalised by M_TOV and R_TOV. Rescaling an EOS (p, e → λp, λe) changes M_TOV and changes no frame. A quadratic head on the codes recovers ln M_TOV with R² = 0.58 / 0.84 / 0.89 on the test EOSs (C_TOV, dimensionless: 0.91 / 0.97 / 0.99; with the codes refitted with restarts, §21.6, 0.93 / 0.91 / 0.94 and 0.98 / 0.99 / 0.995). So s = ln M_TOV enters as one more EOS coordinate next to z, with the population covariance of (z, s). Dimensionless observables do not depend on s, and ∂ ln f/∂s = −1. A first version used the head instead; its f floor was 5.5 %, so the value was not a measurement.
 
 Scatter of the dependent member at fixed other two, %, seeds 0 / 1 / 2 (model-free and its p95 are the same for all seeds):
 
@@ -751,7 +751,7 @@ Hu, Gao & Shao write the EOS-induced deviation from a universal curve as δy_dep
 | χ(Ī, T/W), 2-D | 0.28 / 0.36 | −0.61 / −0.60 | 0.11 / 0.09 / 0.09 | −0.53 / −0.55 / −0.53 |
 
 - **The projection is what predicts the deviation.** Without it the prediction is uncorrelated with the deviation, or anticorrelated where the EOS change is mostly a slide along the surface (χ(Ī, T/W)). That is Hu–Gao–Shao's point, here on learned 2-D surfaces as well as the slow-rotation curve. On EOS/106 the first-order prediction explains 65–76 % of the per-star variance of Ī(C).
-- **On pQCD the correlation follows the C_TOV head.** C enters the latent through a quadratic head ln C_TOV(z), whose test R² is 0.912 / 0.967 / 0.990 for the three pQCD seeds, against 0.9997 on EOS/106. The correlation rises in the same order (0.28 / 0.44 / 0.54).
+- **On pQCD the correlation is lower, and only partly because of the C_TOV head.** C enters the latent through a quadratic head ln C_TOV(z), whose test R² was 0.912 / 0.967 / 0.990 for the three pQCD seeds, against 0.9997 on EOS/106, and the correlation rose in the same order (0.28 / 0.44 / 0.54). With the codes refitted with restarts (§21.6) the head reaches 0.982 / 0.994 / 0.995 and the correlation becomes 0.61 / 0.51 / 0.47: seed 0's low value was its codes, but the remaining gap to EOS/106 (0.81–0.87) does not follow the head and is not explained yet.
 - For the tightest relation, χ(Ī, T/W) at 0.10–0.13 %, the per-star deviations are only weakly first order. The population's scatter is still measured (§18), but the individual offsets are not.
 - The fitted slope is below 1 (0.56–0.65 on EOS/106): the first-order prediction overstates each deviation by about 1.6×, in line with the latent / model-free ratio.
 
@@ -776,3 +776,23 @@ For a new EOS the code is fitted by Adam (1000 steps) from z = 0. On the pQCD de
 - **On EOS/106 there was nothing to fix.** The zero start already reaches the learned codes; the restarts win for most EOSs, but by margins that change no printed digit.
 - **What remains in pQCD is the decoder, not the fit.** Held-out pQCD EOSs are still 3–8× worse than EOS/106's (normalised MSE), with 7–9 of 200 above 1 % in Ī, and seed 2 (4.0 × 10⁻⁶) is 2.3× worse than the other two. Since the same procedure recovers every training code, the remainder is most likely the decoder's generalisation to the harder pQCD set, not a missed code.
 - **Restarts cost 7× the scoring time** (five fits plus screening). For the ≥ 5 × 10⁴-EOS production run, fewer steps for the bank starts, or only the best one or two, should keep most of the gain; that is not tested here.
+
+**Do the Phase 7 results move with the better codes?** The pQCD search (degree-12 control), the I–Q test and the Hu–Gao–Shao check, rerun on the restart codes of the three pQCD decoders (`reports/phase7/round3/controls/multistart_pqcd/`). The decoders and the RNS stars are the same, so the model-free values agree to 3 × 10⁻⁵ (the scored star sets differ by a few stars):
+
+| pQCD, seeds 0 / 1 / 2; old codes → restart codes | |
+|---|---|
+| ranking of all candidates, old against new codes (Spearman) | 1.000 (2-D), ≥ 0.999 (Kepler), 1.000 (static) |
+| latent against model-free (Spearman), 2-D / Kepler / static | unchanged: 0.959–0.963 / 0.785–0.825 (±0.004) / 0.943 |
+| median latent / model-free, 2-D | 1.43–1.48 → 1.43–1.47 |
+| top candidates (2-D / Kepler / static) | unchanged: χ–T/W–Q̄ / M₀/M–MΩ / M₀/M–C |
+| χ(Ī, T/W): latent, % | 0.248 / 0.242 / 0.255 → 0.242 / 0.241 / 0.253 |
+| χ(Ī, T/W): decoder floor, % | 0.080 / 0.058 / 0.114 → 0.041 / 0.044 / 0.054 |
+| decoder floor, median over the 2-D candidates | × 0.45 / 0.76 / 0.55 |
+| I–Q, all six latent values | change by ≤ 2.5 % (e.g. Ī(Q̄, χ) 0.39–0.41 → 0.38–0.40 %; Ī(Q̄, f) 4.1–4.4 % unchanged) |
+| I–Q, decoder floor robust (RMS) | 0.03 (0.13–0.23) → 0.03 (0.10–0.14) % |
+| heads on the codes, test R²: ln M_TOV / ln C_TOV | 0.58 / 0.84 / 0.89 → 0.93 / 0.91 / 0.94; 0.91 / 0.97 / 0.99 → 0.98 / 0.99 / 0.995 |
+| Hu–Gao–Shao, projected correlation: Ī(C) at u = 0.2 / Ī(C, χ) | 0.28 / 0.44 / 0.54 → 0.61 / 0.51 / 0.47; 0.33 / 0.44 / 0.45 → 0.50 / 0.46 / 0.40 |
+
+- **Nothing in the search or the I–Q test depends on the tail.** The rankings, the top candidates and the latent scatters stay within 2.5 %, because the population scatter is a median over stars and the tail EOSs are few. What changes is the decoder floor: the tail had doubled it for χ(Ī, T/W) on two seeds. Its latent value now sits 4.7–5.9× above the floor instead of 2.2–4.2×, and the model-free value (0.135 %) 2.5–3.3× above it.
+- **Per-EOS quantities do change.** Heads on the codes (M_TOV, C_TOV) and the per-star Hu–Gao–Shao prediction use each EOS's own code. Seed 0's outliers there were its codes. §20 and §21.5 are updated accordingly.
+- **Restarts should be the default for scoring new EOSs.** They cost scoring time only; the decoders do not change.
