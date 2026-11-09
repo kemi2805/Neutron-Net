@@ -80,6 +80,32 @@ def test_polynomial_control_finds_an_exact_relation():
     assert noisy["train_rms"] == pytest.approx(0.01, rel=0.1)
 
 
+def test_chebyshev_basis_spans_the_total_degree_monomials():
+    from math import comb
+    from src.discovery.baseline import exponents
+    for k, deg in ((1, 7), (2, 12), (3, 6)):
+        e = exponents(k, deg)
+        assert len(e) == len(set(e)) == comb(deg + k, k) and max(map(sum, e)) == deg
+    rng = np.random.default_rng(4)
+    X = rng.normal(size=(3000, 3)) * [1.0, 5.0, 0.01] + [0.0, 40.0, -3.0]     # badly scaled, offset inputs
+    y = 1 + X[:, 0] ** 3 * X[:, 2] - 0.01 * X[:, 1] ** 2 * X[:, 0] + X[:, 2] ** 4
+    r = fit_relation(y[:2000], X[:2000], y[2000:], X[2000:], deg=4)
+    assert r["test_rms"] < 1e-9 * np.abs(y).max()
+
+
+def test_polynomial_control_is_stable_at_high_degree_and_many_stars():
+    # skewed, long-tailed inputs like ln I_bar and ln T/W: standardised monomials of degree 12-15 were
+    # so ill conditioned that lstsq's row-count-dependent cutoff discarded parts of the fit (residual
+    # grew with degree and with the number of stars). More degree must never fit worse.
+    rng = np.random.default_rng(5)
+    n = 200_000
+    X = np.column_stack([rng.normal(size=n) ** 2, rng.exponential(size=n)])
+    y = np.sin(X[:, 0]) * np.exp(-0.3 * X[:, 1]) + 1e-4 * rng.normal(size=n)
+    tr, te = slice(0, n - 20_000), slice(n - 20_000, n)
+    sd = {d: 1.4826 * fit_relation(y[tr], X[tr], y[te], X[te], deg=d)["test_median_abs"] for d in (6, 9, 12, 15)}
+    assert sd[9] <= 1.05 * sd[6] and sd[12] <= 1.05 * sd[9] and sd[15] <= 1.05 * sd[12], sd
+
+
 def test_zero_exponent_channels_do_not_poison_static_row():
     from src.discovery.score import observable_logs
     names = ["M_over_MTOV", "R_e_over_RTOV", "chi", "I_bar"]
