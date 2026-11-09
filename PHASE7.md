@@ -104,7 +104,7 @@ Scatter is the relative population scatter of the dependent member at fixed othe
 - **One EOS family.** Everything is over EOS/106, and "universal" means universal over that population. The pQCD families (`pqcd_v1` Hebeler, `pqcd_v2` Drischler N3LO) are the next test. The `pqcd_v1` grid is running.
 - **Linear estimate.** The latent score is first order in the EOS spread. It is accurate at the small-scatter end (latent/data = 1.0–1.5) and underestimates strongly non-universal relations (static M–R).
 - **Domain.** Stable stars from u = 0.2 to just below mass shedding. The slow-rotation region (u < 0.2) has no grid data, and the decoder's static row is ~3e-3 off zero in χ, Ω/Ω_K and T/W.
-- **No Q̄.** The quadrupole is verified in RNS but not yet in the frames, so the I-Q tests ({Ī, Q̄, χ} vs {Ī, Q̄, MΩ}) are still to come.
+- **No Q̄.** The quadrupole is verified in RNS but not yet in the frames, so the I-Q tests ({Ī, Q̄, χ} vs {Ī, Q̄, f}, f in Hz) are still to come (done in §20).
 
 # Round 2
 
@@ -626,6 +626,45 @@ Reports: `reports/phase7/round3/pqcd_v1v2_decoder/` (training scores, critical l
 - ~~The pqcd_v1 rerun with Q̄~~ (done; `Something_with_rns/PHASE5.md` §9).
 - ~~A decoder trained on both pQCD families; check 3 of the triple-check rule~~ (done, §18: passed). Still open: a decoder trained on all three families (EOS/106 has no Q_bar channel: drop Q̄ or mask it there), and better code inference for the 5–8 % tail (restarts, or a start at the nearest training code).
 - **The model-free control at degree 15** for relations that have not converged at degree 12 (R_p/R_e(T/W, M₀/M), §8).
-- **Q̄:** add Q̄ to the search's observables (from u ≈ 0.45) and run the I–Q tests: {Ī, Q̄, χ} (known positive) against {Ī, Q̄, MΩ} (known negative).
+- ~~Q̄ in the search's observables (from u ≈ 0.45); the I–Q tests~~ (done, §18 and §20). The known negative is {Ī, Q̄, f} with f in Hz, not {Ī, Q̄, MΩ}, which is the positive in other coordinates (§20).
 - ~~Jiang et al.'s definitions; Sun et al.'s form on our stars~~ (done, §13).
 - ~~The (x, η) coordinate test and the physics-latent score~~ (done, §16–17).
+
+## 20. I–Q: which third observable makes Ī–Q̄ universal?
+
+`src.discovery.iq_test` (`slurm/goethe_iq_test.sh`) on the three pQCD decoders (§18), 200 test EOSs, 217,419 stable rotating stars with u ≥ 0.45 (where RNS resolves Q̄). Model-free: the degree-12 control (§8) fitted on the train EOSs' RNS stars, scored on the test EOSs'. Reports: `reports/phase7/round3/iq_test/`.
+
+**The negative is at fixed physical frequency, not at fixed MΩ.** Doneva et al. (2014) show the breakdown on sequences of fixed f = 160, 480, 800 and 1040 Hz; they note that Pappas & Apostolatos recover universality with a normalised angular momentum instead of the spin frequency. The plan and the lit review had named {Ī, Q̄, MΩ} as the negative. That cannot be: MΩ = χ/Ī exactly, so (Ī, Q̄, χ) and (Ī, Q̄, MΩ) are one surface in two coordinate systems, and either both are universal or neither is. Corrected in both documents. The three triples:
+
+- **{Ī, Q̄, χ}**, the known positive (Chakrabarti et al. 2014; Pappas & Apostolatos 2014).
+- **{Ī, Q̄, MΩ}**, a check of the method. With Q̄ dependent, both triples hold (Ī, χ) fixed, so that scatter must agree star by star.
+- **{Ī, Q̄, f}** with f = c³ MΩ / (2πG M) in Hz, the known negative (Doneva et al. 2014).
+
+**f needs the EOS's mass scale, which the code does not carry.** The frames are normalised by M_TOV and R_TOV. Rescaling an EOS (p, e → λp, λe) changes M_TOV and changes no frame. A quadratic head on the codes recovers ln M_TOV with R² = 0.58 / 0.84 / 0.89 on the test EOSs (C_TOV, dimensionless: 0.91 / 0.97 / 0.99). So s = ln M_TOV enters as one more EOS coordinate next to z, with the population covariance of (z, s). Dimensionless observables do not depend on s, and ∂ ln f/∂s = −1. A first version used the head instead; its f floor was 5.5 %, so the value was not a measurement.
+
+Scatter of the dependent member at fixed other two, %, seeds 0 / 1 / 2 (model-free and its p95 are the same for all seeds):
+
+| triple | dependent | latent | model-free (p95) | decoder floor, robust (RMS) |
+|---|---|---|---|---|
+| Ī, Q̄, χ | **Ī** | **0.393 / 0.385 / 0.409** | **0.239 (0.56)** | 0.03 (0.13–0.23) |
+| Ī, Q̄, χ | Q̄ | 0.461 / 0.452 / 0.479 | 0.277 (0.67) | 0.04 (0.16–0.25) |
+| Ī, Q̄, MΩ | Q̄ | 0.461 / 0.452 / 0.479 | 0.277 (0.67) | same |
+| Ī, Q̄, MΩ | Ī | 0.575 / 0.561 / 0.601 | 0.361 (0.78) | 0.03 |
+| Ī, Q̄, f | **Ī** | **4.44 / 4.24 / 4.14** | **2.20 (5.2)** | 0.03 (0.13–0.23) |
+| Ī, Q̄, f | Q̄ | 3.96 / 3.79 / 3.68 | 2.35 (5.3) | 0.04 |
+
+Ī at fixed (Q̄, third member), model-free on the RNS stars, in bands, the form in which the papers state it (robust σ / p95 / max, %):
+
+| f (Hz) | 0–300 | 300–600 | 600–900 | 900–1200 | > 1200 |
+|---|---|---|---|---|---|
+| Ī(Q̄, f) | 0.97 / 2.2 / 4.3 | 1.24 / 2.9 / 5.8 | 2.13 / 5.5 / 12.0 | 2.79 / 5.5 / 12.0 | 1.14 / 2.7 / 6.0 |
+
+| χ | 0.3–0.4 | 0.4–0.5 | 0.5–0.6 | 0.6–1 |
+|---|---|---|---|---|
+| Ī(Q̄, χ) | 0.19 / 0.43 / 1.2 | 0.25 / 0.52 / 1.1 | 0.25 / 0.55 / 1.2 | 0.24 / 0.59 / 1.2 |
+
+- **The method separates the pair.** The same Ī and Q̄ are universal with χ and not with f, about 10× apart: latent 4.1–4.4 % against 0.39–0.41 %, model-free 2.20 against 0.24 %. The decoder floor (robust 0.03 %) is far below both, so both latent values are measurements. As elsewhere, the latent is larger than the model-free value (1.6–1.7× for the positive, 1.9–2.0× for the negative).
+- **The identity holds exactly.** With Q̄ dependent, {Ī, Q̄, MΩ} and {Ī, Q̄, χ} agree to every printed digit, latent and model-free. With Ī dependent they differ (0.58 against 0.39 %) because a different quantity is held fixed; the surface is the same.
+- **Both literature results are reproduced.** At fixed χ, Ī(Q̄, χ) has a maximum of 1.2 % and p95 of 0.4–0.6 % over 200 pQCD test EOSs. Chakrabarti et al. give ~1 % maximum and ~0.3 % mean for 0.1 < χ < 0.6. At fixed f, the 600–1200 Hz bands reach 12 % maximum and 5.5 % p95; Doneva et al. give up to 15 % at 800 Hz from a fourth-order fit across six EOSs.
+- **The scored stars rotate fast** (u ≥ 0.45: f = 143–1682 Hz, median 960 Hz; χ ≥ 0.3). The slow-rotation end, where the fixed-f relation becomes universal again (Doneva: below 160 Hz), lies below the u range where RNS resolves Q̄. Only the 0–300 Hz band (315 stars) approaches it.
+- **The best Q̄ triple in the search is χ(T/W, Q̄)** (§18): 0.12 % model-free and 0.21–0.23 % latent, against 0.135 / 0.24–0.26 % for χ(Ī, T/W). That comparison is not like for like: Q̄ triples are scored on u ≥ 0.45 only. Eliminating Ī between the two universal relations W/M(Ī, χ) and Ī(Q̄, χ) gives such a relation, so it is expected. Whether it is tighter than the two composed is still open.
