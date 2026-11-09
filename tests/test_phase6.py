@@ -68,3 +68,9 @@ def test_physics_latent_baseline_runs_and_scores(make_cfg, tmp_path):
     again = run_physics(cfg, "all", tmp_path / "phys", epochs=3)            # re-scores, no retraining
     assert again["results"]["unseen"]["nmse"] == pytest.approx(s["results"]["unseen"]["nmse"], rel=1e-6)
     assert json.loads((tmp_path / "phys" / "results.json").read_text())["kind"] == "physics latent (all)"
+
+
+def test_phase5_csv_empty_fields_are_missing():
+    import math
+    from src.eval.critical_decoder import _num
+    assert _num("1.25") == 1.25 and math.isnan(_num("")) and math.isnan(_num(None))

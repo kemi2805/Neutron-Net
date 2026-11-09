@@ -114,6 +114,14 @@ def decoder_field(decoder, mean: np.ndarray, std: np.ndarray, i_m: int, i_chi: i
     return field
 
 
+def _num(text) -> float:
+    """A CSV field as a float; NaN where Phase 5 left it empty (an EOS whose line it could not trace)."""
+    try:
+        return float(text)
+    except (TypeError, ValueError):
+        return float("nan")
+
+
 def main(argv=None) -> int:
     from src.train import load_model
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -151,7 +159,7 @@ def main(argv=None) -> int:
             r = line_metrics(decoder_field(model.decoder, mean, std, i_m, i_chi, z), s_lo, s_hi)
             r.update(group=g, eos=e)
             if e in truth:
-                r.update({f"{q}_true": float(truth[e][c]) for q, c in tcol.items()})
+                r.update({f"{q}_true": _num(truth[e][c]) for q, c in tcol.items()})
             rows.append(r)
     out = a.out or (a.oof_codes.parent / "critical_decoder" if a.oof_codes else a.run / "critical_decoder")
     out.mkdir(parents=True, exist_ok=True)
@@ -168,7 +176,7 @@ def main(argv=None) -> int:
             diff = np.array([abs(r[q] - r[f"{q}_true"]) for r in d if q in r and f"{q}_true" in r], float)
             diff = diff[np.isfinite(diff)]
             if diff.size:
-                tv = np.array([float(v[tcol[q]]) for v in truth.values()])
+                tv = np.array([_num(v[tcol[q]]) for v in truth.values()])
                 s[q] = {"median_abs": float(np.median(diff)), "p95_abs": float(np.quantile(diff, 0.95)),
                         "max_abs": float(diff.max()), "truth_std": float(np.nanstd(tv))}
         summ[g] = s
