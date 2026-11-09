@@ -796,3 +796,43 @@ For a new EOS the code is fitted by Adam (1000 steps) from z = 0. On the pQCD de
 - **Nothing in the search or the I–Q test depends on the tail.** The rankings, the top candidates and the latent scatters stay within 2.5 %, because the population scatter is a median over stars and the tail EOSs are few. What changes is the decoder floor: the tail had doubled it for χ(Ī, T/W) on two seeds. Its latent value now sits 4.7–5.9× above the floor instead of 2.2–4.2×, and the model-free value (0.135 %) 2.5–3.3× above it.
 - **Per-EOS quantities do change.** Heads on the codes (M_TOV, C_TOV) and the per-star Hu–Gao–Shao prediction use each EOS's own code. Seed 0's outliers there were its codes. §20 and §21.5 are updated accordingly.
 - **Restarts should be the default for scoring new EOSs.** They cost scoring time only; the decoders do not change.
+
+## 22. The round-2 analyses on the pQCD families (2026-11-09)
+
+The critical-line relations (§5), the Krüger–Celato sequences (§6) and the breaking directions (§9) had been run only on EOS/106, before the pQCD families became the primary population. Here they run on the three pQCD decoders with restart codes (§21.6), and again on the three EOS/106 decoders with the current code for a like-for-like comparison (`slurm/goethe_boundary.sh`). On EOS/106 seed 0 the sequences and the breaking analysis reproduce round 2 to every printed digit, except the degree-12 control of R_p/R_e(T/W, M₀/M), which carries the basis fix of §8 (0.218 → 0.253 %). `breaking` now scores each candidate only where all its members are defined, as the search does (Q̄ triples from u ≥ 0.45). Reports: `reports/phase7/round3/boundary/`.
+
+### 22.1 Krüger–Celato sequences
+
+Relative error of Q given its column's end points, % (§6). Model-free: robust σ / p99 / max of the pooled polynomial residuals on the test EOSs, split into the part between EOSs at fixed x and the part between the columns of one EOS. Latent: range over three seeds. Krüger & Celato's published f on the same stars: robust σ / p99 / max and median offset.
+
+| Q | model-free, EOS/106 | pQCD | at fixed x / within EOS, EOS/106 | pQCD | latent, EOS/106 | pQCD | K&C published, EOS/106 | pQCD |
+|---|---|---|---|---|---|---|---|---|
+| M | 0.130 / 0.91 / 1.16 | 0.132 / 0.91 / 1.31 | 0.081 / 0.111 | 0.105 / 0.085 | 0.143–0.152 | 0.174–0.187 | 0.161 / 1.27 / 1.54, +0.12 | 0.124 / 1.11 / 1.58, +0.04 |
+| M₀ | 0.131 / 0.95 / 1.20 | 0.133 / 0.94 / 1.35 | 0.081 / 0.117 | 0.106 / 0.086 | 0.143–0.151 | 0.170–0.183 | 0.163 / 1.33 / 1.61, +0.12 | 0.126 / 1.17 / 1.64, +0.05 |
+| R_e | 0.207 / 1.22 / 2.26 | 0.197 / 1.20 / 2.60 | 0.221 / 0.254 | 0.237 / 0.229 | 0.230–0.236 | 0.241–0.255 | 0.138 / 0.98 / 2.17, −0.00 | 0.130 / 0.84 / 2.44, +0.03 |
+| T/W | 0.59 / 5.8 / 16.7 | 0.63 / 6.1 / 20.6 | 0.43 / 0.44 | 0.53 / 0.34 | 0.83–0.89 | 0.98–1.03 | 1.35 / 8.7 / 22.3, +1.07 | 0.56 / 7.5 / 25.5, +0.15 |
+| R_p/R_e | 0.321 / 1.59 / 3.67 | 0.314 / 1.53 / 4.40 | 0.305 / 0.343 | 0.320 / 0.326 | 0.392–0.396 | 0.413–0.433 | — | — |
+
+- **The sequences are as universal in pQCD as in EOS/106.** The total scatter agrees to 0.01–0.04 % in every quantity; only the maxima are 10–20 % higher.
+- **The split differs.** In pQCD more of the scatter lies between EOSs at fixed x (M: 0.105 against 0.081 %) and less between the columns of one EOS (0.085 against 0.111 %). The latent sees the same shift (at fixed x 0.14–0.15 against 0.11 %).
+- **Krüger & Celato's published f fits the pQCD stars better.** Its median offset is 0.04 % in M (EOS/106: 0.12 %) and 0.15 % in T/W (1.07 %), and its robust σ drops accordingly. Their EOS sample may resemble the pQCD-constrained population more than EOS/106 does; not checked.
+- The latent / model-free ratio of the total is 1.1–1.2 on EOS/106 and 1.3–1.4 on pQCD, the usual range. The pQCD decoder floor is 1.5–2× higher (M: 0.043–0.055 against 0.028 %) and stays below the scatter it measures.
+
+### 22.2 Where and along which EOS direction the top relations break
+
+For each relation (§9): the share of the leading EOS direction in the breaking spectrum, and the R² of C_TOV explained by the span of the two leading directions; range over three seeds. The directions are regressed on all 39 EOS features (cross-validated R² 0.95–1.00 on EOS/106 and 0.88–0.98 on pQCD for the top triples).
+
+| relation | model-free, degree 12, %: EOS/106 / pQCD | leading share: EOS/106 / pQCD | C_TOV R² of the span: EOS/106 / pQCD | next features (pQCD) |
+|---|---|---|---|---|
+| χ(Ī, T/W) | 0.101 / 0.133 | 0.63–0.72 / 0.79–0.87 | 0.96–0.98 / 0.84–0.95 | log p at 3.5–4 n_sat |
+| χ(T/W, Q̄), u ≥ 0.45 | — / 0.118 | — / 0.55–0.65 | — / 0.82–0.94 | log p at 3.5–4 n_sat |
+| M₀/M(R_p/R_e, C) | 0.192 / 0.202 | 0.81–0.82 / 0.74–0.78 | 0.92–0.94 / 0.80–0.93 | M_TOV, ε_TOV |
+| R_p/R_e(T/W, M₀/M) | 0.253 / 0.258 | 0.85–0.86 / 0.78–0.83 | 0.50–0.63 / 0.11–0.34 | R_TOV, M_TOV, n_c,TOV |
+| R_p/R_e(C, σ) (Papigkiotis et al.) | 0.426 / 0.540 | 0.71–0.73 / 0.64–0.78 | 0.82–0.87 / 0.74–0.86 | M_TOV, log p at 3.5 n_sat |
+| Ī(C, χ) (Breu & Rezzolla) | 2.35 / 2.88 | 0.72 / 0.63–0.69 | 0.53–0.60 / 0.06–0.74 | R_TOV, M_TOV, log p at 2 n_sat |
+
+- **The top relation breaks the same way in both families**: mostly along one EOS direction, which is mostly C_TOV, next the pressure at 3.5–4.5 n_sat. In pQCD a single direction carries more of it (79–87 % against 63–72 %) and C_TOV explains slightly less (0.84–0.95 against 0.96–0.98).
+- **χ(T/W, Q̄) also breaks along C_TOV**, but with two comparable directions (55–65 % and 31–42 %).
+- **R_p/R_e(T/W, M₀/M) breaks along something other than C_TOV** in both families (TOV radius, M_TOV, central density), more clearly so in pQCD.
+- **The seeds agree for the top relations, not for Ī(C, χ).** In pQCD the C_TOV share of its span ranges from 0.06 to 0.74 between seeds, and the features that explain its directions differ. Its breaking is spread over several EOS directions and is not identified.
+- The maps show the known edge effect (§11): the latent overestimates the breaking on the u = 0.2 row and along the critical line, where the model-free maps are smooth.
