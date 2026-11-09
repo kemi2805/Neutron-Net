@@ -281,14 +281,17 @@ CF_CHANNELS = ["M_over_MTOV", "R_e_over_RTOV", "Rp_over_Re", "chi", "eta", "I_ba
                "M0_over_M"]
 
 
-def _write_family(path, n_eos, a_range, shift=0.0, all_test=False, seed=0):
-    """Toy frames with the real channel names and W/M = exp(-1.2 + 0.5 chi^2) I_bar^-0.6 (1 + shift) exactly."""
+def _write_family(path, n_eos, a_range, shift=0.0, all_test=False, seed=0, qbar_noise=None):
+    """Toy frames with the real channel names and W/M = exp(-1.2 + 0.5 chi^2) I_bar^-0.6 (1 + shift) exactly.
+    qbar_noise: also a Q_bar channel, Q_bar = exp(-0.5 + 0.1 chi^2) I_bar^0.8 exactly, times (1 + noise)
+    below u = 0.45 (like RNS's slow-rotation quadrature noise)."""
     import h5py
     rng = np.random.default_rng(seed)
+    names = CF_CHANNELS + (["Q_bar"] if qbar_noise is not None else [])
     x, u = np.geomspace(0.4, 1.0, 8), np.array([0, 0.2, 0.35, 0.5, 0.65, 0.8, 0.9, 1.0])
     a = rng.uniform(*a_range, n_eos)
     X, U = np.meshgrid(x, u, indexing="ij")
-    F = np.full((n_eos, len(CF_CHANNELS), len(x), len(u)), np.nan, np.float32)
+    F = np.full((n_eos, len(names), len(x), len(u)), np.nan, np.float32)
     for k in range(n_eos):
         chi = 0.65 * U * (1 + 0.1 * a[k])
         ibar = 8 * (1 + 0.5 * a[k]) * X ** -0.6 * (1 + 0.2 * U)
@@ -297,11 +300,15 @@ def _write_family(path, n_eos, a_range, shift=0.0, all_test=False, seed=0):
               "Rp_over_Re": 1 - 0.35 * U ** 2, "chi": chi, "eta": U, "I_bar": np.where(U > 0, ibar, np.nan),
               "Omega_over_OmegaK": U, "T_W": np.where(U > 0, chi ** 2 / (2 * ibar * wm), 0.0),
               "M0_over_M": 1.08 + 0.05 * X * (1 + a[k])}
-        for c, n in enumerate(CF_CHANNELS):
+        if qbar_noise is not None:
+            q = np.exp(-0.5 + 0.1 * chi ** 2) * ibar ** 0.8
+            q = q * np.where(U < 0.45, 1 + qbar_noise * rng.standard_normal(U.shape), 1.0)
+            ch["Q_bar"] = np.where(U > 0, q, np.nan)
+        for c, n in enumerate(names):
             F[k, c] = ch[n]
     split = np.array(["test"] * n_eos) if all_test else np.array((["train"] * 8 + ["val", "test"]) * (n_eos // 10))
     with h5py.File(path, "w") as h:
-        h.attrs["channel_names"] = CF_CHANNELS
+        h.attrs["channel_names"] = names
         h["frames"], h["x"], h["u"] = F, x, u
         h["valid_mask"] = np.ones((n_eos, len(x), len(u)), bool)
         h["stable_mask"] = np.ones((n_eos, len(x), len(u)), bool)
@@ -348,3 +355,30 @@ def test_load_frames_out_of_family_flag(tmp_path):
     with pytest.raises(ValueError, match="no EOS in the train split"):
         load_frames(f)
     assert load_frames(f, require_train=False).n_eos == 10
+
+
+def test_search_scores_qbar_only_where_rns_resolves_it(tmp_path, monkeypatch):
+    """Q_bar enters the search only if the frames have it, and only on u >= 0.45: an exact Q_bar(I_bar, chi)
+    with 5 % noise on the slow rows comes out tight; scored on every row it would not."""
+    from types import SimpleNamespace
+    from src.data.frames import ChannelNormalizer, load_frames
+    from src.discovery import observables as O
+    from src.discovery.representations import PCARep
+    from src.discovery.search import run as search_run
+    f = tmp_path / "q.h5"
+    _write_family(f, 60, (0.0, 1.0), seed=4, qbar_noise=0.05)
+    data = load_frames(f)
+    assert "Qbar" in O.available(data.channel_names) and "Qbar" not in O.available(CF_CHANNELS)
+    norm = ChannelNormalizer.fit(data, "train")
+    ids = list(data.eos_ids)
+    ref = SimpleNamespace(data=data, channel_names=list(data.channel_names), mean=norm.mean, std=norm.std,
+                          train_ids=[ids[i] for i in data.indices("train")], test_ids=[ids[i] for i in data.indices("test")])
+
+    def qrow(res):
+        return next(c for c in res["regions"]["2d"]["candidates"] if set(c["subset"]) == {"chi", "Ibar", "Qbar"})
+
+    good = qrow(search_run(PCARep(ref, 3), str(f), deg_triple=4, deg_pair=4))
+    assert good["u_min"] == 0.45 and good["data_scatter"] < 2e-3
+    monkeypatch.setitem(O.U_MIN, "Qbar", 0.0)
+    bad = qrow(search_run(PCARep(ref, 3), str(f), deg_triple=4, deg_pair=4))
+    assert bad["u_min"] == 0.0 and bad["data_scatter"] > 5 * good["data_scatter"]

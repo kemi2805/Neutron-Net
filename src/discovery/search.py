@@ -28,7 +28,7 @@ import numpy as np
 
 from src.data.frames import load_frames
 from src.discovery.baseline import fit_relation
-from src.discovery.observables import OBSERVABLES, candidate_subsets, kepler_names, static_names
+from src.discovery.observables import U_MIN, available, candidate_subsets, static_names, u_min
 from src.discovery.score import (decoder_log_jacobians, observable_logs, pair_score_row, sqrtm_psd,
                                  triple_score)
 from src.train import load_model, pick_device
@@ -54,7 +54,7 @@ def _data_logs(frames, names, idx, ln_ctov):
     from src.discovery.observables import exponents
     lnf = np.log(np.where(frames > 0, frames, np.nan))
     out = {}
-    for n in OBSERVABLES:
+    for n in available(names):
         a, b = exponents(n, names)
         a = np.asarray(a)
         use = a != 0                       # 0 * ln(0) would be NaN on the static row
@@ -152,16 +152,19 @@ def run(rep, frames_path: str, subsample: int = 1, deg_triple: int = 6, deg_pair
         if subsample > 1:
             k_te, ix, iu = k_te[::subsample], ix[::subsample], iu[::subsample]
         vals, J = rep.log_jacobians(k_te, ix, iu)
-        obs_names = static_names() if reg == "static" else list(OBSERVABLES)
+        obs_names = static_names(names) if reg == "static" else available(names)
+        u_te_stars = u[iu]
         L = observable_logs(vals, J, names, ln_ctov_head[k_te], dln_ctov_te[k_te], obs_names)
         # the representation's reconstruction error of each observable at these stars (floor)
-        floor = {n: float(np.sqrt(np.nanmean((L[n][0] - lny_true[n][te_idx[k_te], ix, iu]) ** 2))) for n in obs_names}
+        floor = {n: float(np.sqrt(np.nanmean(((L[n][0] - lny_true[n][te_idx[k_te], ix, iu])
+                                              [u[iu] >= U_MIN.get(n, 0.0) - 1e-9]) ** 2))) for n in obs_names}
         # data (model-free) stars of the same region: train and test EOS
         k_tr2, ix_tr, iu_tr = np.nonzero(M[tr_idx])
         sel = slice(None, None, max(1, len(k_tr2) // 400000 + 1))
         k_tr2, ix_tr, iu_tr = k_tr2[sel], ix_tr[sel], iu_tr[sel]
         dtr = {n: lny_true[n][tr_idx[k_tr2], ix_tr, iu_tr] for n in obs_names}
         dte = {n: lny_true[n][te_idx[k_te], ix, iu] for n in obs_names}
+        u_tr_stars = u[iu_tr]
         k = 2 if reg in ("static", "kepler") else 3
         rows = []
         for S in candidate_subsets(obs_names, k):
@@ -170,6 +173,9 @@ def run(rep, frames_path: str, subsample: int = 1, deg_triple: int = 6, deg_pair
             good = np.isfinite(sc["disp"])
             if k == 3:
                 good &= sc["sv_ratio"] > 1e-3
+            umin = u_min(S)                               # e.g. Qbar: only where RNS resolves it
+            if umin > 0:
+                good &= u_te_stars >= umin - 1e-9
             res_i = [good & (sc["n_abs"][:, i] >= N_MIN) for i in range(k)]
             frac = [float(r.mean()) for r in res_i]
             med = [float(np.nanmedian(sc["scatter"][r, i])) if r.sum() > 10 else np.inf for i, r in enumerate(res_i)]
@@ -178,8 +184,11 @@ def run(rep, frames_path: str, subsample: int = 1, deg_triple: int = 6, deg_pair
             i_best = min(ok_m, key=lambda i: med[i])
             dep = S[i_best]
             others = [n for n in S if n != dep]
-            base = fit_relation(dtr[dep], np.column_stack([dtr[o] for o in others]),
-                                dte[dep], np.column_stack([dte[o] for o in others]), deg=deg_pair if k == 2 else deg_triple)
+            str_ = u_tr_stars >= umin - 1e-9
+            ste = u_te_stars >= umin - 1e-9
+            base = fit_relation(dtr[dep][str_], np.column_stack([dtr[o][str_] for o in others]),
+                                dte[dep][ste], np.column_stack([dte[o][ste] for o in others]),
+                                deg=deg_pair if k == 2 else deg_triple)
             rb = res_i[i_best]
             row = {"subset": list(S), "dependent": dep, "latent_scatter": med[i_best], "latent_scatter_p90": p90[i_best],
                    "latent_median_all": med, "resolvable_frac_all": frac, "resolvable_frac": frac[i_best],
@@ -187,7 +196,7 @@ def run(rep, frames_path: str, subsample: int = 1, deg_triple: int = 6, deg_pair
                    # robust standard deviation (1.4826 x median |r|), comparable with the latent sigma
                    "data_scatter": 1.4826 * base["test_median_abs"], "data_scatter_rms": base["test_rms"],
                    "data_scatter_p95": base["test_p95"], "data_fit_floor": 1.4826 * base["train_median_abs"],
-                   "decoder_floor": floor[dep], "n_stars": int(rb.sum())}
+                   "decoder_floor": floor[dep], "n_stars": int(rb.sum()), "u_min": umin}
             if k == 3:
                 row["sv_ratio_median"] = float(np.nanmedian(sc["sv_ratio"]))
                 row["rank_deficient_frac"] = float(np.mean(~(sc["sv_ratio"] > 1e-3)))

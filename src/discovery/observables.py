@@ -14,13 +14,18 @@ and the same coefficients give its Jacobian from the channel Jacobians. In geome
 
 eta and Omega/Omega_K are excluded from the search: eta needs the Kepler model at the same e_c
 (it is a coordinate, not a property of one star), and both are fixed to 1 at mass shedding.
+
+Qbar (the quadrupole, frames schema 3 channel Q_bar) exists only in frames built from the
+quadrupole-fixed RNS; `available(channel_names)` drops observables whose channels a frame lacks.
+RNS's Q_bar carries ~1e-3 noise below u ~ 0.45 (Something_with_rns VERIFICATION.md section 4), so a
+subset containing it is scored on u >= U_MIN["Qbar"] only (`u_min(subset)`).
 """
 from __future__ import annotations
 
 import itertools
 
 CHANNELS = ("M_over_MTOV", "R_e_over_RTOV", "Rp_over_Re", "chi", "eta", "I_bar", "Omega_over_OmegaK",
-            "T_W", "M0_over_M")
+            "T_W", "M0_over_M")                     # + "Q_bar" in frames schema 3
 
 # name -> ({channel: exponent}, exponent of C_TOV)
 OBSERVABLES = {
@@ -34,9 +39,12 @@ OBSERVABLES = {
     "C": ({"M_over_MTOV": 1, "R_e_over_RTOV": -1}, 1),
     "MOmega": ({"chi": 1, "I_bar": -1}, 0),
     "sigma": ({"chi": 2, "I_bar": -2, "M_over_MTOV": -3, "R_e_over_RTOV": 3}, -3),
+    "Qbar": ({"Q_bar": 1}, 0),
 }
 # observables that are undefined or identically 0 / 1 on the static row (u = 0)
-NOT_STATIC = {"Rp_Re", "chi", "Ibar", "TW", "MOmega", "sigma"}
+NOT_STATIC = {"Rp_Re", "chi", "Ibar", "TW", "MOmega", "sigma", "Qbar"}
+# the smallest u at which an observable is usable (RNS precision)
+U_MIN = {"Qbar": 0.45}
 # ... and on the Kepler row nothing is excluded except the coordinates eta and Omega/Omega_K
 
 # subsets whose members are exactly dependent by construction (trivially "universal")
@@ -58,9 +66,22 @@ def candidate_subsets(names, k: int, exclude_exact: bool = True):
     return out
 
 
-def static_names():
-    return [n for n in OBSERVABLES if n not in NOT_STATIC]
+def available(channel_names=None) -> list:
+    """Observables computable from frames with these channels (all of them when None)."""
+    if channel_names is None:
+        return list(OBSERVABLES)
+    have = set(channel_names)
+    return [n for n, (a, _) in OBSERVABLES.items() if set(a) <= have]
 
 
-def kepler_names():
-    return list(OBSERVABLES)
+def u_min(subset) -> float:
+    """Smallest usable u for a subset: the largest U_MIN of its members (0 if none has one)."""
+    return max([U_MIN.get(n, 0.0) for n in subset] + [0.0])
+
+
+def static_names(channel_names=None):
+    return [n for n in available(channel_names) if n not in NOT_STATIC]
+
+
+def kepler_names(channel_names=None):
+    return available(channel_names)

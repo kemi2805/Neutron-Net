@@ -24,7 +24,7 @@ import h5py
 import numpy as np
 
 from src.discovery.baseline import poly_fit_predict
-from src.discovery.observables import OBSERVABLES
+from src.discovery.observables import available
 from src.discovery.score import observable_logs, sqrtm_psd, triple_score
 from src.discovery.search import N_MIN, _data_logs, fit_ctov_head, rotating_rows
 
@@ -98,7 +98,7 @@ def run(rep, frames_path: str, candidates) -> tuple[dict, dict]:
     M = stable & data.valid_mask & rot[None, None, :]
     k_te, ix, iu = np.nonzero(M[te])
     vals, J = rep.log_jacobians(k_te, ix, iu)
-    L = observable_logs(vals, J, names, head(Zte)[k_te], head_grad(Zte)[k_te], list(OBSERVABLES))
+    L = observable_logs(vals, J, names, head(Zte)[k_te], head_grad(Zte)[k_te], available(names))
     lny = _data_logs(data.frames, names, np.arange(len(data.eos_ids)), ln_ctov)
     k_tr, ix_tr, iu_tr = np.nonzero(M[tr])
     sel = slice(None, None, max(1, len(k_tr) // 400000 + 1))
