@@ -19,7 +19,7 @@
 #SBATCH --nodes=1
 #SBATCH --cpus-per-task=80
 #SBATCH --mem=180G
-#SBATCH --time=03:00:00
+#SBATCH --time=02:00:00
 #SBATCH --output=/work/astro/miler/neutron_net/logs/check3-%j.out
 set -uo pipefail
 
