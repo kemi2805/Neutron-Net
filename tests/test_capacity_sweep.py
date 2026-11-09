@@ -37,3 +37,27 @@ def test_run_scores_and_rescoring_keeps_the_training_record(make_cfg, tmp_path):
     summarize(tmp_path)
     rows = json.loads((tmp_path / "summary.json").read_text())
     assert [row["point"] for row in rows] == ["pt"] and math.isfinite(rows[0]["nmse_refit"])
+
+
+def test_multistart_inference_is_never_worse_than_zero_start(make_cfg, tmp_path):
+    import torch
+    from src.eval.reinfer import reinfer
+    from src.models.neural_field import infer_latents, infer_latents_multistart
+    from src.data.frames import ChannelNormalizer, make_pixel_set
+    from src.train import load_data, load_model
+    cfg = make_cfg(epochs=4)
+    out = tmp_path / "pt"
+    run(cfg, out, epochs=4, infer_steps=5)
+    model, ck = load_model(out / "last.pt")
+    data = load_data(ck["config"])
+    norm = ChannelNormalizer.from_state_dict(ck["normalizer"])
+    px = make_pixel_set(data, norm, data.indices("test"))
+    bank = model.codes.weight.detach()
+    _, rec0 = infer_latents(model.decoder, px, 20, 2e-2, 1e-4)
+    z, rec, info = infer_latents_multistart(model.decoder, px, bank, 2, 20, 2e-2, 1e-4, screen=16)
+    assert z.shape == (px.n_codes, bank.shape[1]) and sum(info["winner_counts"]) == px.n_codes
+    assert rec <= rec0 + 1e-7 and info["mse_best"] <= info["mse_zero_start"] + 1e-7
+    s = reinfer(out, tmp_path / "pt_ms", starts=2, steps=5, device="cpu")
+    r = s["results"]
+    assert r["infer_starts"]["n_starts"] == 2 and math.isfinite(r["heldout"]["nmse"])
+    assert (tmp_path / "pt_ms" / "test_predictions.npz").exists() and (tmp_path / "pt_ms" / "last.pt").exists()

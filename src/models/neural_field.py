@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
 import torch
 import torch.nn as nn
 
@@ -135,3 +136,71 @@ def infer_latents(
         for p, f in zip(decoder.parameters(), flags):
             p.requires_grad_(f)
     return z.detach(), rec
+
+
+def _per_code_se(decoder, z, pixels, chunk: int = 1 << 18) -> tuple[torch.Tensor, torch.Tensor]:
+    """Masked squared-error sum and entry count of each code over its own pixels, (n_codes,) each."""
+    se = torch.zeros(pixels.n_codes, device=z.device)
+    cnt = torch.zeros(pixels.n_codes, device=z.device)
+    with torch.no_grad():
+        for i in range(0, len(pixels), chunk):
+            s = slice(i, i + chunk)
+            m = pixels.mask[s].to(z.dtype)
+            err = ((decoder(z[pixels.eos[s]], pixels.x[s], pixels.u[s]) - pixels.target[s]) ** 2 * m).sum(1)
+            se.index_add_(0, pixels.eos[s], err)
+            cnt.index_add_(0, pixels.eos[s], m.sum(1))
+    return se, cnt
+
+
+def infer_latents_multistart(
+    decoder: NeuralField,
+    pixels,
+    bank: torch.Tensor,
+    n_starts: int = 4,
+    steps: int = 300,
+    lr: float = 2e-2,
+    latent_reg: float = 1e-4,
+    screen: int = 128,
+    seed: int = 0,
+) -> tuple[torch.Tensor, float, dict]:
+    """Codes from several starts: z = 0 and, per EOS, the ``n_starts`` codes of ``bank`` (e.g. the
+    learned training codes) that fit a random subset of ``screen`` of its pixels best. Every start is
+    refined exactly as in :func:`infer_latents`; per EOS the start with the lowest masked MSE over
+    all its pixels is kept. Returns the codes, their MSE over all pixels and which start won."""
+    device = pixels.target.device
+    bank = bank.to(device)
+    K, S = pixels.n_codes, n_starts + 1
+    g = torch.Generator().manual_seed(seed)
+    # screening: each bank code's error on a pixel subset of every EOS
+    eos_cpu = pixels.eos.cpu()
+    sub = []
+    for k in range(K):
+        idx = torch.nonzero(eos_cpu == k).squeeze(1)
+        sub.append(idx[torch.randperm(len(idx), generator=g)[:screen]])
+    sub = torch.cat(sub).to(device)
+    se_e, x_s, u_s = pixels.eos[sub], pixels.x[sub], pixels.u[sub]
+    t_s, m_s = pixels.target[sub], pixels.mask[sub].to(bank.dtype)
+    cnt = torch.zeros(K, device=device).index_add_(0, se_e, m_s.sum(1)).clamp_min(1.0)
+    scores = torch.empty(len(bank), K, device=device)
+    with torch.no_grad():
+        for b in range(len(bank)):
+            err = ((decoder(bank[b].expand(len(sub), -1), x_s, u_s) - t_s) ** 2 * m_s).sum(1)
+            scores[b] = torch.zeros(K, device=device).index_add_(0, se_e, err) / cnt
+    best = torch.topk(scores, n_starts, dim=0, largest=False).indices.T          # (K, n_starts)
+    init = torch.cat([torch.zeros(K, 1, bank.shape[1], device=device), bank[best]], 1)   # (K, S, d)
+    # all starts at once: code k*S + s sees the pixels of EOS k
+    rep = pixels.__class__(
+        eos=(pixels.eos[:, None] * S + torch.arange(S, device=device)[None]).reshape(-1),
+        x=pixels.x.repeat_interleave(S), u=pixels.u.repeat_interleave(S),
+        target=pixels.target.repeat_interleave(S, 0), mask=pixels.mask.repeat_interleave(S, 0),
+        eos_index=np.repeat(pixels.eos_index, S))
+    z_all, _ = infer_latents(decoder, rep, steps, lr, latent_reg, init=init.reshape(K * S, -1))
+    se, cnt = _per_code_se(decoder, z_all, rep)
+    mse = (se / cnt.clamp_min(1.0)).reshape(K, S)
+    win = mse.argmin(1)
+    z = z_all.reshape(K, S, -1)[torch.arange(K, device=device), win]
+    se_w, cnt_w = se.reshape(K, S)[torch.arange(K, device=device), win], cnt.reshape(K, S)[:, 0]
+    rec = float(se_w.sum() / cnt_w.sum().clamp_min(1.0))         # as infer_latents: over all masked entries
+    info = {"winner_counts": torch.bincount(win, minlength=S).tolist(),
+            "mse_zero_start": float(mse[:, 0].mean()), "mse_best": float(mse.min(1).values.mean())}
+    return z, rec, info

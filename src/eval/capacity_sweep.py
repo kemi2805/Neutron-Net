@@ -38,7 +38,7 @@ import yaml
 from src.baselines.pca import MaskedPCA
 from src.data.frames import ChannelNormalizer, FramesData, make_pixel_set
 from src.eval.latent_dim import heldout_split
-from src.models.neural_field import decode_grid, infer_latents
+from src.models.neural_field import decode_grid, infer_latents, infer_latents_multistart
 from src.train import load_data, load_model, pick_device, train
 
 FLOOR = 1e-3
@@ -87,10 +87,22 @@ def _decode(model, z, data: FramesData, device) -> np.ndarray:
 
 def evaluate(model, norm: ChannelNormalizer, data: FramesData, train_ids, test_ids, k_pca: int,
              device, infer_steps: int, infer_lr: float, latent_reg: float, seed: int = 0,
-             keep: dict | None = None) -> dict:
+             keep: dict | None = None, infer_starts: int = 0) -> dict:
     """Scores as described in the module docstring. ``keep``, if given, receives the inferred test
-    codes and predicted test frames (physical units) as numpy arrays."""
+    codes and predicted test frames (physical units) as numpy arrays. ``infer_starts`` > 0 fits every
+    code from z = 0 and from that many learned training codes (``infer_latents_multistart``); for
+    train_refit the bank leaves out the EOS being refitted."""
     model = model.to(device)
+    starts_info = {}
+
+    def infer(px, bank, tag):
+        if infer_starts <= 0:
+            return infer_latents(model.decoder, px, infer_steps, infer_lr, latent_reg)[0]
+        z, _, info = infer_latents_multistart(model.decoder, px, bank, infer_starts, infer_steps, infer_lr,
+                                              latent_reg, seed=seed)
+        starts_info[tag] = info
+        return z
+
     names, u = data.channel_names, data.u
     res = {}
 
@@ -108,7 +120,9 @@ def evaluate(model, norm: ChannelNormalizer, data: FramesData, train_ids, test_i
     # the bottleneck (codes the decoder can use exist but are not found from z = 0).
     sub = np.arange(min(len(train_ids), len(test_ids)))
     px = make_pixel_set(data, norm, train_ids[sub]).to(device)
-    z, _ = infer_latents(model.decoder, px, infer_steps, infer_lr, latent_reg)
+    others = np.ones(len(train_ids), bool)
+    others[sub] = False
+    z = infer(px, z_train[torch.as_tensor(others)], "train_refit")
     pred_n = _decode(model, z, data, device)
     res["train_refit"] = {"nmse": _nmse(pred_n, np.nan_to_num(tr_n[sub]), tr_m[sub]),
                           "nmse_learned_codes": _nmse(_decode(model, z_train[sub], data, device),
@@ -122,7 +136,7 @@ def evaluate(model, norm: ChannelNormalizer, data: FramesData, train_ids, test_i
     fit_sel, score_sel = heldout_split(data, test_ids, 0.5, seed)
     for tag, fit in (("unseen", None), ("heldout", fit_sel)):
         px = make_pixel_set(data, norm, test_ids, fit).to(device)
-        z, _ = infer_latents(model.decoder, px, infer_steps, infer_lr, latent_reg)
+        z = infer(px, z_train, tag)
         pred_n = _decode(model, z, data, device)
         score_m = te_m if fit is None else te_m & score_sel[:, None]
         pred = norm.inverse(pred_n)
@@ -147,6 +161,8 @@ def evaluate(model, norm: ChannelNormalizer, data: FramesData, train_ids, test_i
         score_m = te_m if fit is None else te_m & score_sel[:, None]
         res[tag] = {"nmse": _nmse(xr, np.nan_to_num(te_n), score_m),
                     "rel": _rel_stats(norm.inverse(xr), data.frames[test_ids], score_m, names, u)}
+    if starts_info:
+        res["infer_starts"] = {"n_starts": infer_starts, **starts_info}
     if keep is not None:
         keep["test_eos_ids"] = np.asarray([str(data.eos_ids[i]) for i in test_ids])
         keep["heldout_score_sel"] = score_sel
@@ -247,7 +263,7 @@ def main() -> None:
             cfg["model"][k] = int(v)
     s = run(cfg, a.out, a.epochs, a.infer_steps)
     r = s["results"]
-    print(json.dumps({k: {"nmse": v["nmse"]} for k, v in r.items()}, indent=1))
+    print(json.dumps({k: {"nmse": v["nmse"]} for k, v in r.items() if isinstance(v, dict) and "nmse" in v}, indent=1))
 
 
 if __name__ == "__main__":

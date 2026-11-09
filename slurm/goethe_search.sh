@@ -1,7 +1,7 @@
 #!/bin/bash
 # The Phase 7 search (src.discovery.search, degree-12 control) on several trained runs, in parallel on one
 # CPU node of the test partition:
-#   TAG=search_deg12_cheb sbatch slurm/goethe_search.sh RUN_DIR...      -> RUN_DIR/$TAG/
+#   TAG=search_deg12_cheb [DEG=12] sbatch slurm/goethe_search.sh RUN_DIR...      -> RUN_DIR/$TAG/
 #SBATCH --job-name=nn-search
 #SBATCH --partition=test
 #SBATCH --nodes=1
@@ -14,6 +14,7 @@ set -uo pipefail
 REPO=${REPO:-/work/astro/miler/codes/Neutron-Net-phase6}
 VENV=${VENV:-/work/astro/miler/python-env/neutron-net-rocm}
 TAG=${TAG:-search_deg12}
+DEG=${DEG:-12}
 [ $# -ge 1 ] || { echo "give RUN_DIR..."; exit 2; }
 
 cd "$REPO"
@@ -21,7 +22,7 @@ source "$VENV/bin/activate"
 export PYTHONPATH=. OMP_NUM_THREADS=$(( ${SLURM_CPUS_PER_TASK:-80} / $# ))
 echo "host=$(hostname) repo=$(git describe --always --dirty) tag=$TAG runs=$*"
 for RUN in "$@"; do
-  ( python -u -m src.discovery.search "$RUN" --deg-triple 12 --deg-pair 12 --device cpu --out "$RUN/$TAG" \
+  ( python -u -m src.discovery.search "$RUN" --deg-triple "$DEG" --deg-pair "$DEG" --device cpu --out "$RUN/$TAG" \
         > "$RUN/$TAG.log" 2>&1
     echo "[$RUN] exit=$? $(date +%T)" ) &
 done
