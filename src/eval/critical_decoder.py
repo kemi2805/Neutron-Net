@@ -17,7 +17,8 @@ the RNS grid (phase5_eos.csv):
 
 RUN_DIR holds last.pt and test_predictions.npz from src.eval.capacity_sweep. Groups scored:
 test EOS with codes fitted on all their stars (``unseen``) and on half (``heldout``), and
-train EOS with their learned codes (``train``).
+train EOS with their learned codes (``train``). With ``--oof-codes`` (src.eval.out_of_family) the EOS
+of another family instead (``oof_unseen``, ``oof_heldout``), against that family's phase5_eos.csv.
 """
 from __future__ import annotations
 
@@ -121,6 +122,8 @@ def main(argv=None) -> int:
     ap.add_argument("--n-train", type=int, default=100)
     ap.add_argument("--n-test", type=int, default=None, help="limit the test EOS (smoke tests)")
     ap.add_argument("--out", type=Path)
+    ap.add_argument("--oof-codes", type=Path, help="codes.npz of src.eval.out_of_family: score that family's EOS "
+                    "(codes from all / half of their stars) against its own --phase5 instead")
     a = ap.parse_args(argv)
     model, ck = load_model(a.run / "last.pt")
     names = list(ck["channel_names"])
@@ -128,12 +131,17 @@ def main(argv=None) -> int:
     mean, std = np.asarray(ck["normalizer"]["mean"]), np.asarray(ck["normalizer"]["std"])
     xr = ck["model_kwargs"]["x_range"]
     s_lo, s_hi = float(np.log(xr[0])), float(np.log(xr[1]))
-    pred = np.load(a.run / "test_predictions.npz")
-    test_ids = [str(e) for e in pred["test_eos_ids"]][: a.n_test]
-    nt = len(test_ids)
-    groups = {"unseen": (test_ids, torch.as_tensor(pred["z_unseen"])[:nt]),
-              "heldout": (test_ids, torch.as_tensor(pred["z_heldout"])[:nt]),
-              "train": (list(ck["train_eos_ids"])[: a.n_train], model.codes.weight.detach()[: a.n_train])}
+    if a.oof_codes:
+        c = np.load(a.oof_codes)
+        ids = [str(e) for e in c["eos_ids"]][: a.n_test]
+        groups = {f"oof_{t}": (ids, torch.as_tensor(c[f"z_{t}"])[: len(ids)]) for t in ("unseen", "heldout")}
+    else:
+        pred = np.load(a.run / "test_predictions.npz")
+        test_ids = [str(e) for e in pred["test_eos_ids"]][: a.n_test]
+        nt = len(test_ids)
+        groups = {"unseen": (test_ids, torch.as_tensor(pred["z_unseen"])[:nt]),
+                  "heldout": (test_ids, torch.as_tensor(pred["z_heldout"])[:nt]),
+                  "train": (list(ck["train_eos_ids"])[: a.n_train], model.codes.weight.detach()[: a.n_train])}
     with open(a.phase5, newline="") as fh:                     # no pandas on the GPU nodes
         truth = {r["eos"]: r for r in csv.DictReader(fh)}
     tcol = {"R": "R", "a2": "a2", "j_Kep": "j_Kep_Musolino", "x_kepler": "line_x_kepler", "x_static": "line_x_static"}
@@ -145,7 +153,7 @@ def main(argv=None) -> int:
             if e in truth:
                 r.update({f"{q}_true": float(truth[e][c]) for q, c in tcol.items()})
             rows.append(r)
-    out = a.out or a.run / "critical_decoder"
+    out = a.out or (a.oof_codes.parent / "critical_decoder" if a.oof_codes else a.run / "critical_decoder")
     out.mkdir(parents=True, exist_ok=True)
     keys = sorted({k for r in rows for k in r})
     with open(out / "per_eos.csv", "w", newline="") as fh:
