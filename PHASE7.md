@@ -449,6 +449,8 @@ The same decoder, with each EOS's code fixed to its standardised EOS features (P
 
 ## 18. Still to do in round 3
 
+> **Paper requirement (2026-11-09): the final checks and the paper use at least 50,000 EOSs.** Everything here is on development sets of 1000 EOSs (EOS/106, pqcd_v1). The production run, with the fixed RNS (Q̄) and our own EOS sampler, is sized for ≥ 5 × 10⁴ EOSs: ≈ 3.4 × 10⁴ core-h at 0.68 core-h per EOS on the dense 64 × 32 grid (§15), frames ≈ 3.7 GB. Whether dim z must grow with the larger set is checked on it (§15, item 3).
+
 - **pQCD out of family.** The pqcd_v1 grid is running on calea (≈ 200 / 1000 EOSs after 2 h; ≈ 11 h in total), then finalize, frames and Phase 5. Then `closed_forms --eval-frames` on it, and Musolino's pQCD column.
 - ~~Jiang et al.'s definitions; Sun et al.'s form on our stars~~ (done, §13).
 - ~~The (x, η) coordinate test and the physics-latent score~~ (done, §16–17).
