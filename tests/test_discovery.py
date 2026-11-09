@@ -424,3 +424,12 @@ def test_search_scores_qbar_only_where_rns_resolves_it(tmp_path, monkeypatch):
     monkeypatch.setitem(O.U_MIN, "Qbar", 0.0)
     bad = qrow(search_run(PCARep(ref, 3), str(f), deg_triple=4, deg_pair=4))
     assert bad["u_min"] == 0.0 and bad["data_scatter"] > 5 * good["data_scatter"]
+
+
+def test_dependence_measures():
+    from src.discovery.extra_controls import dcor, ksg_mi
+    rng = np.random.default_rng(7)
+    a, b = rng.normal(size=3000), rng.normal(size=3000)
+    assert dcor(a, b) < 0.08 and dcor(a, 2 * a + 1) == pytest.approx(1.0)
+    c = 0.9 * a + np.sqrt(1 - 0.81) * b                          # Gaussian, rho = 0.9: MI = -ln(1 - rho^2)/2
+    assert abs(ksg_mi(a, b)) < 0.03 and ksg_mi(a, c) == pytest.approx(-0.5 * np.log(1 - 0.81), abs=0.05)
