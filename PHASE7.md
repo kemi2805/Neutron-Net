@@ -146,7 +146,7 @@ python -m src.discovery.search RUN --deg-triple 12 --deg-pair 12
 - **j_Kep is not a function of C_TOV in this population**, in the latent and in the data alike. In the RNS data, corr(ln j_Kep, ln C_TOV) = 0.16 (0.12 for BR16's j_Kep).
   - Most et al.'s χ_Kep = 0.045/√C_TOV + 1.112√C_TOV predicts a log-slope of 0.38, i.e. 2.1 % of spread from C_TOV alone. That contribution is absent.
   - On our EOSs the formula is offset by +7.8 % and scatters by 2.85 %, more than j_Kep itself (2.4 %).
-  - The C_TOV range of EOS/106 (0.239–0.321) is narrower than Most et al.'s calibration set; the pQCD families will tell whether this is a property of the population.
+  - The C_TOV range of EOS/106 (0.239–0.321) is narrower than Most et al.'s calibration set; the pQCD families will tell whether this is a property of the population. (They do not change it: §22.3.)
 
 ## 6. Krüger–Celato sequences (rank-1 pairs)
 
@@ -298,7 +298,7 @@ Prior art from `docs/literature.md` §2.9. Two exact identities apply first: MΩ
 | Kepler row C(MΩ) | 0.17 % | Ω_K ≈ 0.97 √(M/R_e³) (Koliogiannis & Moustakidis 2020) | positive control only |
 | critical line M_crit/M_TOV(y), R_p/R_e(y), ℛ | reproduced (section 5) | BR16, Musolino et al. | — |
 | Krüger–Celato sequences | reproduced at 0.1–0.6 % (section 6) | Krüger & Celato 2025 | — |
-| χ_Kep(C_TOV) | **fails** in this population (corr 0.16) | Most et al. 2020 | test on the pQCD families |
+| χ_Kep(C_TOV) | **fails** in this population (corr 0.16) | Most et al. 2020 | ~~test on the pQCD families~~ (done, §22.3: fails there too) |
 
 ## 11. Caveats (round 2)
 
@@ -836,3 +836,32 @@ For each relation (§9): the share of the leading EOS direction in the breaking 
 - **R_p/R_e(T/W, M₀/M) breaks along something other than C_TOV** in both families (TOV radius, M_TOV, central density), more clearly so in pQCD.
 - **The seeds agree for the top relations, not for Ī(C, χ).** In pQCD the C_TOV share of its span ranges from 0.06 to 0.74 between seeds, and the features that explain its directions differ. Its breaking is spread over several EOS directions and is not identified.
 - The maps show the known edge effect (§11): the latent overestimates the breaking on the u = 0.2 row and along the critical line, where the model-free maps are smooth.
+
+### 22.3 The critical line and the boundary relations
+
+`critical_pairs` (§5) on the pQCD decoders, against the pQCD RNS critical lines (`data/rns_critical_lines_pqcd_v1v2.npz`, packed from Phase 5 by `scripts/critical_lines_npz.py`; the packer reproduces the EOS/106 file exactly). Three pQCD EOSs have no Phase 5 line and are skipped. Robust σ over the test EOSs, %; ranges over three seeds (each seed scores the EOSs whose lines stay complete under all 32 perturbations: 99 / 89 / 77 of 100 on EOS/106, 197 / 150 / 194 of 200 on pQCD).
+
+| relation | RNS lines, EOS/106 | pQCD | latent, EOS/106 | pQCD |
+|---|---|---|---|---|
+| M_crit/M_TOV at fixed y = j/j_Kep, y = 0.25 / 0.5 / 0.75 / 1 | 0.09 / 0.37–0.41 / 0.93–0.99 / 1.86–1.92 | 0.10 / 0.42–0.44 / 1.03–1.04 / 2.02–2.26 | 0.10–0.11 / 0.43–0.47 / 0.99–1.11 / 1.90–2.12 | 0.14–0.17 / 0.57–0.71 / 1.34–1.67 / 2.54–3.17 |
+| R_p/R_e (proper) at fixed y, same y | 0.15–0.16 / 0.58–0.62 / 1.22–1.27 / 1.87–2.05 | 0.15 / 0.57–0.59 / 1.18–1.21 / 1.83–2.04 | 0.16–0.18 / 0.62–0.72 / 1.30–1.50 / 2.02–2.30 | 0.20–0.25 / 0.77–0.97 / 1.63–2.03 / 2.58–3.25 |
+| ℛ = M_crit(y = 1)/M_TOV | 1.86–1.92 | 2.02–2.26 | 1.90–2.12 | 2.54–3.17 |
+| j_Kep | 2.50–2.64 | 3.04–3.20 | 2.42–2.52 | 2.77–3.39 |
+| j_Kep at fixed C_TOV | 2.47–2.77 | 2.78–3.01 | 2.37–2.52 | 2.77–3.24 |
+
+- **The critical-line relations are as universal in pQCD as in EOS/106.** On the RNS lines M_crit/M_TOV(j/j_Kep) and R_p/R_e(j/j_Kep) agree between the families to 0.01–0.3 % at every y. ℛ spreads by 2.0–2.3 % against 1.9 %.
+- **The latent overestimates them on pQCD by 1.1–1.7×** (EOS/106: 1.0–1.3×), about the ratio it has on the 2-D domain (§18: 1.43–1.48). The pQCD decoder's own critical line is also less precise (§18, check 3: ℛ error p95 0.9–1.2 × 10⁻³ against 8 × 10⁻⁴), and seed 1 keeps only 150 of 200 lines under all perturbations. On pQCD these latent values are upper bounds.
+
+**χ_Kep(C_TOV) fails in both families.** Model-free, from the Phase 5 tables and the frames' Kepler row, for three definitions of χ_Kep:
+
+| | EOS/106 (C_TOV 0.239–0.321) | pQCD v1 + v2 (C_TOV 0.220–0.316) |
+|---|---|---|
+| χ at the critical line's end (Musolino et al.): spread / corr(ln χ_Kep, ln C_TOV) | 2.39 % / 0.16 | 3.04 % / 0.08 |
+| χ of the maximum-mass Kepler model (BR16) | 2.41 % / 0.12 | 3.09 % / 0.02 |
+| maximum χ on the Kepler row (Most et al.'s wording) | 2.30 % / 0.02 | 3.24 % / −0.20 |
+| Most et al.'s 0.045/√C_TOV + 1.112√C_TOV: offset / scatter, same three | +7.4 / +7.6 / +8.2 %; 2.85 / 2.85 / 2.95 % | +8.8 / +9.3 / +11.4 %; 3.58 / 3.71 / 4.10 % |
+| spread predicted from C_TOV by its log-slope (0.37–0.38) | 2.2 % | 2.5 % |
+
+- **χ_Kep does not follow C_TOV in either population**, whichever Kepler model defines it (|corr| ≤ 0.2). The formula's predicted C_TOV dependence is absent, and its residual scatter is larger than the spread of χ_Kep itself. The latent agrees: holding C_TOV fixed removes almost nothing (2.8–3.2 % against 2.8–3.4 % on pQCD).
+- **The narrow C_TOV range of EOS/106 was not the reason** (§5): the pQCD range extends further down (to 0.220), and the result is the same.
+- The offset (+7–11 %) matches Phase 5 (`Something_with_rns/PHASE5.md`: +7.9 % on EOS/106, +9.6 % on pqcd_v1). Our Kepler models pass BR16's J_Kep scaling to 1.3 % (Phase 5), so the offset is unlikely to be ours. Most et al.'s fit set and weighting are not described in the paper (lit review), so the discrepancy cannot be traced further here. Since it holds in both families, model-free and latent, it is not a family dependence.
