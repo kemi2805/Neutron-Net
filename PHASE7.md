@@ -422,11 +422,11 @@ A positive control, as expected.
 
 **What it would change.**
 1. **Maxima grow with N.** For a near-Gaussian scatter the expected maximum over N EOSs is σ√(2 ln N): 3.0σ at 100, 3.7σ at 10³, 5.3σ at 10⁶, more with heavy tails. Published "max error" numbers (BR16 on ~20 EOSs, Papigkiotis on 70) are not comparable with a 10⁶-EOS maximum; only quantiles (p99, p99.9) are. A 10⁶ set would make p99.9 and the shape of the tails measurable, which decides whether a relation can be trusted for an arbitrary EOS.
-2. **Rare EOSs become a population.** EOS/106 has 33 twin-maximum EOSs (3 %). At 10⁶ there would be ~3 × 10⁴, enough to study the breaking subpopulation (and EOS84232-like outliers) on their own.
+2. **Rare EOSs become a population.** EOS/106 has 33 twin-maximum EOSs (3 %). At 10⁶ there would be ~3 × 10⁴, enough to study the breaking subpopulation (and EOS84232-like outliers) on their own. (Twin stars themselves are strongly disfavoured, §21.4; such EOSs are a check of the score, not a target.)
 3. **The decoder's floor drops** where the EOS space is sparse, which lowers the level below which universality can be claimed. Phase 6's capacity sweep says dim z, not decoder size, is the limit: a broader prior would probably need z > 16.
 4. **Inference** (observation → z → EOS, "Later") benefits most: the latent prior would cover the population densely.
 
-**Recommendation.** Diversity buys more than count. Several parametrisations (as Krüger & Celato did, capped per parametrisation), pQCD-constrained and hybrid or twin EOSs, 10⁴–10⁵ in total, would test universality more than 10⁶ draws from one prior. With the latent, EOSs could also be *chosen*: screen a 10⁶-EOS pool through an EOS → z head and run RNS only where the score says relations break or the decoder is uncertain.
+**Recommendation.** Diversity buys more than count. Several parametrisations (as Krüger & Celato did, capped per parametrisation), pQCD-constrained families, 10⁴–10⁵ in total (no dedicated twin-star family: twin stars are strongly disfavoured, Blomqvist, Ecker, Gorda & Vuorinen, arXiv:2512.19477, PRD 113, L111504 (2026)), would test universality more than 10⁶ draws from one prior. With the latent, EOSs could also be *chosen*: screen a 10⁶-EOS pool through an EOS → z head and run RNS only where the score says relations break or the decoder is uncertain.
 
 **Measurable now.** How the decoder floor and the score's agreement with the data scale with the number of training EOSs (100, 200, 400, 800). That predicts the gain from 10⁴–10⁶ before anything is generated.
 
@@ -738,7 +738,7 @@ EOSs whose critical line switches branch (two static maxima; `crit_line_branch_s
 
 - **The switch EOSs break R_p/R_e(T/W, M₀/M) near the critical line**, by about 2× in both families (model-free 0.35–0.45 against 0.19–0.21 %). The score flags the same region by about 2× (latent 1.1–3.8 against 0.45–1.9 %).
 - **They obey the top relation.** For them χ(Ī, T/W) is 1.2× wider, M₀/M(Ī, C) 1.1–1.4× and Ī(C, χ) 1.0–1.2×; the latent moves the same way each time.
-- These EOSs have a marginal second maximum, not a strong first-order phase transition. A real twin-star family (hybrid EOSs with a third stable branch) is not in our sets and would have to be generated.
+- These EOSs have a marginal second maximum, not a strong first-order phase transition. **We do not pursue a twin-star family** (decision 2026-11-09): twin stars are strongly disfavoured once the EOS is constrained by ab-initio theory and observations, with only two fine-tuned classes surviving (Blomqvist, Ecker, Gorda & Vuorinen, arXiv:2512.19477, PRD 113, L111504 (2026)). The branch-switch EOSs stay in the populations as sampled; this test only shows that the score sees where they break.
 
 ### 21.5 Hu, Gao & Shao: the linear-deviation picture
 

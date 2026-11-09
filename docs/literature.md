@@ -942,7 +942,7 @@ Items 2 and 3 are a *method* novelty, and their value rests on the score agreein
    - Positives: M_crit/M_TOV against j/j_Kep on the critical line (1-D, so pairs are legitimate there); R_p/R_e against j/j_Kep on the critical line; the Krüger–Celato normalised quantities against Ω/Ω_K.
    - Negatives: static M/M_TOV against R/R_TOV; once Q̄ exists, {Ī, Q̄, f} with f in Hz (negative, Doneva) against {Ī, Q̄, χ} (positive, Chakrabarti/PA14). That pair is the cleanest possible test of the method. ({Ī, Q̄, MΩ} is not a negative: MΩ = χ/Ī makes it the same surface as the positive.)
 5. **Dimension and conditioning checks.** Report the codimension k − r and the smallest singular value of [∂ₓf, ∂ᵤf] for every scored subset. Exclude subsets with codimension 0, and regions near rank deficiency.
-6. **Breaking.** Add hybrid or twin-star EOSs as a known breaking case: Bozzola et al. (2019) give ℛ = 1.15–1.31, and Demircik et al. (2021) give 1.227. The score should flag them and localise the breaking at high x near the critical line.
+6. **Breaking.** Hybrid or twin-star EOSs as a known breaking case: Bozzola et al. (2019) give ℛ = 1.15–1.31, and Demircik et al. (2021) give 1.227. The score should flag them and localise the breaking at high x near the critical line. *Decision 2026-11-09: no dedicated twin-star family. Twin stars are strongly disfavoured by ab-initio constraints plus observations (Blomqvist, Ecker, Gorda & Vuorinen, arXiv:2512.19477, PRD 113, L111504 (2026)); only the branch-switch EOSs that the samplers produce anyway are checked (PHASE7 §21.4).*
 7. **No model in the loop for any claim** (plan, Phase 7.5). Every candidate is confirmed directly on RNS data, including the classic EOSs, before it is reported.
 
 ---
