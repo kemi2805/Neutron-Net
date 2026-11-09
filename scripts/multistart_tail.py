@@ -4,7 +4,9 @@ For each pair of run directories (RUN, RUN_ms<k>) it reads ``test_predictions.np
 and reports per test EOS the largest relative error on rotating stars (u > 0) of each channel, for
 codes fitted on all pixels ("unseen") and on half of them, scored on the other half ("heldout").
 
-    python scripts/multistart_tail.py FRAMES.h5 RUN RUN_ms4 [RUN2 RUN2_ms4 ...] [--json OUT]
+    python scripts/multistart_tail.py FRAMES.h5 RUN RUN_ms4 [RUN2 RUN2_ms4 ...] [--family PREFIX] [--json OUT]
+
+--family keeps the test EOSs whose id starts with PREFIX + "_" (a multi-family decoder).
 """
 from __future__ import annotations
 
@@ -29,15 +31,17 @@ def per_eos_max(pred, truth, mask, u, sel=None):
     return np.where(np.isfinite(rel), rel, np.nan)
 
 
-def tail(frames, run: Path):
+def tail(frames, run: Path, family: str | None = None):
     d = np.load(run / "test_predictions.npz")
     ids = list(d["test_eos_ids"])
+    keep = np.array([family is None or str(e).startswith(family + "_") for e in ids])
+    ids = [e for e, k in zip(ids, keep) if k]
     pos = {e: i for i, e in enumerate(frames.eos_ids)}
     idx = np.array([pos[e] for e in ids])
     truth, mask = frames.frames[idx], frames.mask[idx]
     return {
-        "unseen": per_eos_max(d["pred_unseen"], truth, mask, frames.u),
-        "heldout": per_eos_max(d["pred_heldout"], truth, mask, frames.u, d["heldout_score_sel"]),
+        "unseen": per_eos_max(d["pred_unseen"][keep], truth, mask, frames.u),
+        "heldout": per_eos_max(d["pred_heldout"][keep], truth, mask, frames.u, d["heldout_score_sel"][keep]),
     }, ids
 
 
@@ -57,6 +61,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("frames")
     ap.add_argument("runs", nargs="+", help="pairs: RUN RUN_ms<k>")
+    ap.add_argument("--family")
     ap.add_argument("--json")
     a = ap.parse_args()
     if len(a.runs) % 2:
@@ -65,7 +70,7 @@ def main() -> None:
     names = frames.channel_names
     res = {}
     for r0, r1 in zip(a.runs[::2], a.runs[1::2]):
-        (t0, ids0), (t1, ids1) = tail(frames, Path(r0)), tail(frames, Path(r1))
+        (t0, ids0), (t1, ids1) = tail(frames, Path(r0), a.family), tail(frames, Path(r1), a.family)
         assert ids0 == ids1, "the two runs must score the same test EOSs"
         res[Path(r0).name] = {}
         for tag in ("unseen", "heldout"):
