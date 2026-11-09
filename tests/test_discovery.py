@@ -329,6 +329,16 @@ def test_closed_forms_out_of_family_tells_shift_from_scatter(tmp_path):
     assert h["transfer"]["wm_scan"][key]["all"]["bias"] == pytest.approx(1 / 1.01 - 1, abs=1e-6)
     assert h["n_eos_fit"] + h["n_eos_score"] == 40
     assert "Shifted or wider?" in report(res, tmp_path)
+    ins = same["inside_train_range"]                       # family b reaches beyond a's range in a
+    assert 0.2 < ins["fraction_chi_lnIbar"] < 1.0
+    assert ins["lnWM(lnI, chi2) deg 6"]["all"]["max"] < 1e-6
+
+
+def test_inside_range():
+    from src.discovery.closed_forms import inside_range
+    ref = {"c": np.repeat(np.linspace(0, 1, 50), 40), "v": np.tile(np.linspace(0, 1, 40), 50)}
+    t = {"c": np.array([0.5, 0.5, 0.5]), "v": np.array([0.5, 1.2, -0.1])}
+    assert inside_range(ref, t, "c", lambda q: q["v"], n_bins=10).tolist() == [True, False, False]
 
 
 def test_load_frames_out_of_family_flag(tmp_path):

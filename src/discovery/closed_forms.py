@@ -241,6 +241,23 @@ def run(frames_path, eval_paths=()) -> dict:
     return res
 
 
+def inside_range(t_ref, t, bin_key, val, n_bins=40, min_ref=20):
+    """Stars of t whose val(t) lies within the min..max of val(t_ref) in the same bin of t[bin_key]
+    (bins with fewer than min_ref reference stars count as outside)."""
+    a_ref, a = t_ref[bin_key], t[bin_key]
+    edges = np.linspace(min(np.nanmin(a_ref), np.nanmin(a)), max(np.nanmax(a_ref), np.nanmax(a)) + 1e-12, n_bins + 1)
+    br, bt = np.digitize(a_ref, edges), np.digitize(a, edges)
+    vr, vt = val(t_ref), val(t)
+    out = np.zeros(len(a), bool)
+    for b in np.unique(bt):
+        s = (br == b) & np.isfinite(vr)
+        if s.sum() < min_ref:
+            continue
+        st = bt == b
+        out[st] = (vt[st] >= vr[s].min()) & (vt[st] <= vr[s].max())
+    return out
+
+
 def _cat(a, b):
     return {k: np.concatenate([a[k], b[k]]) for k in a if k in b}
 
@@ -273,6 +290,19 @@ def out_of_family(path, T_tr, T_te, u_te, coefs, k_kep, seed=0) -> dict:
         prof = residual_profile(r, u2, x2, T2["k"])
         prof["worst_eos"] = [[str(d2.eos_ids[w[0]]), w[1], w[2]] for w in prof["worst_eos"]]
         o["residual_profiles"][name] = prof
+    # the transfer within the range the EOS/106 fits saw (outside it the polynomials extrapolate)
+    inside_wm = inside_range(T_tr, T2, "chi", lambda t: np.log(t["Ibar"]))
+    inside_ic = inside_range(T_tr, T2, "chi", lambda t: np.log(t["C"]))
+    o["inside_train_range"] = {
+        "rule": "per chi bin (40 bins), the second input within the EOS/106 train min..max of that bin",
+        "fraction_chi_lnIbar": float(inside_wm.mean()), "fraction_chi_lnC": float(inside_ic.mean()),
+        "lnWM(lnI, chi2) deg 6": rel_metrics(keep["lnWM(lnI, chi2) deg 6"][inside_wm], T2["WM"][inside_wm], u2[inside_wm]),
+        "lnWM(lnI, chi2) deg 6, outside": rel_metrics(keep["lnWM(lnI, chi2) deg 6"][~inside_wm], T2["WM"][~inside_wm]),
+        "WM_Ibar_only_d4": rel_metrics(predict_form("WM_Ibar_only_d4", coefs["WM_Ibar_only_d4"], _sub(T2, inside_wm), T_tr),
+                                       T2["WM"][inside_wm], u2[inside_wm]),
+        "lnIbar(lnC, chi) deg 6": scan_reference(T_tr, _sub(T2, inside_ic), u2[inside_ic], degrees=(6,))["lnIbar(lnC, chi) deg 6"],
+        "Ibar range": {"train": [float(np.nanmin(T_tr["Ibar"])), float(np.nanmax(T_tr["Ibar"]))],
+                       "other": [float(np.nanmin(T2["Ibar"])), float(np.nanmax(T2["Ibar"]))]}}
     perm = np.random.default_rng(seed).permutation(d2.n_eos)
     inA = np.isin(T2["k"], perm[: d2.n_eos // 2])
     TA, TB = _sub(T2, inA), _sub(T2, ~inA)
@@ -488,6 +518,17 @@ def report_out_of_family(p, o, res) -> list:
         if isinstance(m, dict):
             L.append(f"| Sun 2020: {n} | {_fmt(res['sun20'].get(n, {}).get('all'))} | {_fmt(m.get('all'))} | "
                      f"{_fmt(m.get('bulk'))} | {_fmt(m.get('edge'))} | |")
+    ins = o.get("inside_train_range")
+    if ins:
+        L += ["", f"Within the EOS/106 train range ({ins['rule']}): {100 * ins['fraction_chi_lnIbar']:.1f} % of the stars "
+              f"in (χ, ln Ī), {100 * ins['fraction_chi_lnC']:.1f} % in (χ, ln C); Ī {ins['Ibar range']['train'][0]:.2f}–"
+              f"{ins['Ibar range']['train'][1]:.1f} in EOS/106 train, {ins['Ibar range']['other'][0]:.2f}–"
+              f"{ins['Ibar range']['other'][1]:.1f} here.\n", "| form | inside: all | bulk | edge | bias |", "|---|---|---|---|---|"]
+        for n in ("lnWM(lnI, chi2) deg 6", "WM_Ibar_only_d4", "lnIbar(lnC, chi) deg 6"):
+            m = ins[n]
+            L.append(f"| {n} | {_fmt(m['all'])} | {_fmt(m.get('bulk'))} | {_fmt(m.get('edge'))} | {100 * m['all']['bias']:+.3f} |")
+        m = ins["lnWM(lnI, chi2) deg 6, outside"]["all"]
+        L.append(f"| lnWM(lnI, chi2) deg 6, the stars outside | {_fmt(m)} | | | {100 * m['bias']:+.3f} |")
     k = o["kepler"]
     L += ["", f"Kepler row, M Ω_K = k C^(3/2): EOS/106 k: {_fmt(k['k_const_eos106']['all'])} "
           f"(bias {100 * k['k_const_eos106']['all']['bias']:+.2f} %); k = 0.972: {_fmt(k['KM20_0.972']['all'])}\n"]
