@@ -447,12 +447,74 @@ The same decoder, with each EOS's code fixed to its standardised EOS features (P
 - **Only the learned latent works on the Kepler row.** Its Spearman there is 0.79; every baseline is at 0.14–0.22. The mass-shedding edge needs a representation that follows the stars closely.
 - So the learned latent is the best instrument, measured against the data. The baselines confirm its top find but cannot replace it.
 
-## 18. Still to do in round 3
+## 18. Out of family: the pQCD family pqcd_v1
 
-> **Population (2026-11-09): the pQCD families are the primary population; generic EOS/106 is the comparison.** Next, the pqcd_v2 family (Drischler et al. N3LO band, fixed RNS with Q̄; grid running on iboga) goes through frames, Phase 5 and the closed forms, and v1, v2 and EOS/106 are compared again. More EOSs or RNS models are generated whenever a test needs them. A relation that differs between families is allowed, but it is stated only after three independent checks: model-free on the RNS frames; an independent second sample (or a resolution check); and the latent score from a decoder trained on that family.
+**The family.** 1000 EOSs from our own sampler: Hebeler/Altiparmak monotrope χEFT matching, pQCD imposed by construction, M_TOV ≥ 2.2 M☉. It went through the same grid (old RNS, e76f4ff), finalize, frames (`frames_pqcd_v1_64x32.h5`, every EOS in `test`; 18 invalid nodes) and Phase 5 as EOS/106 (`Something_with_rns/PHASE5.md` §7).
+- **Phase 5:** with all EOSs it reproduces Musolino et al.'s pQCD column (ℛ 1.253 vs 1.255, a₂ 0.177 vs 0.18, b₂ 0.417 vs 0.41). With their GW170817 cut only 91 EOSs survive and ℛ = 1.225.
+- **It is a different population, not a resample.** It is stiffer at low density: 77 % of its EOSs have R₁.₄ above the EOS/106 maximum (11.65–14.66 km against 11.24–13.30) and 68 % have Λ₁.₄ above it. M_TOV runs 2.20–3.33 M☉ and C_TOV 0.221–0.316.
+
+Reports: `reports/phase7/round3/pqcd_v1/` (closed forms, out-of-family reconstruction and searches for the three z = 16 seeds).
+
+### Closed forms on the RNS frames (no model)
+
+`closed_forms --eval-frames`. Relative error of the dependent quantity, robust σ / p99 / max in %:
+
+| relation | EOS/106 test | pqcd_v1: EOS/106 fit, all stars | … inside the EOS/106 input range (98 % of stars) | refitted on half of pqcd_v1, scored on the other half | one fit to both families |
+|---|---|---|---|---|---|
+| **W/M(Ī, χ)**, ln W/M = poly(ln Ī, χ²), degree 6 | 0.21 / 0.98 / 1.8 | 0.35 / 1.42 / 39 (bias −0.16) | **0.35 / 1.38 / 3.3** (bias −0.15) | **0.26 / 1.03 / 2.8** | 0.29 / 1.24 / 5.6 on pqcd_v1; 0.23 / 0.89 / 1.8 on EOS/106 |
+| W/M(Ī) alone, degree 4 | 1.55 / 4.7 / 5.7 | 2.04 / 4.8 / 37 | 2.00 / 4.8 / 5.6 | | |
+| Ī(C, χ) (BR16-type), degree 6 | 2.57 / 9.3 / 17 | 3.50 / 12.5 / (extrapolation) | 3.47 / 12.0 / 20 | 3.16 / 10.5 / 78 | 3.34 / 11.0 / 112 on pqcd_v1; 2.67 / 9.9 / 15 on EOS/106 |
+| BE/M, BR16 form refitted | 2.89 / 8.7 / 40 | 3.11 / 9.8 / 172 | | | |
+| R_p/R_e(C, σ), Papigkiotis-type | 0.47 / 2.6 / 4.2 | 0.68 / 3.5 / 5.8 | | | |
+| M Ω_K = k C^{3/2} on the Kepler row, k from EOS/106 | 1.24 / 2.7 / 2.9 | 1.30 / 3.0 / 3.3 (bias −0.54) | | | |
+
+- **W/M(Ī, χ) holds in the second family.** Inside the range EOS/106 covers, the EOS/106 fit transfers at 0.35 % robust, 1.4 % p99 and 3.3 % max. Refitted on pQCD EOSs it is 0.26 / 1.03 / 2.8 %, slightly wider than within EOS/106.
+- **It stays ~10× tighter than Ī(C, χ)** out of family as well (robust 0.35 against 3.5 %, p99 1.4 against 12 %), and χ is still essential (Ī alone: 2.0 %).
+- **The 39 % maximum is extrapolation.** The 2 % of stars outside the EOS/106 range are light stars at x = 0.3 (M ≈ 0.07 M_TOV) with Ī up to 385, where the EOS/106 fit saw at most 168. Of the 1453 stars off by more than 3 %, 55 lie inside the range. A refit that sees such stars (the own and joint fits) has no such tail.
+- **Shifted or wider?** The shift is small: the median residual of the transferred fit is −0.15 %. Most of the difference is the family's own scatter (0.26 % against 0.21 %). One fit to both families costs little (0.29 % on pqcd_v1, 0.23 % on EOS/106).
+- **This difference is a candidate, not a result.** By the triple-check rule (§19), it needs a second, independent pQCD sample and a decoder trained on pQCD. Both are on the way: the pqcd_v1 rerun with Q̄ and pqcd_v2.
+
+### The EOS/106 decoder on pqcd_v1
+
+`src/eval/out_of_family.py`: the decoder is frozen and each pQCD EOS gets a code fitted exactly as the in-family test EOSs did (1000 Adam steps from z = 0, batches of 100). Held-out score: code from half of each EOS's stars, error on the other half.
+
+| | normalised MSE, held out (3 seeds) | median relative error | worst channel, rotating p99 |
+|---|---|---|---|
+| decoder, EOS/106 test EOSs | 4.9–5.7 × 10⁻⁷ | 6 × 10⁻⁵ | T/W 0.4 % |
+| **decoder, pqcd_v1** | **3.3–4.4 × 10⁻⁴** | 1.7 × 10⁻⁴ | Ī 4–8 %, T/W 3–4 % |
+| … pqcd_v1 EOSs whose code lies within the training codes' p99 (81–84 %) | 2.3–2.9 × 10⁻⁶ (mean) | | |
+| … pqcd_v1 EOSs whose four features (M_TOV, R₁.₄, C_TOV, Λ₁.₄) lie in the EOS/106 range (226) | 2.2–2.6 × 10⁻⁶ (mean) | | |
+| PCA-16 from EOS/106, on pqcd_v1 | 7.3 × 10⁻⁴ | 7.3 × 10⁻⁴ | Ī 6 % |
+
+- **It generalises where the new family overlaps the old one.** For EOSs inside the training distribution the error is 4–6× the in-family value, still 10× below PCA in family.
+- **It extrapolates where it does not.** 16–19 % of the pQCD codes lie beyond the training codes' p99 (8–12 % beyond their maximum). Those EOSs carry the mean error (1.8–2.7 × 10⁻³). Code distance and per-EOS error correlate with Spearman 0.79–0.85.
+- So a decoder trained on one prior is not accurate on another. **The production latent is trained on all families together, the pQCD families first** (§19).
+
+### The search within pqcd_v1, with the EOS/106 decoder
+
+`search --oof-codes`: half of the pQCD EOSs (random, seed 0) supply the code covariance, the C_TOV head and the model-free control's fit. The other 500 are scored, by the latent and by the degree-12 control on the same stars.
+
+| seed | triples, 2-D: Spearman latent vs model-free | median latent / model-free | top candidate (latent = data) | static row (6 pairs) | Kepler row |
+|---|---|---|---|---|---|
+| in family (EOS/106, seed 0) | 0.953 | 1.34 | Ī–T/W–MΩ ≡ χ–Ī–T/W | 0.60 | 0.785 |
+| pqcd_v1, seed 0 | 0.944 | 1.47 | χ–Ī–T/W | 0.943 | 0.777 |
+| pqcd_v1, seed 1 | 0.943 | 1.40 | χ–Ī–T/W | 0.943 | 0.781 |
+| pqcd_v1, seed 2 | 0.944 | 1.53 | χ–Ī–T/W | 0.943 | 0.702 |
+
+- **The method transfers.** A decoder that never saw a pQCD EOS ranks the pQCD family's relations like the data (0.94). In all three seeds the latent's top candidate is the data's top candidate on the 2-D domain, on the static row (M₀/M–C) and on the Kepler row (M₀/M–MΩ).
+- **The ranking holds, the magnitude less.** The latent overestimates the scatter more than in family (median ratio 1.40–1.53 against 1.34). For χ(Ī, T/W) itself it gives 0.28–0.31 % against 0.136 % from the data (in family: 0.177 % against 0.102 %). The decoder's own reconstruction error of χ at those stars (0.6–0.9 %, RMS, dominated by the extrapolating EOSs) is above both, so here the latent value is a bound set by its floor, not a measurement.
+- **The C_TOV head is fragile out of family.** Its R² on the scored half is 0.39 / 0.995 / 0.93 for the three seeds. The quadratic head is fitted on 500 inferred codes, some of them far outside the training codes. Relations through C are affected for seed 0.
+- **Model-free, the pQCD family's own χ(Ī, T/W) scatter is 0.136 % in χ** (degree-12 control, half/half), against 0.10 % in EOS/106: the same "slightly wider" as the closed forms.
+
+## 19. Still to do in round 3
+
+> **Population (2026-11-09): the pQCD families are the primary population; generic EOS/106 is the comparison.** Next, the pqcd_v2 family (Drischler et al. N3LO band, fixed RNS with Q̄; grid running on iboga) goes through frames, Phase 5 and the closed forms, and v1, v2 and EOS/106 are compared again. More EOSs or RNS models are generated whenever a test needs them. A relation that differs between families is allowed, but it is stated only after three independent checks (the triple-check rule): model-free on the RNS frames; an independent second sample (or a resolution check); and the latent score from a decoder trained on that family.
 >
 > **Paper requirement (2026-11-09): the final checks and the paper use at least 50,000 EOSs.** Everything here is on development sets of 1000 EOSs (EOS/106, pqcd_v1). The production run, with the fixed RNS (Q̄) and our own EOS sampler, is sized for ≥ 5 × 10⁴ EOSs: ≈ 3.4 × 10⁴ core-h at 0.68 core-h per EOS on the dense 64 × 32 grid (§15), frames ≈ 3.7 GB. Whether dim z must grow with the larger set is checked on it (§15, item 3).
 
-- **pQCD out of family.** The pqcd_v1 grid is running on calea (≈ 200 / 1000 EOSs after 2 h; ≈ 11 h in total), then finalize, frames and Phase 5. Then `closed_forms --eval-frames` on it, and Musolino's pQCD column.
+- ~~pQCD out of family: pqcd_v1 grid, frames, Phase 5, closed forms, Musolino's pQCD column, the decoder on it~~ (done, §18).
+- **pqcd_v2 and the pqcd_v1 rerun with Q̄** (fixed RNS, `build_iboga`; grids on iboga since 2026-11-09): finalize, frames (schema 3, with `Q_bar`), Phase 5, closed forms; v1 vs v2 vs EOS/106 again.
+- **A decoder trained on the pQCD families** (both, then all three), scored on held-out pQCD EOSs: check 3 of the triple-check rule, and the latent for the production run.
+- **Q̄:** add Q̄ to the search's observables (from u ≈ 0.45) and run the I–Q tests: {Ī, Q̄, χ} (known positive) against {Ī, Q̄, MΩ} (known negative).
 - ~~Jiang et al.'s definitions; Sun et al.'s form on our stars~~ (done, §13).
 - ~~The (x, η) coordinate test and the physics-latent score~~ (done, §16–17).
