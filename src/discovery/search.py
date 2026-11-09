@@ -168,6 +168,8 @@ def run(rep, frames_path: str, subsample: int = 1, deg_triple: int = 6, deg_pair
         k = 2 if reg in ("static", "kepler") else 3
         rows = []
         for S in candidate_subsets(obs_names, k):
+            if any(not np.isfinite(dtr[n]).any() or not np.isfinite(dte[n]).any() for n in S):
+                continue                                  # no RNS values of a member here (EOS/106 has no Q_bar)
             Jys = [L[n][1] for n in S]
             sc = pair_score_row(Jys, Sh) if k == 2 else triple_score(Jys, Sh)
             good = np.isfinite(sc["disp"])

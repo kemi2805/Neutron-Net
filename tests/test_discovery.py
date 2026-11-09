@@ -426,6 +426,33 @@ def test_search_scores_qbar_only_where_rns_resolves_it(tmp_path, monkeypatch):
     assert bad["u_min"] == 0.0 and bad["data_scatter"] > 5 * good["data_scatter"]
 
 
+def test_search_skips_subsets_a_family_has_no_values_for(tmp_path):
+    """A family without Q_bar (the channel exists, every value NaN, as EOS/106 in a multi-family set) gets
+    no Qbar subsets; the other subsets are scored as usual."""
+    from types import SimpleNamespace
+    import h5py
+    from src.data.frames import ChannelNormalizer, load_frames
+    from src.discovery.representations import PCARep
+    from src.discovery.search import run as search_run
+    f = tmp_path / "q.h5"
+    _write_family(f, 60, (0.0, 1.0), seed=4, qbar_noise=0.05)
+    norm = ChannelNormalizer.fit(load_frames(f), "train")
+    with h5py.File(f, "r+") as h:
+        names = [n.decode() if isinstance(n, bytes) else str(n) for n in
+                 (h.attrs["channel_names"] if "channel_names" in h.attrs else h["frames"].attrs["channel_names"])]
+        fr = h["frames"][()]
+        fr[:, names.index("Q_bar")] = np.nan
+        h["frames"][...] = fr
+    data = load_frames(f)
+    ids = list(data.eos_ids)
+    ref = SimpleNamespace(data=data, channel_names=list(data.channel_names), mean=norm.mean, std=norm.std,
+                          train_ids=[ids[i] for i in data.indices("train")], test_ids=[ids[i] for i in data.indices("test")])
+    res = search_run(PCARep(ref, 3), str(f), deg_triple=4, deg_pair=4)
+    cands = [c for reg in res["regions"].values() for c in reg["candidates"]]
+    assert cands and not any("Qbar" in c["subset"] for c in cands)
+    assert all(np.isfinite(c["data_scatter"]) for c in cands)
+
+
 def test_dependence_measures():
     from src.discovery.extra_controls import dcor, ksg_mi
     rng = np.random.default_rng(7)
