@@ -107,6 +107,8 @@ def run(rep, frames_path: str, deg: int = 12, cap: int = 400_000) -> dict:
     for key, S in TRIPLES.items():
         sc = triple_score([L[n][1] for n in S], Sh)
         good = np.isfinite(sc["disp"]) & (sc["sv_ratio"] > 1e-3)
+        for n in S:                                       # only where the RNS data define every member
+            good &= np.isfinite(true_te[n])
         rows = {}
         for i, dep in enumerate(S):
             rb = good & (sc["n_abs"][:, i] >= N_MIN)
@@ -174,13 +176,17 @@ def main(argv=None) -> int:
     ap.add_argument("--deg", type=int, default=12)
     ap.add_argument("--out", type=Path)
     ap.add_argument("--device", default="auto")
+    ap.add_argument("--family", help="one family of a multi-family run (EOS ids FAMILY_...)")
     a = ap.parse_args(argv)
     from src.data.frames import load_frames
     from src.discovery.representations import DecoderRep
     from src.train import load_model
     frames = a.frames or load_model(a.run / "last.pt")[1]["config"]["data"]["path"]
     rep = DecoderRep(a.run, load_frames(frames), a.device)
-    out = a.out or a.run / "iq_test"
+    if a.family:
+        from src.discovery.search import restrict_family
+        restrict_family(rep, a.family)
+    out = a.out or a.run / ("iq_test" + (f"_{a.family}" if a.family else ""))
     out.mkdir(parents=True, exist_ok=True)
     res = run(rep, frames, a.deg)
     (out / "iq_test.json").write_text(json.dumps(res, indent=1))

@@ -31,7 +31,8 @@ def _s(values) -> list[str]:
     return [v.decode() if isinstance(v, bytes) else str(v) for v in np.asarray(values).ravel().tolist()]
 
 
-def write(run_dir: Path, out_dir: Path, codes: str = "heldout", frames_path: str | None = None) -> dict:
+def write(run_dir: Path, out_dir: Path, codes: str = "heldout", frames_path: str | None = None,
+          family: str | None = None) -> dict:
     run_dir, out_dir = Path(run_dir), Path(out_dir)
     if codes not in ("heldout", "unseen"):
         raise ValueError(f"codes must be heldout or unseen, got {codes!r}")
@@ -41,6 +42,11 @@ def write(run_dir: Path, out_dir: Path, codes: str = "heldout", frames_path: str
         frames_path = load_model(run_dir / "last.pt")[1]["config"]["data"]["path"]
     ids = [str(e) for e in pred["test_eos_ids"]]
     P = pred[f"pred_{codes}"]
+    keep_eos = np.array([family is None or e.startswith(family + "_") for e in ids])
+    if not keep_eos.any():
+        raise ValueError(f"no test EOS of family {family!r}")
+    ids, P = [e for e, k in zip(ids, keep_eos) if k], P[keep_eos]
+    sel_heldout = pred["heldout_score_sel"][keep_eos] if "heldout_score_sel" in pred else None
     out_dir.mkdir(parents=True, exist_ok=True)
     with h5py.File(frames_path, "r") as h:
         pos = {e: i for i, e in enumerate(_s(h["eos_ids"][()]))}
@@ -51,7 +57,7 @@ def write(run_dir: Path, out_dir: Path, codes: str = "heldout", frames_path: str
         take = lambda k: h[k][idx_sorted][inv]
         valid = take("valid_mask").astype(bool)
         if codes == "heldout":
-            valid &= pred["heldout_score_sel"].astype(bool)
+            valid &= sel_heldout.astype(bool)
         rns = take("frames")
         names = _s(h.attrs["channel_names"])
         if P.shape != rns.shape:
@@ -62,7 +68,7 @@ def write(run_dir: Path, out_dir: Path, codes: str = "heldout", frames_path: str
         root = dict(h.attrs)
     outs = {}
     for tag, F in (("decoded", P.astype(np.float32)), ("rns", rns.astype(np.float32))):
-        path = out_dir / f"{tag}_{codes}.h5"
+        path = out_dir / f"{tag}_{codes}{'_' + family if family else ''}.h5"
         with h5py.File(path, "w") as o:
             o.create_dataset("frames", data=np.where(valid[:, None], F, np.nan).astype(np.float32),
                              compression="gzip", compression_opts=4, shuffle=True)
@@ -91,8 +97,9 @@ def main(argv=None) -> int:
     ap.add_argument("--out-dir", type=Path, required=True)
     ap.add_argument("--codes", default="heldout", choices=("heldout", "unseen"))
     ap.add_argument("--frames", help="the run's frames file (default: from its checkpoint config)")
+    ap.add_argument("--family", help="only the test EOS of one family (ids FAMILY_...); files get the suffix _FAMILY")
     a = ap.parse_args(argv)
-    print(json.dumps(write(a.run, a.out_dir, a.codes, a.frames), indent=1))
+    print(json.dumps(write(a.run, a.out_dir, a.codes, a.frames, a.family), indent=1))
     return 0
 
 

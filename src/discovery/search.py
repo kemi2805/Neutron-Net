@@ -176,6 +176,8 @@ def run(rep, frames_path: str, subsample: int = 1, deg_triple: int = 6, deg_pair
             umin = u_min(S)                               # e.g. Qbar: only where RNS resolves it
             if umin > 0:
                 good &= u_te_stars >= umin - 1e-9
+            for n in S:                                   # only stars where the RNS data define every member
+                good &= np.isfinite(dte[n])               # (a family without Q_bar has none for Qbar subsets)
             res_i = [good & (sc["n_abs"][:, i] >= N_MIN) for i in range(k)]
             frac = [float(r.mean()) for r in res_i]
             med = [float(np.nanmedian(sc["scatter"][r, i])) if r.sum() > 10 else np.inf for i, r in enumerate(res_i)]
@@ -251,6 +253,18 @@ def plot(res: dict, out: Path) -> None:
     plt.close(fig)
 
 
+def restrict_family(rep, family: str) -> None:
+    """Keep only the train and test EOS of one family (ids FAMILY_...) in a decoder representation."""
+    pre = family + "_"
+    tr = [i for i, e in enumerate(rep.train_ids) if str(e).startswith(pre)]
+    te = [i for i, e in enumerate(rep.test_ids) if str(e).startswith(pre)]
+    if not tr or not te:
+        raise ValueError(f"no train or test EOS of family {family!r}")
+    rep.train_ids, rep.Z = [rep.train_ids[i] for i in tr], rep.Z[tr]
+    rep.test_ids, rep.Zte = [rep.test_ids[i] for i in te], rep.Zte[te]
+    rep.label += f" [{family}]"
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("run", type=Path, help="trained auto-decoder (also fixes splits and normalisation for PCA)")
@@ -262,6 +276,8 @@ def main(argv=None) -> int:
     ap.add_argument("--subsample", type=int, default=1)
     ap.add_argument("--deg-triple", type=int, default=6, help="degree of the model-free polynomial for triples")
     ap.add_argument("--deg-pair", type=int, default=8, help="... and for pairs on a row")
+    ap.add_argument("--family", help="score one family of a multi-family run: train and test EOS whose id starts "
+                    "with FAMILY_ (code covariance, C_TOV head and control from that family's train EOS)")
     ap.add_argument("--oof-codes", type=Path, help="codes.npz of src.eval.out_of_family for --frames (another "
                     "family): score the decoder there, half of that family as 'train' (covariance, head, control)")
     a = ap.parse_args(argv)
@@ -279,9 +295,11 @@ def main(argv=None) -> int:
         ck = load_model(a.run / "last.pt")[1]
         frames = a.frames or ck["config"]["data"]["path"]
         rep = DecoderRep(a.run, _lf(frames), a.device)
+        if a.family:
+            restrict_family(rep, a.family)
         if a.pca:
             rep = PCARep(rep, a.pca)
-    tag = "" if (a.deg_triple, a.deg_pair) == (6, 8) else f"_deg{a.deg_triple}"
+    tag = ("" if (a.deg_triple, a.deg_pair) == (6, 8) else f"_deg{a.deg_triple}") + (f"_{a.family}" if a.family else "")
     out = a.out or a.run / (("search" if not a.pca else f"search_pca{a.pca}") + ("_oof" if a.oof_codes else "") + tag)
     out.mkdir(parents=True, exist_ok=True)
     res = run(rep, frames, a.subsample, a.deg_triple, a.deg_pair)

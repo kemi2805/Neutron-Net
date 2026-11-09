@@ -433,3 +433,15 @@ def test_dependence_measures():
     assert dcor(a, b) < 0.08 and dcor(a, 2 * a + 1) == pytest.approx(1.0)
     c = 0.9 * a + np.sqrt(1 - 0.81) * b                          # Gaussian, rho = 0.9: MI = -ln(1 - rho^2)/2
     assert abs(ksg_mi(a, b)) < 0.03 and ksg_mi(a, c) == pytest.approx(-0.5 * np.log(1 - 0.81), abs=0.05)
+
+
+def test_restrict_family_keeps_one_family():
+    from types import SimpleNamespace
+    from src.discovery.search import restrict_family
+    rep = SimpleNamespace(train_ids=["eos106_EOS1", "pqcd_v1_SMP1", "pqcd_v1_SMP2"], Z=np.arange(6.0).reshape(3, 2),
+                          test_ids=["pqcd_v1_SMP3", "eos106_EOS2"], Zte=np.array([[9.0, 9.0], [8.0, 8.0]]), label="d")
+    restrict_family(rep, "pqcd_v1")
+    assert rep.train_ids == ["pqcd_v1_SMP1", "pqcd_v1_SMP2"] and rep.Z.tolist() == [[2.0, 3.0], [4.0, 5.0]]
+    assert rep.test_ids == ["pqcd_v1_SMP3"] and rep.Zte.tolist() == [[9.0, 9.0]]
+    with pytest.raises(ValueError):
+        restrict_family(rep, "pqcd_v2")
