@@ -587,7 +587,7 @@ Reports: `reports/phase7/round3/pqcd_v1v2_decoder/` (training scores, critical l
 | ℛ from the decoder's critical line, median / p95 absolute error | 6.0 × 10⁻⁵ / 8.1 × 10⁻⁴ | 1.3–1.4 × 10⁻⁴ / 0.9–1.2 × 10⁻³ |
 
 - **The typical star is reproduced as well as in EOS/106.** The larger mean error is a tail of 5–8 % of the test EOSs. They are largely the same EOSs in every seed (e.g. SMP00969 of both families, SMP00877). None has a twin branch or an incomplete grid; a few sit at the edge of the population (M_TOV 3.06 and 3.29 M☉, above the 95th percentile of 2.93).
-- **Part of the tail is inference, not capacity.** For training EOSs a code fitted from z = 0 is 4–17× worse than the learned one and lies 17–35 % of the code norm away from it; on EOS/106 the refit recovers the learned code. Restarts, or a start at the nearest training code, would shrink the tail. The robust statistics below are insensitive to it.
+- **Part of the tail is inference, not capacity.** For training EOSs a code fitted from z = 0 is 4–17× worse than the learned one and lies 17–35 % of the code norm away from it; on EOS/106 the refit recovers the learned code. Restarts remove it (§21.6): the refit then recovers every learned code, and on test EOSs the p99 error halves. The robust statistics below are insensitive to it.
 
 **W/M(Ī, χ) on identical stars, decoded and RNS.** `src.eval.decoded_frames` writes the held-out predictions for the 200 test EOSs (each EOS's code was fitted on the other half of its stars) and the RNS frames of exactly those stars; `closed_forms --eval-frames` scores both files (`slurm/goethe_check3.sh`). Degree 6, robust σ / bias in %:
 
@@ -624,7 +624,7 @@ Reports: `reports/phase7/round3/pqcd_v1v2_decoder/` (training scores, critical l
 - ~~pQCD out of family: pqcd_v1 grid, frames, Phase 5, closed forms, Musolino's pQCD column, the decoder on it~~ (done, §18).
 - ~~pqcd_v2: grid, frames with Q̄, Phase 5, closed forms; v1 vs v2 vs EOS/106~~ (done, §18).
 - ~~The pqcd_v1 rerun with Q̄~~ (done; `Something_with_rns/PHASE5.md` §9).
-- ~~A decoder trained on both pQCD families; check 3 of the triple-check rule~~ (done, §18: passed). Still open: a decoder trained on all three families (EOS/106 has no Q_bar channel: drop Q̄ or mask it there), and better code inference for the 5–8 % tail (restarts, or a start at the nearest training code).
+- ~~A decoder trained on both pQCD families; check 3 of the triple-check rule~~ (done, §18: passed). Still open: a decoder trained on all three families (EOS/106 has no Q_bar channel: drop Q̄ or mask it there), and ~~better code inference for the 5–8 % tail~~ (done, §21.6: restarts).
 - **The model-free control at degree 15** for relations that have not converged at degree 12 (R_p/R_e(T/W, M₀/M), §8).
 - ~~Q̄ in the search's observables (from u ≈ 0.45); the I–Q tests~~ (done, §18 and §20). The known negative is {Ī, Q̄, f} with f in Hz, not {Ī, Q̄, MΩ}, which is the positive in other coordinates (§20).
 - ~~Jiang et al.'s definitions; Sun et al.'s form on our stars~~ (done, §13).
@@ -755,3 +755,24 @@ Hu, Gao & Shao write the EOS-induced deviation from a universal curve as δy_dep
 - For the tightest relation, χ(Ī, T/W) at 0.10–0.13 %, the per-star deviations are only weakly first order. The population's scatter is still measured (§18), but the individual offsets are not.
 - The fitted slope is below 1 (0.56–0.65 on EOS/106): the first-order prediction overstates each deviation by about 1.6×, in line with the latent / model-free ratio.
 
+
+### 21.6 Code inference with restarts: the pQCD tail
+
+For a new EOS the code is fitted by Adam (1000 steps) from z = 0. On the pQCD decoders this left a tail (§18, check 3): refitting training EOSs from z = 0 missed their learned codes by 8–17 % of the code norm. `infer_latents_multistart` (`src/models/neural_field.py`) adds restarts: it screens the training codes on up to 128 stars of the EOS, starts from z = 0 and from the 4 best, fits all five and keeps the best per EOS. `src.eval.reinfer` rescored the existing Phase 6 decoders with it (`slurm/goethe_reinfer.sh`; the decoders are unchanged, only the codes of the scored EOSs are refitted). For training EOSs the bank leaves out the EOS being refitted. Per-EOS tails from `scripts/multistart_tail.py`. Reports: `reports/phase7/round3/controls/multistart_*`.
+
+| 3 seeds each; zero start → multi-start | EOS/106 | pQCD v1 + v2 |
+|---|---|---|
+| training EOSs refitted, normalised MSE (learned codes) | 3.1–4.9 → 3.0–4.1 × 10⁻⁷ (3.1–4.2 × 10⁻⁷) | 2.2 × 10⁻⁶ – 1.0 × 10⁻⁵ → 5.9 × 10⁻⁷ (6.0 × 10⁻⁷) |
+| their distance from the learned code, RMS (code RMS 0.48) | ≤ 0.001 → ≤ 0.001 | 0.08–0.17 → 0.001–0.002 |
+| test EOSs, code from half the stars, normalised MSE | 4.9–5.7 → 4.9–5.5 × 10⁻⁷ | 2.4–9.8 → 1.7–4.0 × 10⁻⁶ |
+| p99 relative error, rotating stars, Ī / M/M_TOV / T/W (median seed) | 0.24 / 0.15 / 0.37 → 0.22 / 0.14 / 0.37 % | 1.1 / 0.56 / 1.0 → 0.44 / 0.25 / 0.55 % |
+| median relative error, Ī | unchanged | 2.40 → 2.34 × 10⁻⁴ |
+| test EOSs with an Ī error above 1 % at some star | 1 / 1 / 1 of 100 → 1 / 1 / 1 | 17 / 10 / 13 of 200 → 7 / 8 / 9 |
+| worst test EOS, Ī | 1.1–1.4 % → 1.3–1.4 % | 2.4–11 % → 1.7–3.3 % |
+| z = 0 the best start (test EOSs) | 28–34 % | 24–32 % |
+| scoring time per decoder | 6.4 → 43 min | 13.5 → 99 min |
+
+- **The pQCD tail was mostly inference.** With restarts every refitted training code lands on its learned code (0.2 % of the code norm), and the refit error equals the learned codes' error. On held-out pQCD EOSs the p99 error halves in every channel and the worst EOS's Ī error falls from up to 11 % to 1.7–3.3 %. The typical star does not change.
+- **On EOS/106 there was nothing to fix.** The zero start already reaches the learned codes; the restarts win for most EOSs, but by margins that change no printed digit.
+- **What remains in pQCD is the decoder, not the fit.** Held-out pQCD EOSs are still 3–8× worse than EOS/106's (normalised MSE), with 7–9 of 200 above 1 % in Ī, and seed 2 (4.0 × 10⁻⁶) is 2.3× worse than the other two. Since the same procedure recovers every training code, the remainder is most likely the decoder's generalisation to the harder pQCD set, not a missed code.
+- **Restarts cost 7× the scoring time** (five fits plus screening). For the ≥ 5 × 10⁴-EOS production run, fewer steps for the bank starts, or only the best one or two, should keep most of the gain; that is not tested here.
