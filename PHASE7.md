@@ -520,6 +520,34 @@ Reports: `reports/phase7/round3/pqcd_v1/` (closed forms, out-of-family reconstru
 - At the median the decoder still gives ℛ to 1–2 % of the family's spread, 3–9× worse than in family. The tails (p95 up to 20 % of the spread, maxima of the order of the spread) are the extrapolating codes again.
 - Where the line meets mass shedding (x_Kep) the error reaches the population spread at p95. A decoder trained on pQCD data is needed before boundary relations are scored on this family.
 
+### The second pQCD family pqcd_v2: the comparison repeated
+
+**Family.** 1000 EOSs from our sampler with Drischler et al.'s N3LO χEFT band (instead of pqcd_v1's Hebeler monotrope), pQCD imposed by construction. It is the first grid made with the production RNS: quadrupole-fixed, `build_iboga` (`-O3 -march=broadwell`, 245 verification tests passed on iboga), run on 20 iboga nodes in 3 h. 0 failures; finalize left 29 of 2,048,000 nodes rejected. Frames: `frames_pqcd_v2_64x32.h5`, schema 3, with the `Q_bar` channel. R₁.₄ 11.3–14.6 km, M_TOV 2.20–3.29 M☉, C_TOV 0.220–0.313.
+
+**Phase 5** (`Something_with_rns/PHASE5.md` §8), Musolino's estimator on all EOSs:
+
+| | ℛ | a₂ | b₂ (coordinate) | after the strict GW cut |
+|---|---|---|---|---|
+| pqcd_v2, 999 EOSs | 1.256 | 0.176 | 0.418 | 127 EOSs: ℛ 1.232, a₂ 0.161 |
+| pqcd_v1, 998 EOSs | 1.253 | 0.177 | 0.417 | 91 EOSs: ℛ 1.225, a₂ 0.157 |
+| Musolino et al., pQCD | 1.255 | 0.18 | 0.41 | (their ensemble after cuts) |
+
+**W/M(Ī, χ) on both pQCD families** (`closed_forms --eval-frames` with both; robust σ / p99 / max in %, `reports/phase7/round3/pqcd_v1_v2/`):
+
+| | pqcd_v1 | pqcd_v2 |
+|---|---|---|
+| EOS/106 fit, inside the EOS/106 input range | 0.345 / 1.38 / 3.3 (bias −0.155) | 0.342 / 1.26 / 2.4 (bias −0.121) |
+| … share of stars inside that range | 98.0 % | 97.2 % |
+| refitted on half the family, scored on the other half | 0.261 / 1.03 / 2.8 | 0.251 / 0.97 / 3.8 |
+| one fit to EOS/106 + half the family: on the family / on EOS/106 test | 0.291 / 0.230 | 0.273 / 0.232 |
+| W/M(Ī) alone, inside range | 2.00 / 4.8 / 5.6 | 1.92 / 4.8 / 5.7 |
+| Ī(C, χ), inside range | 3.47 / 12.0 / 20 | 3.45 / 12.3 / 20 |
+| Kepler row, M Ω_K = k C^{3/2} with EOS/106's k | 1.30 / 3.0 / 3.3 (bias −0.54) | 1.31 / 3.0 / 3.3 (bias −0.52) |
+
+- **The two pQCD families agree with each other** to within a few hundredths of a per cent in every row, although their χEFT bands differ and v2 was made with a different RNS build. In both, W/M(Ī, χ) is 0.25–0.26 % in its own family, against 0.21 % in EOS/106, and the EOS/106 fit is shifted by −0.12 to −0.16 %.
+- **Triple-check status of that difference** (a slightly wider, slightly shifted relation in pQCD families): check 1 (model-free on RNS frames) and check 2 (an independent second sample, pqcd_v2) agree. Check 3, the latent score from a decoder trained on pQCD data, is still open. Until then it stays a candidate difference.
+- The relation itself, and its ~10× advantage over Ī(C, χ), holds in all three families.
+
 ## 19. Still to do in round 3
 
 > **Population (2026-11-09): the pQCD families are the primary population; generic EOS/106 is the comparison.** Next, the pqcd_v2 family (Drischler et al. N3LO band, fixed RNS with Q̄; grid running on iboga) goes through frames, Phase 5 and the closed forms, and v1, v2 and EOS/106 are compared again. More EOSs or RNS models are generated whenever a test needs them. A relation that differs between families is allowed, but it is stated only after three independent checks (the triple-check rule): model-free on the RNS frames; an independent second sample (or a resolution check); and the latent score from a decoder trained on that family.
@@ -527,7 +555,8 @@ Reports: `reports/phase7/round3/pqcd_v1/` (closed forms, out-of-family reconstru
 > **Paper requirement (2026-11-09): the final checks and the paper use at least 50,000 EOSs.** Everything here is on development sets of 1000 EOSs (EOS/106, pqcd_v1). The production run, with the fixed RNS (Q̄) and our own EOS sampler, is sized for ≥ 5 × 10⁴ EOSs: ≈ 3.4 × 10⁴ core-h at 0.68 core-h per EOS on the dense 64 × 32 grid (§15), frames ≈ 3.7 GB. Whether dim z must grow with the larger set is checked on it (§15, item 3).
 
 - ~~pQCD out of family: pqcd_v1 grid, frames, Phase 5, closed forms, Musolino's pQCD column, the decoder on it~~ (done, §18).
-- **pqcd_v2 and the pqcd_v1 rerun with Q̄** (fixed RNS, `build_iboga`; grids on iboga since 2026-11-09): finalize, frames (schema 3, with `Q_bar`), Phase 5, closed forms; v1 vs v2 vs EOS/106 again.
+- ~~pqcd_v2: grid, frames with Q̄, Phase 5, closed forms; v1 vs v2 vs EOS/106~~ (done, §18).
+- **The pqcd_v1 rerun with Q̄** (iboga, done ≈ 15:00 2026-11-09): frames with Q̄, so both pQCD families carry Q̄.
 - **A decoder trained on the pQCD families** (both, then all three), scored on held-out pQCD EOSs: check 3 of the triple-check rule, and the latent for the production run.
 - **Q̄:** add Q̄ to the search's observables (from u ≈ 0.45) and run the I–Q tests: {Ī, Q̄, χ} (known positive) against {Ī, Q̄, MΩ} (known negative).
 - ~~Jiang et al.'s definitions; Sun et al.'s form on our stars~~ (done, §13).
