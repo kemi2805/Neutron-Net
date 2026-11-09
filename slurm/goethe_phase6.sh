@@ -4,6 +4,10 @@
 #   sbatch slurm/goethe_phase6.sh 0 1 2 3 4 5 6        # dim(z) sweep, seed 0
 #   sbatch slurm/goethe_phase6.sh 7 8 9 10 11 12       # seeds 1, 2 for z = 8, 16; physics latents
 #
+# On another training set, e.g. the two pQCD families merged (rns_driver.dataset.merge), z = 16 x 3 seeds:
+#   NGPU=3 DATA=$D/frames_pqcd_v1v2_64x32.h5 PHASE5=$D/phase5_pqcd_v1v2.csv OUT=/work/astro/miler/neutron_net/phase6_pqcd \
+#       sbatch --gres=gpu:3 slurm/goethe_phase6.sh 5 7 8
+#
 # Each point is one decoder size (M: 256 x 6, 8 Fourier frequencies, film 128; the capacity sweep's
 # choice) at one latent size and seed, scored against PCA-k on held-out stars of the test EOS
 # (src.eval.capacity_sweep), followed by the decoder's own critical line against the Phase 5 truth
