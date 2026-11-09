@@ -57,6 +57,8 @@ def test_multistart_inference_is_never_worse_than_zero_start(make_cfg, tmp_path)
     z, rec, info = infer_latents_multistart(model.decoder, px, bank, 2, 20, 2e-2, 1e-4, screen=16)
     assert z.shape == (px.n_codes, bank.shape[1]) and sum(info["winner_counts"]) == px.n_codes
     assert rec <= rec0 + 1e-7 and info["mse_best"] <= info["mse_zero_start"] + 1e-7
+    z2, rec2, _ = infer_latents_multistart(model.decoder, px, bank, 2, 20, 2e-2, 1e-4, screen=16, max_rows=50)
+    assert torch.allclose(z, z2, atol=1e-4) and abs(rec - rec2) < 1e-6 * max(rec, 1e-12) + 1e-9   # grouping changes nothing
     s = reinfer(out, tmp_path / "pt_ms", starts=2, steps=5, device="cpu")
     r = s["results"]
     assert r["infer_starts"]["n_starts"] == 2 and math.isfinite(r["heldout"]["nmse"])

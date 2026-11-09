@@ -162,11 +162,13 @@ def infer_latents_multistart(
     latent_reg: float = 1e-4,
     screen: int = 128,
     seed: int = 0,
+    max_rows: int = 400_000,
 ) -> tuple[torch.Tensor, float, dict]:
     """Codes from several starts: z = 0 and, per EOS, the ``n_starts`` codes of ``bank`` (e.g. the
     learned training codes) that fit a random subset of ``screen`` of its pixels best. Every start is
     refined exactly as in :func:`infer_latents`; per EOS the start with the lowest masked MSE over
-    all its pixels is kept. Returns the codes, their MSE over all pixels and which start won."""
+    all its pixels is kept. EOS are fitted in groups of at most ``max_rows`` replicated pixels (GPU
+    memory). Returns the codes, their MSE over all pixels and which start won."""
     device = pixels.target.device
     bank = bank.to(device)
     K, S = pixels.n_codes, n_starts + 1
@@ -188,14 +190,35 @@ def infer_latents_multistart(
             scores[b] = torch.zeros(K, device=device).index_add_(0, se_e, err) / cnt
     best = torch.topk(scores, n_starts, dim=0, largest=False).indices.T          # (K, n_starts)
     init = torch.cat([torch.zeros(K, 1, bank.shape[1], device=device), bank[best]], 1)   # (K, S, d)
-    # all starts at once: code k*S + s sees the pixels of EOS k
-    rep = pixels.__class__(
-        eos=(pixels.eos[:, None] * S + torch.arange(S, device=device)[None]).reshape(-1),
-        x=pixels.x.repeat_interleave(S), u=pixels.u.repeat_interleave(S),
-        target=pixels.target.repeat_interleave(S, 0), mask=pixels.mask.repeat_interleave(S, 0),
-        eos_index=np.repeat(pixels.eos_index, S))
-    z_all, _ = infer_latents(decoder, rep, steps, lr, latent_reg, init=init.reshape(K * S, -1))
-    se, cnt = _per_code_se(decoder, z_all, rep)
+    # all starts of a group of EOS at once (code j*S + s sees the pixels of the group's EOS j); codes are
+    # independent, and Adam's per-element steps make the result independent of the grouping
+    per_eos = torch.bincount(pixels.eos, minlength=K).cpu()
+    groups, cur, rows = [], [], 0
+    for k in range(K):
+        if cur and rows + int(per_eos[k]) * S > max_rows:
+            groups.append(cur)
+            cur, rows = [], 0
+        cur.append(k)
+        rows += int(per_eos[k]) * S
+    groups.append(cur)
+    z_all = torch.empty(K, S, bank.shape[1], device=device)
+    se = torch.empty(K, S, device=device)
+    cnt = torch.empty(K, S, device=device)
+    for grp in groups:
+        g_t = torch.as_tensor(grp, device=device)
+        local = torch.full((K,), -1, dtype=torch.long, device=device)
+        local[g_t] = torch.arange(len(grp), device=device)
+        sel = local[pixels.eos] >= 0
+        e = local[pixels.eos[sel]]
+        rep = pixels.__class__(
+            eos=(e[:, None] * S + torch.arange(S, device=device)[None]).reshape(-1),
+            x=pixels.x[sel].repeat_interleave(S), u=pixels.u[sel].repeat_interleave(S),
+            target=pixels.target[sel].repeat_interleave(S, 0), mask=pixels.mask[sel].repeat_interleave(S, 0),
+            eos_index=np.repeat(np.asarray(pixels.eos_index)[grp], S))
+        zg, _ = infer_latents(decoder, rep, steps, lr, latent_reg, init=init[g_t].reshape(len(grp) * S, -1))
+        s_, c_ = _per_code_se(decoder, zg, rep)
+        z_all[g_t], se[g_t], cnt[g_t] = zg.reshape(len(grp), S, -1), s_.reshape(len(grp), S), c_.reshape(len(grp), S)
+    z_all, se, cnt = z_all.reshape(K * S, -1), se.reshape(-1), cnt.reshape(-1)
     mse = (se / cnt.clamp_min(1.0)).reshape(K, S)
     win = mse.argmin(1)
     z = z_all.reshape(K, S, -1)[torch.arange(K, device=device), win]
