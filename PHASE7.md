@@ -624,7 +624,7 @@ Reports: `reports/phase7/round3/pqcd_v1v2_decoder/` (training scores, critical l
 - ~~pQCD out of family: pqcd_v1 grid, frames, Phase 5, closed forms, Musolino's pQCD column, the decoder on it~~ (done, §18).
 - ~~pqcd_v2: grid, frames with Q̄, Phase 5, closed forms; v1 vs v2 vs EOS/106~~ (done, §18).
 - ~~The pqcd_v1 rerun with Q̄~~ (done; `Something_with_rns/PHASE5.md` §9).
-- ~~A decoder trained on both pQCD families; check 3 of the triple-check rule~~ (done, §18: passed). Still open: a decoder trained on all three families (EOS/106 has no Q_bar channel: drop Q̄ or mask it there), and ~~better code inference for the 5–8 % tail~~ (done, §21.6: restarts).
+- ~~A decoder trained on both pQCD families; check 3 of the triple-check rule~~ (done, §18: passed). ~~A decoder trained on all three families~~ (done, §21.7) and ~~better code inference for the 5–8 % tail~~ (done, §21.6: restarts).
 - **The model-free control at degree 15** for relations that have not converged at degree 12 (R_p/R_e(T/W, M₀/M), §8).
 - ~~Q̄ in the search's observables (from u ≈ 0.45); the I–Q tests~~ (done, §18 and §20). The known negative is {Ī, Q̄, f} with f in Hz, not {Ī, Q̄, MΩ}, which is the positive in other coordinates (§20).
 - ~~Jiang et al.'s definitions; Sun et al.'s form on our stars~~ (done, §13).
@@ -796,6 +796,28 @@ For a new EOS the code is fitted by Adam (1000 steps) from z = 0. On the pQCD de
 - **Nothing in the search or the I–Q test depends on the tail.** The rankings, the top candidates and the latent scatters stay within 2.5 %, because the population scatter is a median over stars and the tail EOSs are few. What changes is the decoder floor: the tail had doubled it for χ(Ī, T/W) on two seeds. Its latent value now sits 4.7–5.9× above the floor instead of 2.2–4.2×, and the model-free value (0.135 %) 2.5–3.3× above it.
 - **Per-EOS quantities do change.** Heads on the codes (M_TOV, C_TOV) and the per-star Hu–Gao–Shao prediction use each EOS's own code. Seed 0's outliers there were its codes. §20 and §21.5 are updated accordingly.
 - **Restarts should be the default for scoring new EOSs.** They cost scoring time only; the decoders do not change.
+
+### 21.7 One decoder for all three families
+
+**Set-up.** EOS/106, pqcd_v1 and pqcd_v2 in one set (3000 EOSs, ids `FAMILY_…`, split 800 / 100 / 100 within each family), merged by `rns_driver.dataset.merge --fill-missing-channels`. EOS/106 has no Q_bar channel; there it is NaN, masked in the loss, and the normaliser uses only the values that exist. Same configuration as before (z = 16, three seeds), 53–54 min of training on `gpu_test` (pQCD alone: 35 min for 2000 EOSs). Codes of the scored EOSs refitted with restarts (§21.6). Scored family by family (`slurm/goethe_multifamily.sh`, `--family`): each family's own training codes give the code covariance and the C_TOV head, and only that family's test EOSs are scored. Reports: `reports/phase7/round3/all3_decoder/`.
+
+| held out, restart codes; seeds 0 / 1 / 2 | EOS/106 family | pQCD family |
+|---|---|---|
+| test EOSs with an Ī error above 1 % at some star (own decoder, §21.6) | 0 / 1 / 0 of 100 (1 / 1 / 1) | 9 / 10 / 8 of 200 (7 / 8 / 9) |
+| worst test EOS, Ī (own decoder) | 0.74 / 1.1 / 0.95 % (1.3–1.4 %) | 8.1 / 3.1 / 4.1 % (1.7–3.3 %) |
+| W/M(Ī, χ), EOS/106 fit: RNS stars, robust σ / bias | 0.207 / −0.010 % | 0.349–0.352 / −0.129 % |
+| same fit, decoded stars | 0.216 / −0.012, 0.218 / −0.013, 0.217 / −0.006 % | 0.356 / −0.139, 0.362 / −0.142, 0.355 / −0.131 % |
+| W/M(Ī, χ) refitted on 100 test EOSs of the family, scored on the other 100: RNS / decoded | — | 0.265–0.267 / 0.305, 0.287, 0.288 % (pQCD-only decoders: 0.264 / 0.299–0.318 %) |
+| search ranking against the family's own decoder, Spearman, 2-D / Kepler | 0.999–1.000 / 0.995–0.997 | 0.994 / 0.989, **0.939 / 0.800**, 0.994 / 0.975 |
+| latent against model-free, 2-D / Kepler | 0.951–0.956 / 0.788–0.791 | 0.960 / 0.779, **0.890 / 0.546**, 0.958 / 0.815 |
+| χ(Ī, T/W): latent (own decoder) / model-free, % | 0.175 / 0.182 / 0.173 (0.166–0.179) / 0.101 | 0.254 / **0.292** / 0.242 (0.241–0.253) / 0.135 |
+| Ī(Q̄, χ) latent (own decoder) / model-free, % | — | 0.448 / **2.40** / 0.421 (0.38–0.40) / 0.239 |
+| Ī(Q̄, f) latent (own decoder) / model-free, % | — | 4.43 / 4.78 / 4.37 (4.1–4.4) / 2.20 |
+
+- **One decoder holds both populations.** The EOS/106 family scores as with its own decoder (rankings ≥ 0.995, same top candidates) and its tail is smaller. The pQCD family matches its own decoders in two of three seeds.
+- **The family difference is measured inside one latent.** Same decoder, same metric: χ(Ī, T/W) is 1.45 / 1.60 / 1.40× wider in pQCD than in EOS/106 (model-free 1.34×; separate decoders 1.36–1.43×, §18). On decoded stars the W/M(Ī, χ) fit of EOS/106 is offset by −0.13…−0.14 % on pQCD, as on RNS stars (−0.129 %). This removes the "two different decoders" caveat from the triple check (§18).
+- **Seed 1 is an outlier on pQCD, and only the seed comparison catches it.** Its reconstruction error is normal (Ī floor 0.036 % robust), but its sensitivity to z is too steep. For M₀/M on the static and Kepler rows it predicts a spread over the EOSs of 1.84 / 1.58 % at fixed (x, u), against 1.42 / 1.21 % measured on the RNS stars of the same test EOSs. The other five decoders (three pQCD-only, seeds 0 and 2 here) give 1.37–1.48 / 1.15–1.20 %. The normal scores are inflated more: Kepler M₀/M(MΩ) 0.51 against 0.19–0.22 %, Ī(Q̄, χ) 2.4 against 0.38–0.45 %.
+- **Two consequences for the method.** (1) A decoder's reconstruction error does not certify its z-derivatives, and the score is built from them. (2) The naive spread (∂y/∂z Σ^½, one observable at a time) can be checked against the RNS spread at each node without any fit. This check should run on every decoder before its scores are used; on the production run it is cheap.
 
 ## 22. The round-2 analyses on the pQCD families (2026-11-09)
 
