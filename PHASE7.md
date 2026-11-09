@@ -506,6 +506,20 @@ Reports: `reports/phase7/round3/pqcd_v1/` (closed forms, out-of-family reconstru
 - **The C_TOV head is fragile out of family.** Its R² on the scored half is 0.39 / 0.995 / 0.93 for the three seeds. The quadratic head is fitted on 500 inferred codes, some of them far outside the training codes. Relations through C are affected for seed 0.
 - **Model-free, the pQCD family's own χ(Ī, T/W) scatter is 0.136 % in χ** (degree-12 control, half/half), against 0.10 % in EOS/106: the same "slightly wider" as the closed forms.
 
+### The decoder's critical line on pqcd_v1
+
+`critical_decoder --oof-codes`, held-out codes, against pqcd_v1's Phase 5 (first 300 EOSs; the sampler's order is random). Absolute error, median / p95 / max over EOSs, three seeds; the last column is the spread of the true value over the family:
+
+| | in family (EOS/106 test, seed 0) | pqcd_v1 | population s.d. (pqcd_v1) |
+|---|---|---|---|
+| ℛ | 6.0e-5 / 8.1e-4 / 3.0e-3 | 2.1–5.1e-4 / 3.2–5.5e-3 / 1.8–4.6e-2 | 0.027 |
+| a₂ | 1.6e-4 / 6.8e-4 / 1.8e-3 | 2.4–7.0e-4 / 1.3–6.4e-3 / 0.036–0.12 | 0.017 |
+| j_Kep | 6.6e-5 / 5.9e-4 / 2.9e-3 | 2.7–4.9e-4 / 3.3–5.8e-3 / 0.017–0.027 | 0.021 |
+| x at mass shedding | 3.9e-3 / 3.0e-2 / 6.5e-2 | 0.006–0.016 / 0.07–0.11 / 0.32–0.35 | 0.018 |
+
+- At the median the decoder still gives ℛ to 1–2 % of the family's spread, 3–9× worse than in family. The tails (p95 up to 20 % of the spread, maxima of the order of the spread) are the extrapolating codes again.
+- Where the line meets mass shedding (x_Kep) the error reaches the population spread at p95. A decoder trained on pQCD data is needed before boundary relations are scored on this family.
+
 ## 19. Still to do in round 3
 
 > **Population (2026-11-09): the pQCD families are the primary population; generic EOS/106 is the comparison.** Next, the pqcd_v2 family (Drischler et al. N3LO band, fixed RNS with Q̄; grid running on iboga) goes through frames, Phase 5 and the closed forms, and v1, v2 and EOS/106 are compared again. More EOSs or RNS models are generated whenever a test needs them. A relation that differs between families is allowed, but it is stated only after three independent checks (the triple-check rule): model-free on the RNS frames; an independent second sample (or a resolution check); and the latent score from a decoder trained on that family.
