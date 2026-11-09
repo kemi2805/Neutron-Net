@@ -275,3 +275,66 @@ def test_triple_score_tolerates_nonfinite_stars():
     J[1][3] = np.nan
     sc = triple_score(J, np.eye(3))
     assert np.isnan(sc["sv_ratio"][3]) and np.isfinite(np.delete(sc["sv_ratio"], 3)).all()
+
+
+CF_CHANNELS = ["M_over_MTOV", "R_e_over_RTOV", "Rp_over_Re", "chi", "eta", "I_bar", "Omega_over_OmegaK", "T_W",
+               "M0_over_M"]
+
+
+def _write_family(path, n_eos, a_range, shift=0.0, all_test=False, seed=0):
+    """Toy frames with the real channel names and W/M = exp(-1.2 + 0.5 chi^2) I_bar^-0.6 (1 + shift) exactly."""
+    import h5py
+    rng = np.random.default_rng(seed)
+    x, u = np.geomspace(0.4, 1.0, 8), np.array([0, 0.2, 0.35, 0.5, 0.65, 0.8, 0.9, 1.0])
+    a = rng.uniform(*a_range, n_eos)
+    X, U = np.meshgrid(x, u, indexing="ij")
+    F = np.full((n_eos, len(CF_CHANNELS), len(x), len(u)), np.nan, np.float32)
+    for k in range(n_eos):
+        chi = 0.65 * U * (1 + 0.1 * a[k])
+        ibar = 8 * (1 + 0.5 * a[k]) * X ** -0.6 * (1 + 0.2 * U)
+        wm = np.exp(-1.2 + 0.5 * chi ** 2) * ibar ** -0.6 * (1 + shift)
+        ch = {"M_over_MTOV": X ** 0.8 * (1 + 0.1 * U), "R_e_over_RTOV": X ** -0.2 * (1 + 0.1 * U),
+              "Rp_over_Re": 1 - 0.35 * U ** 2, "chi": chi, "eta": U, "I_bar": np.where(U > 0, ibar, np.nan),
+              "Omega_over_OmegaK": U, "T_W": np.where(U > 0, chi ** 2 / (2 * ibar * wm), 0.0),
+              "M0_over_M": 1.08 + 0.05 * X * (1 + a[k])}
+        for c, n in enumerate(CF_CHANNELS):
+            F[k, c] = ch[n]
+    split = np.array(["test"] * n_eos) if all_test else np.array((["train"] * 8 + ["val", "test"]) * (n_eos // 10))
+    with h5py.File(path, "w") as h:
+        h.attrs["channel_names"] = CF_CHANNELS
+        h["frames"], h["x"], h["u"] = F, x, u
+        h["valid_mask"] = np.ones((n_eos, len(x), len(u)), bool)
+        h["stable_mask"] = np.ones((n_eos, len(x), len(u)), bool)
+        h["eos_ids"] = np.array([f"E{seed}_{k}" for k in range(n_eos)], dtype="S")
+        h["split"] = split.astype("S")
+        h["eos_features"] = np.column_stack([0.2 + 0.05 * a, 2.0 + 0.3 * a]).astype(np.float32)
+        h["eos_features"].attrs["feature_names"] = ["C_TOV", "M_TOV"]
+
+
+def test_closed_forms_out_of_family_tells_shift_from_scatter(tmp_path):
+    """The same exact W/M(I_bar, chi) in another family transfers with zero error; the same relation shifted
+    by 1 % shows up as a -1 % bias in transfer, while the family's own refit stays exact."""
+    from src.discovery.closed_forms import report, run
+    f1, f2, f3 = tmp_path / "a.h5", tmp_path / "b.h5", tmp_path / "c.h5"
+    _write_family(f1, 60, (0.0, 1.0), seed=1)
+    _write_family(f2, 40, (0.5, 1.5), all_test=True, seed=2)                 # partly outside the train range
+    _write_family(f3, 40, (0.0, 1.0), shift=0.01, all_test=True, seed=3)
+    res = run(str(f1), [str(f2), str(f3)])
+    same, shifted = res["out_of_family"][str(f2)], res["out_of_family"][str(f3)]
+    key = "lnWM(lnI, chi2) deg 4"
+    assert same["wm_scan"][key]["all"]["max"] < 1e-6
+    assert shifted["wm_scan"][key]["all"]["bias"] == pytest.approx(1 / 1.01 - 1, abs=1e-6)
+    h = shifted["half_split"]
+    assert h["own"]["wm_scan"][key]["all"]["max"] < 1e-6
+    assert h["transfer"]["wm_scan"][key]["all"]["bias"] == pytest.approx(1 / 1.01 - 1, abs=1e-6)
+    assert h["n_eos_fit"] + h["n_eos_score"] == 40
+    assert "Shifted or wider?" in report(res, tmp_path)
+
+
+def test_load_frames_out_of_family_flag(tmp_path):
+    from src.data.frames import load_frames
+    f = tmp_path / "b.h5"
+    _write_family(f, 10, (0.0, 1.0), all_test=True)
+    with pytest.raises(ValueError, match="no EOS in the train split"):
+        load_frames(f)
+    assert load_frames(f, require_train=False).n_eos == 10

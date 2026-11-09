@@ -129,3 +129,42 @@ class PhysRep:
     def log_jacobians(self, k_te, ix, iu):
         return decoder_log_jacobians(self.decoder, self.mean, self.std, self.Zte[k_te],
                                      self.data.x[ix], self.data.u[iu], device=self.device)
+
+
+class InferredRep:
+    """A trained decoder on another EOS family, with the codes src.eval.out_of_family fitted for it.
+
+    The family is split at random into two halves (seed 0: the same halves as closed_forms'
+    out-of-family split). The 'train' half supplies the code covariance, the C_TOV head and the fit of
+    the model-free control; the other half is scored. Score and control then both measure that
+    family's own scatter, with a decoder that never saw any of its EOS."""
+    kind = "decoder"
+
+    def __init__(self, run_dir: Path, frames_path, codes_npz, device: str = "auto", seed: int = 0):
+        model, ck = load_model(Path(run_dir) / "last.pt")
+        self.model, self.ck = model, ck
+        data = load_frames(frames_path, require_train=False)
+        c = np.load(codes_npz)
+        ids = [str(e) for e in c["eos_ids"]]
+        if ids != [str(e) for e in data.eos_ids]:
+            raise ValueError(f"{codes_npz} does not belong to {frames_path}")
+        n = len(ids)
+        perm = np.random.default_rng(seed).permutation(n)
+        A, B = np.sort(perm[: n // 2]), np.sort(perm[n // 2:])
+        split = np.array(["test"] * n, dtype=object)
+        split[A] = "train"
+        data.split = split.astype(str)
+        self.data = data
+        self.channel_names = list(ck["channel_names"])
+        if self.channel_names != list(data.channel_names):
+            raise ValueError("channels of the run and of the other family differ")
+        self.mean, self.std = np.asarray(ck["normalizer"]["mean"]), np.asarray(ck["normalizer"]["std"])
+        z = c["z_unseen"].astype(float)
+        self.Z, self.Zte = z[A], z[B]
+        self.train_ids, self.test_ids = [ids[i] for i in A], [ids[i] for i in B]
+        self.device = pick_device(device)
+        self.label = f"decoder z={z.shape[1]} ({Path(run_dir).name}) on {Path(frames_path).name}, inferred codes"
+
+    def log_jacobians(self, k_te, ix, iu):
+        return decoder_log_jacobians(self.model.decoder, self.mean, self.std, self.Zte[k_te],
+                                     self.data.x[ix], self.data.u[iu], device=self.device)

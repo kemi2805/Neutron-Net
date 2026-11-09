@@ -60,8 +60,11 @@ class FramesData:
         return np.flatnonzero(self.split == split)
 
 
-def load_frames(path: str | Path) -> FramesData:
-    """Read and validate ``frames.h5``. Raises ``ValueError`` on any schema violation."""
+def load_frames(path: str | Path, require_train: bool = True) -> FramesData:
+    """Read and validate ``frames.h5``. Raises ``ValueError`` on any schema violation.
+
+    ``require_train=False`` accepts a file without train EOS: an out-of-family set built with
+    ``--all-test``, which is only ever scored with a model trained on another file."""
     path = Path(path)
     with h5py.File(path, "r") as f:
         missing = [k for k in ("frames", "valid_mask", "x", "u", "eos_ids", "split") if k not in f]
@@ -95,7 +98,7 @@ def load_frames(path: str | Path) -> FramesData:
         (len(set(eos_ids)) == n, "eos_ids are not unique"),
         (split.shape == (n,), f"split shape {split.shape} != {(n,)}"),
         (set(split.tolist()) <= set(SPLITS), f"split labels {sorted(set(split.tolist()))} not in {SPLITS}"),
-        ((split == "train").any(), "no EOS in the train split"),
+        ((split == "train").any() or not require_train, "no EOS in the train split"),
         (np.all(np.isfinite(x)) and np.all(np.diff(x) > 0), "x must be finite and strictly increasing"),
         (np.all(np.isfinite(u)) and np.all(np.diff(u) > 0), "u must be finite and strictly increasing"),
         (feats is None or feats.shape[0] == n, "eos_features first dim != N_eos"),

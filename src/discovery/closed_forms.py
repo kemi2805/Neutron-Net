@@ -172,9 +172,9 @@ def _region_masks(data, stable):
         data.valid_mask & (u == 1.0)[None, None, :]
 
 
-def load_family(path):
+def load_family(path, require_train=True):
     from src.data.frames import load_frames
-    data = load_frames(path)
+    data = load_frames(path, require_train=require_train)
     with h5py.File(path, "r") as h:
         stable = h["stable_mask"][()]
     ln_ctov = np.log(data.eos_features[:, data.feature_names.index("C_TOV")].astype(float))
@@ -236,16 +236,59 @@ def run(frames_path, eval_paths=()) -> dict:
                      "test_k_const": rel_metrics(k0 * K_te["C"] ** 1.5, K_te["MOmega"]),
                      "test_k_linear": rel_metrics(np.polyval(c1, K_te["C"]) * K_te["C"] ** 1.5, K_te["MOmega"]),
                      "test_KM20_0.972": rel_metrics(KM20_K * K_te["C"] ** 1.5, K_te["MOmega"])}
-    for p in eval_paths:                                # out of family: train fits, all EOS of the other family
-        d2, st2, lc2 = load_family(p)
-        m2, _, _ = _region_masks(d2, st2)
-        T2 = star_table(d2.frames, d2.channel_names, lc2, m2)
-        u2 = d2.u[T2["iu"]]
-        res["out_of_family"][str(p)] = {
-            "n_eos": int(d2.n_eos), "n_stars": int(len(T2["k"])),
-            "forms": {n: rel_metrics(predict_form(n, coefs[n], T2, T_tr), T2[FORMS[n][0]], u2) for n in FORMS},
-            "published": published(T2, u2)}
+    for p in eval_paths:
+        res["out_of_family"][str(p)] = out_of_family(p, T_tr, T_te, u_te, coefs, k0)
     return res
+
+
+def _cat(a, b):
+    return {k: np.concatenate([a[k], b[k]]) for k in a if k in b}
+
+
+def out_of_family(path, T_tr, T_te, u_te, coefs, k_kep, seed=0) -> dict:
+    """Another EOS family (every EOS in it unseen), three ways, so that a shifted relation and a wider
+    one can be told apart:
+      transfer  the EOS/106 train fits applied to all of its EOS (the out-of-family test proper);
+      own       refitted on a random half of its EOS, scored on the other half (its own scatter);
+      joint     fitted on EOS/106 train + that half, scored on the other half and on EOS/106 test
+                (does one relation serve both families?).
+    'transfer' is also given on the same half, so that the three are on identical stars."""
+    d2, st2, lc2 = load_family(path, require_train=False)
+    m2, _, mk2 = _region_masks(d2, st2)
+    mt2 = d2.eos_features[:, d2.feature_names.index("M_TOV")].astype(float)
+    T2 = star_table(d2.frames, d2.channel_names, lc2, m2, mt2)
+    u2 = d2.u[T2["iu"]]
+    o = {"n_eos": int(d2.n_eos), "n_stars": int(len(T2["k"])),
+         "forms": {n: rel_metrics(predict_form(n, coefs[n], T2, T_tr), T2[FORMS[n][0]], u2) for n in FORMS},
+         "published": published(T2, u2)}
+    keep = {}
+    o["wm_scan"] = scan_wm(T_tr, T2, u2, keep=keep)
+    o["wm_structured"] = scan_structured(T_tr, T2, u2)
+    o["ibar_reference"] = scan_reference(T_tr, T2, u2)
+    o["sun20"] = sun_comparison(T_tr, T2, u2, keep["lnWM(lnI, chi2) deg 6"])
+    x2 = d2.x[T2["ix"]]
+    o["residual_profiles"] = {}
+    for name, r in (("lnWM(lnI, chi2) deg 6", keep["lnWM(lnI, chi2) deg 6"] / T2["WM"] - 1),
+                    ("WM_Ibar_only_d4", predict_form("WM_Ibar_only_d4", coefs["WM_Ibar_only_d4"], T2, T_tr) / T2["WM"] - 1)):
+        prof = residual_profile(r, u2, x2, T2["k"])
+        prof["worst_eos"] = [[str(d2.eos_ids[w[0]]), w[1], w[2]] for w in prof["worst_eos"]]
+        o["residual_profiles"][name] = prof
+    perm = np.random.default_rng(seed).permutation(d2.n_eos)
+    inA = np.isin(T2["k"], perm[: d2.n_eos // 2])
+    TA, TB = _sub(T2, inA), _sub(T2, ~inA)
+    uB = d2.u[TB["iu"]]
+    TJ = _cat(T_tr, TA)
+    deg_wm, deg_i = (4, 6), (6, 8)
+    o["half_split"] = {"seed": seed, "n_eos_fit": int(d2.n_eos // 2), "n_eos_score": int(d2.n_eos - d2.n_eos // 2)}
+    for tag, Tfit in (("transfer", T_tr), ("own", TA), ("joint", TJ)):
+        o["half_split"][tag] = {"wm_scan": scan_wm(Tfit, TB, uB, degrees=deg_wm),
+                                "ibar_reference": scan_reference(Tfit, TB, uB, degrees=deg_i)}
+    o["half_split"]["joint_on_eos106_test"] = {"wm_scan": scan_wm(TJ, T_te, u_te, degrees=deg_wm),
+                                               "ibar_reference": scan_reference(TJ, T_te, u_te, degrees=deg_i)}
+    K2 = star_table(d2.frames, d2.channel_names, lc2, mk2)
+    o["kepler"] = {"k_const_eos106": rel_metrics(k_kep * K2["C"] ** 1.5, K2["MOmega"]),
+                   "KM20_0.972": rel_metrics(KM20_K * K2["C"] ** 1.5, K2["MOmega"])}
+    return o
 
 
 # --- W/M(I_bar, chi): which chart and how many coefficients, and where the large errors sit -------------
@@ -420,16 +463,50 @@ def report(res: dict, out: Path) -> str:
               "\nby x: " + ", ".join(f"[{lo}, {hi}): {100 * a:.2f}/{100 * b:.1f}" for lo, hi, a, b in prof["by_x"]),
               "\nworst EOS (max %, median |r| %): " + ", ".join(f"{e} {100 * a:.1f}/{100 * b:.2f}" for e, a, b in prof["worst_eos"]), ""]
     for p, o in res["out_of_family"].items():
-        L += [f"## Out of family: `{Path(p).name}` ({o['n_eos']} EOS, {o['n_stars']} stars; fits from EOS/106 train)\n",
-              "| form | all | bulk | edge |", "|---|---|---|---|"]
-        for n, m in o["forms"].items():
-            L.append(f"| {n} | {_fmt(m['all'])} | {_fmt(m['bulk'])} | {_fmt(m['edge'])} |")
-        for n, m in o["published"].items():
-            L.append(f"| {n} (published) | {_fmt(m.get('all'))} | {_fmt(m.get('bulk'))} | {_fmt(m.get('edge'))} |")
-        L.append("")
+        L += report_out_of_family(p, o, res)
     text = "\n".join(L) + "\n"
     (out / "closed_forms.md").write_text(text)
     return text
+
+
+def report_out_of_family(p, o, res) -> list:
+    """Markdown lines of one out-of-family block (out_of_family()), with the in-family numbers alongside."""
+    L = [f"## Out of family: `{Path(p).name}` ({o['n_eos']} EOS, {o['n_stars']} stable stars, every EOS unseen)\n",
+         "Transfer: EOS/106 train fits applied unchanged (robust σ / p99 / max in %; in-family = EOS/106 test).\n",
+         "| form | in-family all | out of family all | bulk | edge | bias (all) |", "|---|---|---|---|---|---|"]
+    rows = [(n, res["forms"][n]["test"], m) for n, m in o["forms"].items()]
+    rows += [(n, res["wm_scan"].get(n), m) for n, m in o["wm_scan"].items() if n.startswith("lnWM(lnI, chi2)")]
+    rows += [(n, res["ibar_reference"].get(n), m) for n, m in o["ibar_reference"].items()]
+    for n, ref, m in rows:
+        ref_all = ref.get("all") if ref else None
+        bias = f"{100 * m['all']['bias']:+.3f}" if m.get("all") else "—"
+        L.append(f"| {n} | {_fmt(ref_all)} | {_fmt(m.get('all'))} | {_fmt(m.get('bulk'))} | {_fmt(m.get('edge'))} | {bias} |")
+    for n, m in o["published"].items():
+        L.append(f"| {n} (published) | {_fmt(res['published'].get(n, {}).get('all'))} | {_fmt(m.get('all'))} | "
+                 f"{_fmt(m.get('bulk'))} | {_fmt(m.get('edge'))} | |")
+    for n, m in o.get("sun20", {}).items():
+        if isinstance(m, dict):
+            L.append(f"| Sun 2020: {n} | {_fmt(res['sun20'].get(n, {}).get('all'))} | {_fmt(m.get('all'))} | "
+                     f"{_fmt(m.get('bulk'))} | {_fmt(m.get('edge'))} | |")
+    k = o["kepler"]
+    L += ["", f"Kepler row, M Ω_K = k C^(3/2): EOS/106 k: {_fmt(k['k_const_eos106']['all'])} "
+          f"(bias {100 * k['k_const_eos106']['all']['bias']:+.2f} %); k = 0.972: {_fmt(k['KM20_0.972']['all'])}\n"]
+    h = o["half_split"]
+    L += [f"Shifted or wider? Scored on the same {h['n_eos_score']} EOS (a random half, seed {h['seed']}): "
+          f"transfer = EOS/106 train fit; own = refitted on the other {h['n_eos_fit']} EOS of this family; "
+          "joint = EOS/106 train + those EOS (also scored on EOS/106 test).\n",
+          "| relation | transfer | own | joint | joint on EOS/106 test |", "|---|---|---|---|---|"]
+    for key in ("wm_scan", "ibar_reference"):
+        for n in h["own"][key]:
+            L.append(f"| {n} | {_fmt(h['transfer'][key][n]['all'])} | {_fmt(h['own'][key][n]['all'])} | "
+                     f"{_fmt(h['joint'][key][n]['all'])} | {_fmt(h['joint_on_eos106_test'][key][n]['all'])} |")
+    L.append("")
+    for n, prof in o.get("residual_profiles", {}).items():
+        L += [f"### Out of family, residual profile: {n}\n",
+              "by u (robust σ / max, %): " + ", ".join(f"{u:.2f}: {100 * a:.2f}/{100 * b:.1f}" for u, a, b in prof["by_u"]),
+              "\nby x: " + ", ".join(f"[{lo}, {hi}): {100 * a:.2f}/{100 * b:.1f}" for lo, hi, a, b in prof["by_x"]),
+              "\nworst EOS (max %, median |r| %): " + ", ".join(f"{e} {100 * a:.1f}/{100 * b:.2f}" for e, a, b in prof["worst_eos"]), ""]
+    return L
 
 
 def main(argv=None) -> int:

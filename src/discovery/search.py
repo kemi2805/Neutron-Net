@@ -253,10 +253,17 @@ def main(argv=None) -> int:
     ap.add_argument("--subsample", type=int, default=1)
     ap.add_argument("--deg-triple", type=int, default=6, help="degree of the model-free polynomial for triples")
     ap.add_argument("--deg-pair", type=int, default=8, help="... and for pairs on a row")
+    ap.add_argument("--oof-codes", type=Path, help="codes.npz of src.eval.out_of_family for --frames (another "
+                    "family): score the decoder there, half of that family as 'train' (covariance, head, control)")
     a = ap.parse_args(argv)
-    from src.discovery.representations import DecoderRep, PCARep, PhysRep
+    from src.discovery.representations import DecoderRep, InferredRep, PCARep, PhysRep
     from src.data.frames import load_frames as _lf
-    if a.phys:
+    if a.oof_codes:
+        if not a.frames or a.pca or a.phys:
+            raise SystemExit("--oof-codes needs --frames (the other family) and the decoder")
+        frames = a.frames
+        rep = InferredRep(a.run, frames, a.oof_codes, a.device)
+    elif a.phys:
         frames = a.frames or PhysRep.default_frames()
         rep = PhysRep(a.run, _lf(frames), a.device)
     else:
@@ -266,7 +273,7 @@ def main(argv=None) -> int:
         if a.pca:
             rep = PCARep(rep, a.pca)
     tag = "" if (a.deg_triple, a.deg_pair) == (6, 8) else f"_deg{a.deg_triple}"
-    out = a.out or a.run / (("search" if not a.pca else f"search_pca{a.pca}") + tag)
+    out = a.out or a.run / (("search" if not a.pca else f"search_pca{a.pca}") + ("_oof" if a.oof_codes else "") + tag)
     out.mkdir(parents=True, exist_ok=True)
     res = run(rep, frames, a.subsample, a.deg_triple, a.deg_pair)
     (out / "search.json").write_text(json.dumps(res, indent=1))
