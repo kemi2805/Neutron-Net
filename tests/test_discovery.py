@@ -106,6 +106,22 @@ def test_polynomial_control_is_stable_at_high_degree_and_many_stars():
     assert sd[9] <= 1.05 * sd[6] and sd[12] <= 1.05 * sd[9] and sd[15] <= 1.05 * sd[12], sd
 
 
+def test_iq_frequency_and_the_momega_identity():
+    from src.discovery.iq_test import F0_HZ, ln_f_hz
+    from src.discovery.score import triple_score
+    # 1.4 M_sun at M Omega = 0.1: f = F0 * 0.1 / 1.4 with F0 = c^3/(2 pi G M_sun) = 32.3 kHz
+    assert F0_HZ == pytest.approx(32_310, rel=2e-3)
+    assert np.exp(ln_f_hz(np.log(0.1), np.log(0.7), np.log(2.0))) == pytest.approx(F0_HZ * 0.1 / 1.4)
+    # {Ibar, Qbar, chi} and {Ibar, Qbar, MOmega = chi/Ibar} are one surface: with Qbar dependent both
+    # hold (Ibar, chi) fixed, so its scatter is identical star by star
+    rng = np.random.default_rng(6)
+    JI, JQ, Jc = (rng.normal(size=(50, 2 + 4)) for _ in range(3))
+    Sh = np.eye(4)
+    a = triple_score([JI, JQ, Jc], Sh)["scatter"][:, 1]
+    b = triple_score([JI, JQ, Jc - JI], Sh)["scatter"][:, 1]
+    assert np.allclose(a, b)
+
+
 def test_zero_exponent_channels_do_not_poison_static_row():
     from src.discovery.score import observable_logs
     names = ["M_over_MTOV", "R_e_over_RTOV", "chi", "I_bar"]
