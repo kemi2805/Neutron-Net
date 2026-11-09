@@ -138,9 +138,17 @@ def main(argv=None) -> int:
     # j_Kep at fixed C_TOV: remove the component of grad ln j_Kep along grad ln C_TOV (quadratic head)
     with open(a.phase5, newline="") as fh:
         p5 = {r["eos"]: r for r in csv.DictReader(fh)}
-    tr_ids = list(ck["train_eos_ids"])
-    lnC_tr = np.log([float(p5[e]["C_TOV"]) for e in tr_ids])
-    head, head_grad, r2 = fit_ctov_head(Z, lnC_tr)
+
+    def num(e, k):          # Phase 5 value, NaN where the EOS has none (no critical line: empty row)
+        try:
+            return float(p5.get(e, {}).get(k, ""))
+        except ValueError:
+            return np.nan
+    tr_all = list(ck["train_eos_ids"])
+    ftr = np.array([np.isfinite(num(e, "C_TOV")) and np.isfinite(num(e, "j_Kep_Musolino")) for e in tr_all])
+    tr_ids = [e for e, f in zip(tr_all, ftr) if f]
+    lnC_tr = np.log([num(e, "C_TOV") for e in tr_ids])
+    head, head_grad, r2 = fit_ctov_head(Z[ftr], lnC_tr)
     gC = head_grad(Zte[ok]) @ S                                    # whitened gradient of ln C_TOV, (n, d)
     gJ = G["lnjK"]                                                 # (n, d)
     proj = (np.sum(gJ * gC, 1) / np.sum(gC * gC, 1))[:, None] * gC
@@ -152,9 +160,11 @@ def main(argv=None) -> int:
     pos = {e: i for i, e in enumerate(L["eos"])}
 
     def rns_curves(e):
+        if e not in pos or not all(np.isfinite(num(e, k)) for k in ("M_TOV", "j_Kep_Musolino", "C_TOV", "R")):
+            return None
         i = pos[e]
-        Mt = float(p5[e]["M_TOV"])
-        jK = float(p5[e]["j_Kep_Musolino"])
+        Mt = num(e, "M_TOV")
+        jK = num(e, "j_Kep_Musolino")
         u, chi, M, Rp = L["u"][i], L["chi"][i], L["M"][i], L["Rp_Re"][i]
         y = np.where(u == 0, 0.0, chi / jK)
         keep = (u >= 0.2) | (u == 0)
@@ -165,16 +175,18 @@ def main(argv=None) -> int:
     te_ok = [te_ids[i] for i in ok]
     rc = [rns_curves(e) for e in te_ok]
     rc_ok = [c for c in rc if c is not None]
+    te_rns = [e for e, c in zip(te_ok, rc) if c is not None]    # test EOS with an RNS line and Phase 5 values
     dat_M = _robust_sd(np.stack([c[0] for c in rc_ok]))
     dat_Rp = _robust_sd(np.stack([c[1] for c in rc_ok]))
-    dat_R = float(_robust_sd(np.log([float(p5[e]["R"]) for e in te_ok])))
-    lnjK_tr = np.log([float(p5[e]["j_Kep_Musolino"]) for e in tr_ids])
+    dat_R = float(_robust_sd(np.log([num(e, "R") for e in te_rns])))
+    lnjK_tr = np.log([num(e, "j_Kep_Musolino") for e in tr_ids])
     cf = np.polyfit(lnC_tr, lnjK_tr, 2)
-    lnC_te = np.log([float(p5[e]["C_TOV"]) for e in te_ok])
-    dat_jK_at_C = float(_robust_sd(np.log([float(p5[e]["j_Kep_Musolino"]) for e in te_ok]) - np.polyval(cf, lnC_te)))
-    dat_jK = float(_robust_sd(np.log([float(p5[e]["j_Kep_Musolino"]) for e in te_ok])))
+    lnC_te = np.log([num(e, "C_TOV") for e in te_rns])
+    dat_jK_at_C = float(_robust_sd(np.log([num(e, "j_Kep_Musolino") for e in te_rns]) - np.polyval(cf, lnC_te)))
+    dat_jK = float(_robust_sd(np.log([num(e, "j_Kep_Musolino") for e in te_rns])))
     med = lambda v: np.nanmedian(v, axis=0)
-    out = {"run": str(a.run), "h": a.h, "n_test": len(te_ids), "n_ok": len(ok), "y": Y_GRID.tolist(),
+    out = {"run": str(a.run), "h": a.h, "n_test": len(te_ids), "n_ok": len(ok), "n_rns": len(te_rns),
+           "n_train_head": len(tr_ids), "y": Y_GRID.tolist(),
            "ctov_head_cv_r2": r2,
            "M_at_y": {"latent": med(lat_M).tolist(), "rns": dat_M.tolist()},
            "Rp_at_y": {"latent": med(lat_Rp).tolist(), "rns": dat_Rp.tolist()},
