@@ -6,7 +6,8 @@ Codes of the test EOS (and of the train_refit diagnostic) are fitted from z = 0 
 ``--starts`` learned training codes that fit each EOS's pixels best (``infer_latents_multistart``),
 keeping the best start per EOS. NEW_DIR gets a copy of the checkpoint, ``results.json`` and
 ``test_predictions.npz`` in the layout of src.eval.capacity_sweep, so every downstream tool (search,
-iq_test, decoded_frames, critical_decoder) runs on it unchanged. RUN_DIR is not modified.
+iq_test, decoded_frames, critical_decoder) runs on it unchanged. RUN_DIR is not modified. The PCA-k
+baseline does not depend on the decoder or the codes, so it is copied from RUN_DIR's results.json.
 """
 from __future__ import annotations
 
@@ -42,9 +43,12 @@ def reinfer(run: Path, out: Path, starts: int = 4, steps: int = 1000, device: st
     t0 = time.perf_counter()
     res = evaluate(model, norm, data, train_ids, test_ids, int(cfg["model"]["latent_dim"]), dev, steps,
                    float(cfg["train"]["val_infer_lr"]), float(cfg["train"]["latent_reg"]),
-                   seed=int(cfg.get("seed", 0)), keep=keep, infer_starts=starts)
+                   seed=int(cfg.get("seed", 0)), keep=keep, infer_starts=starts, pca=False)
     np.savez_compressed(out / "test_predictions.npz", **keep)
     prev = json.loads((run / "results.json").read_text()) if (run / "results.json").exists() else {}
+    for tag, v in prev.get("results", {}).items():      # the PCA-k baseline does not depend on the codes
+        if tag.startswith("pca_"):
+            res[tag] = v
     summary = {**{k: v for k, v in prev.items() if k != "results"}, "rescored_from": str(run.resolve()),
                "infer_steps": steps, "infer_starts": starts, "eval_seconds": round(time.perf_counter() - t0, 1),
                "device": str(dev), "torch": torch.__version__, "results": res}

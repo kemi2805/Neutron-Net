@@ -24,7 +24,7 @@ import h5py
 import numpy as np
 
 from src.discovery.baseline import poly_fit_predict
-from src.discovery.observables import available
+from src.discovery.observables import available, u_min
 from src.discovery.score import observable_logs, sqrtm_psd, triple_score
 from src.discovery.search import N_MIN, _data_logs, fit_ctov_head, rotating_rows
 
@@ -108,25 +108,34 @@ def run(rep, frames_path: str, candidates) -> tuple[dict, dict]:
     feats = data.eos_features[tr].astype(float)
     for S, dep in candidates:
         i = S.index(dep)
-        sc = triple_score([L[n][1] for n in S], Sh)
+        # as in the search: only stars where RNS resolves every member (Qbar: u >= U_MIN) and where the
+        # RNS truth of every member is finite (a family without Q_bar has none for Qbar subsets)
+        umin = u_min(S)
+        ok_te = (u[iu] >= umin - 1e-9) & np.all([np.isfinite(lny[n][te[k_te], ix, iu]) for n in S], 0)
+        ok_tr = (u[iu_tr] >= umin - 1e-9) & np.all([np.isfinite(lny[n][tr[k_tr], ix_tr, iu_tr]) for n in S], 0)
+        if ok_te.sum() < 100 or ok_tr.sum() < 100:
+            continue
+        sc = triple_score([L[n][1][ok_te] for n in S], Sh)
         res = np.isfinite(sc["disp"]) & (sc["sv_ratio"] > 1e-3) & (sc["n_abs"][:, i] >= N_MIN)
-        lat_map = node_map(sc["scatter"][res, i], ix[res], iu[res], shape, np.median)
+        kt, xt, ut = k_tr[ok_tr], ix_tr[ok_tr], iu_tr[ok_tr]
+        ke, xe, ue = k_te[ok_te], ix[ok_te], iu[ok_te]
+        lat_map = node_map(sc["scatter"][res, i], xe[res], ue[res], shape, np.median)
         others = [n for n in S if n != dep]
-        pred = poly_fit_predict(lny[dep][tr[k_tr], ix_tr, iu_tr],
-                             np.column_stack([lny[o][tr[k_tr], ix_tr, iu_tr] for o in others]),
-                             np.column_stack([lny[o][te[k_te], ix, iu] for o in others]), deg=6)
-        resid = lny[dep][te[k_te], ix, iu] - pred
-        dat_map = node_map(resid, ix, iu, shape, _robust_sd)
+        pred = poly_fit_predict(lny[dep][tr[kt], xt, ut],
+                             np.column_stack([lny[o][tr[kt], xt, ut] for o in others]),
+                             np.column_stack([lny[o][te[ke], xe, ue] for o in others]), deg=6)
+        resid = lny[dep][te[ke], xe, ue] - pred
+        dat_map = node_map(resid, xe, ue, shape, _robust_sd)
         # stiffness of the model-free control: polynomial degree sweep. (A local, k-nearest-neighbour fit
         # is NOT a valid control on grid data: the neighbours of a test star are the same (x, u) node of
         # similar train EOS, so it conditions on the grid coordinates too; it gave 0.6 % for I_bar(C, chi).)
-        ytr = lny[dep][tr[k_tr], ix_tr, iu_tr]
-        Xtr = np.column_stack([lny[o][tr[k_tr], ix_tr, iu_tr] for o in others])
-        Xte = np.column_stack([lny[o][te[k_te], ix, iu] for o in others])
-        yte = lny[dep][te[k_te], ix, iu]
+        ytr = lny[dep][tr[kt], xt, ut]
+        Xtr = np.column_stack([lny[o][tr[kt], xt, ut] for o in others])
+        Xte = np.column_stack([lny[o][te[ke], xe, ue] for o in others])
+        yte = lny[dep][te[ke], xe, ue]
         by_deg = {d: float(_robust_sd(yte - poly_fit_predict(ytr, Xtr, Xte, d))) for d in (3, 6, 9, 12)}
         resid12 = yte - poly_fit_predict(ytr, Xtr, Xte, 12)
-        map12 = node_map(resid12, ix, iu, shape, _robust_sd)
+        map12 = node_map(resid12, xe, ue, shape, _robust_sd)
         G = sc["g"][res] / sc["n_abs"][res, i][:, None]                   # (P, d), scatter units of dep
         _, sv, Vt = np.linalg.svd(G / np.sqrt(len(G)), full_matrices=False)
         frac = sv**2 / np.sum(sv**2)
@@ -146,7 +155,8 @@ def run(rep, frames_path: str, candidates) -> tuple[dict, dict]:
                 "r2_C_TOV": float(r2_span[data.feature_names.index("C_TOV")])}
         key = f"{dep}({', '.join(others)})"
         maps[key] = {"latent": lat_map, "data": dat_map, "data_deg12": map12}
-        out["candidates"].append({"subset": list(S), "dependent": dep, "label": key,
+        out["candidates"].append({"subset": list(S), "dependent": dep, "label": key, "u_min": umin,
+                                  "n_stars": int(res.sum()),
                                   "latent_scatter": float(np.median(sc["scatter"][res, i])),
                                   "data_scatter": float(_robust_sd(resid)),
                                   "data_scatter_by_degree": by_deg,

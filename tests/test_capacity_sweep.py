@@ -62,4 +62,6 @@ def test_multistart_inference_is_never_worse_than_zero_start(make_cfg, tmp_path)
     s = reinfer(out, tmp_path / "pt_ms", starts=2, steps=5, device="cpu")
     r = s["results"]
     assert r["infer_starts"]["n_starts"] == 2 and math.isfinite(r["heldout"]["nmse"])
+    prev = json.loads((out / "results.json").read_text())["results"]
+    assert all(r[k] == prev[k] for k in ("pca_capacity", "pca_unseen", "pca_heldout"))   # copied, not refitted
     assert (tmp_path / "pt_ms" / "test_predictions.npz").exists() and (tmp_path / "pt_ms" / "last.pt").exists()

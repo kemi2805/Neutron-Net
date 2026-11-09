@@ -87,11 +87,12 @@ def _decode(model, z, data: FramesData, device) -> np.ndarray:
 
 def evaluate(model, norm: ChannelNormalizer, data: FramesData, train_ids, test_ids, k_pca: int,
              device, infer_steps: int, infer_lr: float, latent_reg: float, seed: int = 0,
-             keep: dict | None = None, infer_starts: int = 0) -> dict:
+             keep: dict | None = None, infer_starts: int = 0, pca: bool = True) -> dict:
     """Scores as described in the module docstring. ``keep``, if given, receives the inferred test
     codes and predicted test frames (physical units) as numpy arrays. ``infer_starts`` > 0 fits every
     code from z = 0 and from that many learned training codes (``infer_latents_multistart``); for
-    train_refit the bank leaves out the EOS being refitted."""
+    train_refit the bank leaves out the EOS being refitted. ``pca=False`` skips the PCA-k baseline,
+    which does not depend on the decoder (src.eval.reinfer copies it from the scored run)."""
     model = model.to(device)
     starts_info = {}
 
@@ -147,17 +148,17 @@ def evaluate(model, norm: ChannelNormalizer, data: FramesData, train_ids, test_i
 
     # PCA-k baseline, same splits and scoring
     xtr = np.nan_to_num(tr_n).reshape(len(train_ids), -1)
-    pca = MaskedPCA(k_pca).fit(xtr, tr_m.reshape(len(train_ids), -1))
+    pca_model = MaskedPCA(k_pca).fit(xtr, tr_m.reshape(len(train_ids), -1)) if pca else None
     x_te = np.nan_to_num(te_n).reshape(len(test_ids), -1)
     shape = te_n.shape
-    for tag, fit in (("pca_capacity", None), ("pca_unseen", None), ("pca_heldout", fit_sel)):
+    for tag, fit in (("pca_capacity", None), ("pca_unseen", None), ("pca_heldout", fit_sel)) if pca else ():
         if tag == "pca_capacity":
-            xr = pca.decode(pca.encode(xtr, tr_m.reshape(len(train_ids), -1))).reshape(tr_n.shape)
+            xr = pca_model.decode(pca_model.encode(xtr, tr_m.reshape(len(train_ids), -1))).reshape(tr_n.shape)
             res[tag] = {"nmse": _nmse(xr, np.nan_to_num(tr_n), tr_m),
                         "rel": _rel_stats(norm.inverse(xr), data.frames[train_ids], tr_m, names, u)}
             continue
         m_fit = te_m if fit is None else te_m & fit[:, None]
-        xr = pca.decode(pca.encode(x_te, m_fit.reshape(len(test_ids), -1))).reshape(shape)
+        xr = pca_model.decode(pca_model.encode(x_te, m_fit.reshape(len(test_ids), -1))).reshape(shape)
         score_m = te_m if fit is None else te_m & score_sel[:, None]
         res[tag] = {"nmse": _nmse(xr, np.nan_to_num(te_n), score_m),
                     "rel": _rel_stats(norm.inverse(xr), data.frames[test_ids], score_m, names, u)}
