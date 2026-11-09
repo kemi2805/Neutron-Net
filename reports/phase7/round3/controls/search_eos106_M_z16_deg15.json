@@ -1,0 +1,5046 @@
+{
+ "run": "decoder z=16 (M_z16)",
+ "representation": "decoder",
+ "latent_dim": 16,
+ "control_degree": {
+  "triple": 15,
+  "pair": 15
+ },
+ "ctov_head_r2_test": 0.999737242459758,
+ "ctov_head_cv_r2_train": 0.9993357863695399,
+ "n_test_eos": 100,
+ "regions": {
+  "2d": {
+   "n_stars": 144571,
+   "floor": {
+    "M": 0.0005039095134295633,
+    "R": 9.037346734285145e-05,
+    "Rp_Re": 6.359411859402655e-05,
+    "chi": 0.0002618772504999678,
+    "Ibar": 0.0006774421279682396,
+    "TW": 0.0015234068588765427,
+    "M0_M": 4.8475446893295406e-05,
+    "C": 0.0009760965861128515,
+    "MOmega": 0.0007337665963519925,
+    "sigma": 0.002840436199612994
+   },
+   "candidates": [
+    {
+     "subset": [
+      "Ibar",
+      "TW",
+      "MOmega"
+     ],
+     "dependent": "MOmega",
+     "latent_scatter": 0.0017851896044016333,
+     "latent_scatter_p90": 0.0044639240447788735,
+     "latent_median_all": [
+      0.0018685286148613475,
+      0.0035136368412913,
+      0.0017851896044016333
+     ],
+     "resolvable_frac_all": [
+      0.9999446638675806,
+      0.9999239128179234,
+      0.9999446638675806
+     ],
+     "resolvable_frac": 0.9999446638675806,
+     "naive_spread": 0.09886240783888897,
+     "data_scatter": 0.0009985828447451695,
+     "data_scatter_rms": 0.001350833212074494,
+     "data_scatter_p95": 0.0026502167272610677,
+     "data_fit_floor": 0.000993179441121947,
+     "decoder_floor": 0.0007337665963519925,
+     "n_stars": 144563,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.22817777700474634,
+     "rank_deficient_frac": 4.150209931452366e-05
+    },
+    {
+     "subset": [
+      "chi",
+      "Ibar",
+      "TW"
+     ],
+     "dependent": "chi",
+     "latent_scatter": 0.0017852676741622474,
+     "latent_scatter_p90": 0.0044644000093087095,
+     "latent_median_all": [
+      0.0017852676741622474,
+      0.0067058619225175324,
+      0.0035138502582457965
+     ],
+     "resolvable_frac_all": [
+      0.9999723319337903,
+      0.3435820461918365,
+      0.9999654149172379
+     ],
+     "resolvable_frac": 0.9999723319337903,
+     "naive_spread": 0.020871259633751284,
+     "data_scatter": 0.0009985828447873074,
+     "data_scatter_rms": 0.0013508332120747784,
+     "data_scatter_p95": 0.0026502167267281607,
+     "data_fit_floor": 0.0009931794398578063,
+     "decoder_floor": 0.0002618772504999678,
+     "n_stars": 144567,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.22246897697910642,
+     "rank_deficient_frac": 1.383403310484122e-05
+    },
+    {
+     "subset": [
+      "chi",
+      "TW",
+      "MOmega"
+     ],
+     "dependent": "chi",
+     "latent_scatter": 0.0018684200105675661,
+     "latent_scatter_p90": 0.004322531190363698,
+     "latent_median_all": [
+      0.0018684200105675661,
+      0.0035133300319261937,
+      0.006846390398570212
+     ],
+     "resolvable_frac_all": [
+      0.999868576685504,
+      0.9998616596689516,
+      0.3605149027121622
+     ],
+     "resolvable_frac": 0.999868576685504,
+     "naive_spread": 0.020870720751497485,
+     "data_scatter": 0.0010726330816563858,
+     "data_scatter_rms": 0.0013774622931273046,
+     "data_scatter_p95": 0.0027077323911726126,
+     "data_fit_floor": 0.0010633305709388877,
+     "decoder_floor": 0.0002618772504999678,
+     "n_stars": 144552,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.171157982532235,
+     "rank_deficient_frac": 0.00011758928139115037
+    },
+    {
+     "subset": [
+      "Rp_Re",
+      "TW",
+      "M0_M"
+     ],
+     "dependent": "Rp_Re",
+     "latent_scatter": 0.002240140643866714,
+     "latent_scatter_p90": 0.034102617440721246,
+     "latent_median_all": [
+      0.002240140643866714,
+      0.013892216947007631,
+      0.002946109182209185
+     ],
+     "resolvable_frac_all": [
+      0.8687426939012665,
+      0.6341797455921312,
+      0.8987072096063526
+     ],
+     "resolvable_frac": 0.8687426939012665,
+     "naive_spread": 0.006352173071975224,
+     "data_scatter": 0.0018872912114110021,
+     "data_scatter_rms": 0.010374752469130619,
+     "data_scatter_p95": 0.025325515372941254,
+     "data_fit_floor": 0.0019048545862270201,
+     "decoder_floor": 6.359411859402655e-05,
+     "n_stars": 125595,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.033644408282179156,
+     "rank_deficient_frac": 0.03593390098982507
+    },
+    {
+     "subset": [
+      "Rp_Re",
+      "M0_M",
+      "C"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.002507126470914708,
+     "latent_scatter_p90": 0.007542656558414008,
+     "latent_median_all": [
+      0.007420122773381025,
+      0.002507126470914708,
+      0.016689934731741497
+     ],
+     "resolvable_frac_all": [
+      0.050369714534726884,
+      0.999916995801371,
+      0.6783725643455465
+     ],
+     "resolvable_frac": 0.999916995801371,
+     "naive_spread": 0.011595290966888593,
+     "data_scatter": 0.0019112212856277585,
+     "data_scatter_rms": 0.0031688488606059274,
+     "data_scatter_p95": 0.0067261245849196405,
+     "data_fit_floor": 0.0016674773743690886,
+     "decoder_floor": 4.8475446893295406e-05,
+     "n_stars": 144559,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.3182980250973039,
+     "rank_deficient_frac": 8.300419862904733e-05
+    },
+    {
+     "subset": [
+      "Ibar",
+      "M0_M",
+      "C"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.002560504659545262,
+     "latent_scatter_p90": 0.0063738189490416056,
+     "latent_median_all": [
+      0.011445500970460955,
+      0.002560504659545262,
+      0.008393541854390224
+     ],
+     "resolvable_frac_all": [
+      0.2651914976032538,
+      0.9969288446507253,
+      0.4690636434692988
+     ],
+     "resolvable_frac": 0.9969288446507253,
+     "naive_spread": 0.01159104959887022,
+     "data_scatter": 0.0017314276378601787,
+     "data_scatter_rms": 0.002665175832727398,
+     "data_scatter_p95": 0.005569472908973694,
+     "data_fit_floor": 0.0014838650364428759,
+     "decoder_floor": 4.8475446893295406e-05,
+     "n_stars": 144127,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.0971074581128693,
+     "rank_deficient_frac": 0.002586964190605308
+    },
+    {
+     "subset": [
+      "M0_M",
+      "C",
+      "sigma"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.0028096096882430296,
+     "latent_scatter_p90": 0.007547810944977541,
+     "latent_median_all": [
+      0.0028096096882430296,
+      0.018067299042881492,
+      Infinity
+     ],
+     "resolvable_frac_all": [
+      0.9997233193379031,
+      0.6725622704415132,
+      0.0
+     ],
+     "resolvable_frac": 0.9997233193379031,
+     "naive_spread": 0.011594383975017749,
+     "data_scatter": 0.002292846350011197,
+     "data_scatter_rms": 0.0032138359065803884,
+     "data_scatter_p95": 0.006723131066486962,
+     "data_fit_floor": 0.002015301544865446,
+     "decoder_floor": 4.8475446893295406e-05,
+     "n_stars": 144531,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.14515465457928897,
+     "rank_deficient_frac": 0.0002766806620968244
+    },
+    {
+     "subset": [
+      "M0_M",
+      "MOmega",
+      "sigma"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.0028098471390520852,
+     "latent_scatter_p90": 0.007549817210251421,
+     "latent_median_all": [
+      0.0028098471390520852,
+      0.028394495411780258,
+      Infinity
+     ],
+     "resolvable_frac_all": [
+      0.9998339916027419,
+      0.2982617537403767,
+      0.0
+     ],
+     "resolvable_frac": 0.9998339916027419,
+     "naive_spread": 0.01159456934053089,
+     "data_scatter": 0.0022928463467874736,
+     "data_scatter_rms": 0.003213835906874933,
+     "data_scatter_p95": 0.006723131064148902,
+     "data_fit_floor": 0.0020153015411670935,
+     "decoder_floor": 4.8475446893295406e-05,
+     "n_stars": 144547,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.1827822270330332,
+     "rank_deficient_frac": 0.00016600839725809465
+    },
+    {
+     "subset": [
+      "M0_M",
+      "C",
+      "MOmega"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.002810344905516385,
+     "latent_scatter_p90": 0.007552437928337273,
+     "latent_median_all": [
+      0.002810344905516385,
+      0.020151199771850245,
+      0.015839144834287465
+     ],
+     "resolvable_frac_all": [
+      0.9999792489503427,
+      0.5049629593763618,
+      0.0019090965684680882
+     ],
+     "resolvable_frac": 0.9999792489503427,
+     "naive_spread": 0.01159491305745896,
+     "data_scatter": 0.0022848596795462073,
+     "data_scatter_rms": 0.0032183460935358106,
+     "data_scatter_p95": 0.00674254004843533,
+     "data_fit_floor": 0.002010275926440954,
+     "decoder_floor": 4.8475446893295406e-05,
+     "n_stars": 144568,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.20400729555222463,
+     "rank_deficient_frac": 2.075104965726183e-05
+    },
+    {
+     "subset": [
+      "chi",
+      "TW",
+      "C"
+     ],
+     "dependent": "chi",
+     "latent_scatter": 0.0029299243548174046,
+     "latent_scatter_p90": 0.008672397588734124,
+     "latent_median_all": [
+      0.0029299243548174046,
+      0.005866448958272066,
+      0.01646399409377103
+     ],
+     "resolvable_frac_all": [
+      0.9993498004440725,
+      0.9976343803390721,
+      0.4747286800257313
+     ],
+     "resolvable_frac": 0.9993498004440725,
+     "naive_spread": 0.020868898980968435,
+     "data_scatter": 0.0017572051281740187,
+     "data_scatter_rms": 0.002528887812937143,
+     "data_scatter_p95": 0.005414557620042615,
+     "data_fit_floor": 0.0017132408983643926,
+     "decoder_floor": 0.0002618772504999678,
+     "n_stars": 144477,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.16351626391633534,
+     "rank_deficient_frac": 0.0002905146952016656
+    },
+    {
+     "subset": [
+      "TW",
+      "M0_M",
+      "C"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.0030260126413468977,
+     "latent_scatter_p90": 0.009067488346085053,
+     "latent_median_all": [
+      0.038676447166882996,
+      0.0030260126413468977,
+      0.018858993642812415
+     ],
+     "resolvable_frac_all": [
+      0.09940444487483659,
+      0.9990869538150805,
+      0.6175858228828741
+     ],
+     "resolvable_frac": 0.9990869538150805,
+     "naive_spread": 0.011596105870459698,
+     "data_scatter": 0.0018244449988860424,
+     "data_scatter_rms": 0.0030656201713222054,
+     "data_scatter_p95": 0.006522517440004094,
+     "data_fit_floor": 0.0016602881050960718,
+     "decoder_floor": 4.8475446893295406e-05,
+     "n_stars": 144439,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.17894317428353443,
+     "rank_deficient_frac": 0.00035968486072587174
+    },
+    {
+     "subset": [
+      "chi",
+      "TW",
+      "M0_M"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.0030275644586528192,
+     "latent_scatter_p90": 0.013369790582279667,
+     "latent_median_all": [
+      0.0037613897774062145,
+      0.007029622417191633,
+      0.0030275644586528192
+     ],
+     "resolvable_frac_all": [
+      0.960531503551888,
+      0.908432534879056,
+      0.9071321357672009
+     ],
+     "resolvable_frac": 0.9071321357672009,
+     "naive_spread": 0.011721604470016612,
+     "data_scatter": 0.00533199351131916,
+     "data_scatter_rms": 0.010462507196234531,
+     "data_scatter_p95": 0.024379737675189972,
+     "data_fit_floor": 0.005276154814660549,
+     "decoder_floor": 4.8475446893295406e-05,
+     "n_stars": 131145,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.033440525462201866,
+     "rank_deficient_frac": 0.01723028823207974
+    },
+    {
+     "subset": [
+      "chi",
+      "M0_M",
+      "C"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.0032399978655724246,
+     "latent_scatter_p90": 0.009815743071836918,
+     "latent_median_all": [
+      0.018392353144038986,
+      0.0032399978655724246,
+      0.019027693528892935
+     ],
+     "resolvable_frac_all": [
+      0.17138291911932546,
+      0.9981808246467134,
+      0.6357637423826356
+     ],
+     "resolvable_frac": 0.9981808246467134,
+     "naive_spread": 0.011601745741300854,
+     "data_scatter": 0.0019602518121682806,
+     "data_scatter_rms": 0.003078708889364768,
+     "data_scatter_p95": 0.006519016426972668,
+     "data_fit_floor": 0.0017946047174186004,
+     "decoder_floor": 4.8475446893295406e-05,
+     "n_stars": 144308,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.21638940860168918,
+     "rank_deficient_frac": 0.00023517856278230075
+    },
+    {
+     "subset": [
+      "Rp_Re",
+      "chi",
+      "C"
+     ],
+     "dependent": "Rp_Re",
+     "latent_scatter": 0.003252908771683272,
+     "latent_scatter_p90": 0.053330208612683755,
+     "latent_median_all": [
+      0.003252908771683272,
+      0.008855784747287234,
+      0.02688593995469477
+     ],
+     "resolvable_frac_all": [
+      0.9766066500197135,
+      0.8560983876434416,
+      0.282511707050515
+     ],
+     "resolvable_frac": 0.9766066500197135,
+     "naive_spread": 0.006805999155655093,
+     "data_scatter": 0.0032325230627398287,
+     "data_scatter_rms": 0.011762891309079725,
+     "data_scatter_p95": 0.027895371176351436,
+     "data_fit_floor": 0.0029718608889849345,
+     "decoder_floor": 6.359411859402655e-05,
+     "n_stars": 141189,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.26776112526497436,
+     "rank_deficient_frac": 2.075104965726183e-05
+    },
+    {
+     "subset": [
+      "R",
+      "M0_M",
+      "C"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.003344239366125899,
+     "latent_scatter_p90": 0.008461036564649431,
+     "latent_median_all": [
+      0.028731471806279794,
+      0.003344239366125899,
+      0.020338345746405525
+     ],
+     "resolvable_frac_all": [
+      0.12010707541623147,
+      0.9988863603350603,
+      0.6664891299084879
+     ],
+     "resolvable_frac": 0.9988863603350603,
+     "naive_spread": 0.01159897350566269,
+     "data_scatter": 0.0029785485969422744,
+     "data_scatter_rms": 0.0034277137641000694,
+     "data_scatter_p95": 0.006833158673915651,
+     "data_fit_floor": 0.0027010194358213636,
+     "decoder_floor": 4.8475446893295406e-05,
+     "n_stars": 144410,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.2850637100868846,
+     "rank_deficient_frac": 0.0009960503835485677
+    },
+    {
+     "subset": [
+      "Rp_Re",
+      "TW",
+      "C"
+     ],
+     "dependent": "Rp_Re",
+     "latent_scatter": 0.003587444060636131,
+     "latent_scatter_p90": 0.04349810311729416,
+     "latent_median_all": [
+      0.003587444060636131,
+      0.018005403195512422,
+      0.04163424074198446
+     ],
+     "resolvable_frac_all": [
+      0.9928339708516922,
+      0.7421958760747315,
+      0.55107870873135
+     ],
+     "resolvable_frac": 0.9928339708516922,
+     "naive_spread": 0.006988196092805885,
+     "data_scatter": 0.003195230103928497,
+     "data_scatter_rms": 0.00997179925754903,
+     "data_scatter_p95": 0.02361916764016314,
+     "data_fit_floor": 0.002942914258970177,
+     "decoder_floor": 6.359411859402655e-05,
+     "n_stars": 143535,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.17431578934976966,
+     "rank_deficient_frac": 0.00023517856278230075
+    },
+    {
+     "subset": [
+      "Rp_Re",
+      "M0_M",
+      "MOmega"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.0039018904815917724,
+     "latent_scatter_p90": 0.008531276676840978,
+     "latent_median_all": [
+      0.011566897751128874,
+      0.0039018904815917724,
+      0.026446739389568336
+     ],
+     "resolvable_frac_all": [
+      0.5994494054824273,
+      0.9959950474161484,
+      0.04031237246750732
+     ],
+     "resolvable_frac": 0.9959950474161484,
+     "naive_spread": 0.011580247538952322,
+     "data_scatter": 0.003211673309430307,
+     "data_scatter_rms": 0.004249720540234685,
+     "data_scatter_p95": 0.008759193877494909,
+     "data_fit_floor": 0.002808584461415,
+     "decoder_floor": 4.8475446893295406e-05,
+     "n_stars": 143992,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.111157791760697,
+     "rank_deficient_frac": 0.004004952583851533
+    },
+    {
+     "subset": [
+      "Rp_Re",
+      "chi",
+      "M0_M"
+     ],
+     "dependent": "Rp_Re",
+     "latent_scatter": 0.004071709492187099,
+     "latent_scatter_p90": 0.04630759488969756,
+     "latent_median_all": [
+      0.004071709492187099,
+      0.010357292553262662,
+      0.007899270611207704
+     ],
+     "resolvable_frac_all": [
+      0.9106874822751451,
+      0.809927302156034,
+      0.8207178479778102
+     ],
+     "resolvable_frac": 0.9106874822751451,
+     "naive_spread": 0.006438788657232594,
+     "data_scatter": 0.00305046947343347,
+     "data_scatter_rms": 0.011758569250401392,
+     "data_scatter_p95": 0.028153252037299986,
+     "data_fit_floor": 0.0030331196155047252,
+     "decoder_floor": 6.359411859402655e-05,
+     "n_stars": 131659,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.051868971117781416,
+     "rank_deficient_frac": 0.014636407024922011
+    },
+    {
+     "subset": [
+      "M",
+      "M0_M",
+      "C"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.004104741004894232,
+     "latent_scatter_p90": 0.008470437433626944,
+     "latent_median_all": [
+      0.0538019427342353,
+      0.004104741004894232,
+      0.02072303608425459
+     ],
+     "resolvable_frac_all": [
+      0.12147664469361075,
+      0.9995642279571975,
+      0.48034529746629684
+     ],
+     "resolvable_frac": 0.9995642279571975,
+     "naive_spread": 0.011596172007480778,
+     "data_scatter": 0.0031750457324087617,
+     "data_scatter_rms": 0.0035210634501425015,
+     "data_scatter_p95": 0.007111646234989166,
+     "data_fit_floor": 0.002971220681816339,
+     "decoder_floor": 4.8475446893295406e-05,
+     "n_stars": 144508,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.2090610726973974,
+     "rank_deficient_frac": 0.0003527678441734511
+    },
+    {
+     "subset": [
+      "Rp_Re",
+      "Ibar",
+      "MOmega"
+     ],
+     "dependent": "Rp_Re",
+     "latent_scatter": 0.0042262555380927535,
+     "latent_scatter_p90": 0.04193517192132295,
+     "latent_median_all": [
+      0.0042262555380927535,
+      0.009927622493509857,
+      0.011151354240460369
+     ],
+     "resolvable_frac_all": [
+      0.9325452545807942,
+      0.8765174205061873,
+      0.8561191386930989
+     ],
+     "resolvable_frac": 0.9325452545807942,
+     "naive_spread": 0.006336825039882902,
+     "data_scatter": 0.004546308253705502,
+     "data_scatter_rms": 0.014392713996650819,
+     "data_scatter_p95": 0.03413614630699158,
+     "data_fit_floor": 0.004227193692326546,
+     "decoder_floor": 6.359411859402655e-05,
+     "n_stars": 134819,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.24832626414451034,
+     "rank_deficient_frac": 6.91701655242061e-06
+    },
+    {
+     "subset": [
+      "Rp_Re",
+      "chi",
+      "MOmega"
+     ],
+     "dependent": "Rp_Re",
+     "latent_scatter": 0.004502003343806548,
+     "latent_scatter_p90": 0.05479803825964729,
+     "latent_median_all": [
+      0.004502003343806548,
+      0.009923228916597018,
+      0.05998481346332515
+     ],
+     "resolvable_frac_all": [
+      0.9600680634428759,
+      0.8773405454759253,
+      0.10133429249296194
+     ],
+     "resolvable_frac": 0.9600680634428759,
+     "naive_spread": 0.0066249612695371465,
+     "data_scatter": 0.004619405957833078,
+     "data_scatter_rms": 0.014346109763402521,
+     "data_scatter_p95": 0.03399665563529197,
+     "data_fit_floor": 0.004303913904149431,
+     "decoder_floor": 6.359411859402655e-05,
+     "n_stars": 138798,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.22451493417233817,
+     "rank_deficient_frac": 3.458508276210305e-05
+    },
+    {
+     "subset": [
+      "Rp_Re",
+      "chi",
+      "Ibar"
+     ],
+     "dependent": "Rp_Re",
+     "latent_scatter": 0.004522752216736431,
+     "latent_scatter_p90": 0.055989894036246435,
+     "latent_median_all": [
+      0.004522752216736431,
+      0.01115127434078,
+      0.06182319503638653
+     ],
+     "resolvable_frac_all": [
+      0.9620670812265254,
+      0.8561468067593085,
+      0.12072960690594933
+     ],
+     "resolvable_frac": 0.9620670812265254,
+     "naive_spread": 0.006646313308194905,
+     "data_scatter": 0.004619405925471073,
+     "data_scatter_rms": 0.014346109762942408,
+     "data_scatter_p95": 0.033996655634968564,
+     "data_fit_floor": 0.004303913904429253,
+     "decoder_floor": 6.359411859402655e-05,
+     "n_stars": 139087,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.33127394324632875,
+     "rank_deficient_frac": 6.91701655242061e-06
+    },
+    {
+     "subset": [
+      "R",
+      "Ibar",
+      "M0_M"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.004668108855275206,
+     "latent_scatter_p90": 0.009415678654896849,
+     "latent_median_all": [
+      0.07271122207638488,
+      0.04135280324903233,
+      0.004668108855275206
+     ],
+     "resolvable_frac_all": [
+      0.027578144994500974,
+      0.25662131409480465,
+      1.0
+     ],
+     "resolvable_frac": 1.0,
+     "naive_spread": 0.011594959156112099,
+     "data_scatter": 0.0041179517930559064,
+     "data_scatter_rms": 0.00485956709062104,
+     "data_scatter_p95": 0.009759232398688047,
+     "data_fit_floor": 0.003777211375703766,
+     "decoder_floor": 4.8475446893295406e-05,
+     "n_stars": 144571,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.2953611560148447,
+     "rank_deficient_frac": 0.0
+    },
+    {
+     "subset": [
+      "Ibar",
+      "M0_M",
+      "sigma"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.004882760446320415,
+     "latent_scatter_p90": 0.008989257983903449,
+     "latent_median_all": [
+      0.04671259607090611,
+      0.004882760446320415,
+      Infinity
+     ],
+     "resolvable_frac_all": [
+      0.3172489641767713,
+      0.999951580884133,
+      0.0
+     ],
+     "resolvable_frac": 0.999951580884133,
+     "naive_spread": 0.01159491305745896,
+     "data_scatter": 0.004448553370209467,
+     "data_scatter_rms": 0.005033292067194936,
+     "data_scatter_p95": 0.010161217892793853,
+     "data_fit_floor": 0.003969647876880009,
+     "decoder_floor": 4.8475446893295406e-05,
+     "n_stars": 144564,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.21445645941711453,
+     "rank_deficient_frac": 4.841911586694427e-05
+    },
+    {
+     "subset": [
+      "Rp_Re",
+      "Ibar",
+      "M0_M"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.0049960433324208195,
+     "latent_scatter_p90": 0.009124930374159854,
+     "latent_median_all": [
+      Infinity,
+      0.04764587646468414,
+      0.0049960433324208195
+     ],
+     "resolvable_frac_all": [
+      0.0,
+      0.2993269742894495,
+      1.0
+     ],
+     "resolvable_frac": 1.0,
+     "naive_spread": 0.011594959156112099,
+     "data_scatter": 0.004378352883047025,
+     "data_scatter_rms": 0.0050600736477168125,
+     "data_scatter_p95": 0.010204766073516724,
+     "data_fit_floor": 0.00388022060063392,
+     "decoder_floor": 4.8475446893295406e-05,
+     "n_stars": 144571,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.3278411435374419,
+     "rank_deficient_frac": 0.0
+    },
+    {
+     "subset": [
+      "Rp_Re",
+      "chi",
+      "TW"
+     ],
+     "dependent": "Rp_Re",
+     "latent_scatter": 0.005073087387736461,
+     "latent_scatter_p90": 0.0392192749346523,
+     "latent_median_all": [
+      0.005073087387736461,
+      0.006642766638086198,
+      0.009723301407415973
+     ],
+     "resolvable_frac_all": [
+      0.8249164770251295,
+      0.8866024306396165,
+      0.6158704027778739
+     ],
+     "resolvable_frac": 0.8249164770251295,
+     "naive_spread": 0.006064233730559043,
+     "data_scatter": 0.00782603359222412,
+     "data_scatter_rms": 0.014100732650770567,
+     "data_scatter_p95": 0.03199876844882965,
+     "data_fit_floor": 0.007884225136041641,
+     "decoder_floor": 6.359411859402655e-05,
+     "n_stars": 119259,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.028339093959005402,
+     "rank_deficient_frac": 0.03256531392879623
+    },
+    {
+     "subset": [
+      "chi",
+      "M0_M",
+      "MOmega"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.005215606650394071,
+     "latent_scatter_p90": 0.009350323225893815,
+     "latent_median_all": [
+      0.04482639766499115,
+      0.005215606650394071,
+      0.049204565360326045
+     ],
+     "resolvable_frac_all": [
+      0.4603274515635916,
+      0.9999446638675806,
+      0.3136313645198553
+     ],
+     "resolvable_frac": 0.9999446638675806,
+     "naive_spread": 0.011594933687529216,
+     "data_scatter": 0.003914003443673323,
+     "data_scatter_rms": 0.004943177765845267,
+     "data_scatter_p95": 0.010074829112113548,
+     "data_fit_floor": 0.0034045288659468494,
+     "decoder_floor": 4.8475446893295406e-05,
+     "n_stars": 144563,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.17351428656103873,
+     "rank_deficient_frac": 5.533613241936488e-05
+    },
+    {
+     "subset": [
+      "chi",
+      "Ibar",
+      "M0_M"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.005215676053239796,
+     "latent_scatter_p90": 0.009351325939531727,
+     "latent_median_all": [
+      0.03572870148737635,
+      0.0492312940168313,
+      0.005215676053239796
+     ],
+     "resolvable_frac_all": [
+      0.0005049422083267045,
+      0.32200095454828426,
+      0.9999861659668952
+     ],
+     "resolvable_frac": 0.9999861659668952,
+     "naive_spread": 0.011594959156112099,
+     "data_scatter": 0.003914003444978614,
+     "data_scatter_rms": 0.0049431777658930365,
+     "data_scatter_p95": 0.010074829113253692,
+     "data_fit_floor": 0.003404528865656163,
+     "decoder_floor": 4.8475446893295406e-05,
+     "n_stars": 144569,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.30339956855813477,
+     "rank_deficient_frac": 1.383403310484122e-05
+    },
+    {
+     "subset": [
+      "Ibar",
+      "M0_M",
+      "MOmega"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.0052157776926391375,
+     "latent_scatter_p90": 0.009351248744119581,
+     "latent_median_all": [
+      0.044829149798457146,
+      0.0052157776926391375,
+      0.0377861595743762
+     ],
+     "resolvable_frac_all": [
+      0.4635922833763341,
+      0.9999446638675806,
+      0.0004288550262500778
+     ],
+     "resolvable_frac": 0.9999446638675806,
+     "naive_spread": 0.011595056064770399,
+     "data_scatter": 0.003968377743288874,
+     "data_scatter_rms": 0.004962869023412401,
+     "data_scatter_p95": 0.010102367028594017,
+     "data_fit_floor": 0.003468649023771286,
+     "decoder_floor": 4.8475446893295406e-05,
+     "n_stars": 144563,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.18097318706898158,
+     "rank_deficient_frac": 5.533613241936488e-05
+    },
+    {
+     "subset": [
+      "Ibar",
+      "TW",
+      "M0_M"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.005241826170379714,
+     "latent_scatter_p90": 0.009403887490280085,
+     "latent_median_all": [
+      0.048878360317551425,
+      Infinity,
+      0.005241826170379714
+     ],
+     "resolvable_frac_all": [
+      0.3318092840196167,
+      4.841911586694427e-05,
+      0.9999239128179234
+     ],
+     "resolvable_frac": 0.9999239128179234,
+     "naive_spread": 0.011594946421820657,
+     "data_scatter": 0.00390050253715799,
+     "data_scatter_rms": 0.004994921727806682,
+     "data_scatter_p95": 0.010108867212011319,
+     "data_fit_floor": 0.0033855940665864634,
+     "decoder_floor": 4.8475446893295406e-05,
+     "n_stars": 144560,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.2349278394373124,
+     "rank_deficient_frac": 7.60871820766267e-05
+    },
+    {
+     "subset": [
+      "TW",
+      "M0_M",
+      "MOmega"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.005399276599308542,
+     "latent_scatter_p90": 0.009561697678859674,
+     "latent_median_all": [
+      0.03943561768225025,
+      0.005399276599308542,
+      0.045378685765048214
+     ],
+     "resolvable_frac_all": [
+      0.0010790545821776152,
+      0.9996749002220362,
+      0.40480455969731133
+     ],
+     "resolvable_frac": 0.9996749002220362,
+     "naive_spread": 0.011594390737490388,
+     "data_scatter": 0.00400561035865685,
+     "data_scatter_rms": 0.0051267680019119735,
+     "data_scatter_p95": 0.01035856653470546,
+     "data_fit_floor": 0.0034849650401913095,
+     "decoder_floor": 4.8475446893295406e-05,
+     "n_stars": 144524,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.17156460701428117,
+     "rank_deficient_frac": 0.0003250997779637687
+    },
+    {
+     "subset": [
+      "Rp_Re",
+      "Ibar",
+      "sigma"
+     ],
+     "dependent": "Rp_Re",
+     "latent_scatter": 0.005456801013756356,
+     "latent_scatter_p90": 0.014915857401578077,
+     "latent_median_all": [
+      0.005456801013756356,
+      0.056264977828907006,
+      0.02818945017266629
+     ],
+     "resolvable_frac_all": [
+      0.9999654149172379,
+      0.24886733853954113,
+      0.7322630403054554
+     ],
+     "resolvable_frac": 0.9999654149172379,
+     "naive_spread": 0.007058331413800514,
+     "data_scatter": 0.0036945277499469296,
+     "data_scatter_rms": 0.0064592104265154635,
+     "data_scatter_p95": 0.014426637834632716,
+     "data_fit_floor": 0.0033240472148246946,
+     "decoder_floor": 6.359411859402655e-05,
+     "n_stars": 144566,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.20656565751108727,
+     "rank_deficient_frac": 3.458508276210305e-05
+    },
+    {
+     "subset": [
+      "Rp_Re",
+      "Ibar",
+      "TW"
+     ],
+     "dependent": "Rp_Re",
+     "latent_scatter": 0.005499096934269325,
+     "latent_scatter_p90": 0.07999927721983495,
+     "latent_median_all": [
+      0.005499096934269325,
+      0.09476745144039908,
+      0.02660891174502889
+     ],
+     "resolvable_frac_all": [
+      0.986795415401429,
+      0.3969399118772091,
+      0.7437660388321309
+     ],
+     "resolvable_frac": 0.986795415401429,
+     "naive_spread": 0.006918401953624004,
+     "data_scatter": 0.00510009818342578,
+     "data_scatter_rms": 0.015252708845210641,
+     "data_scatter_p95": 0.03586904325106843,
+     "data_fit_floor": 0.004782198637316378,
+     "decoder_floor": 6.359411859402655e-05,
+     "n_stars": 142662,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.24916163057844945,
+     "rank_deficient_frac": 4.150209931452366e-05
+    },
+    {
+     "subset": [
+      "Rp_Re",
+      "TW",
+      "MOmega"
+     ],
+     "dependent": "Rp_Re",
+     "latent_scatter": 0.005522123590146138,
+     "latent_scatter_p90": 0.07337056921672783,
+     "latent_median_all": [
+      0.005522123590146138,
+      0.02250380135959537,
+      0.0852889424552048
+     ],
+     "resolvable_frac_all": [
+      0.978356655207476,
+      0.7742977498945155,
+      0.4070318390271908
+     ],
+     "resolvable_frac": 0.978356655207476,
+     "naive_spread": 0.006828817109564474,
+     "data_scatter": 0.0051972156878560775,
+     "data_scatter_rms": 0.015424992905207914,
+     "data_scatter_p95": 0.03622009273385629,
+     "data_fit_floor": 0.004889327031117864,
+     "decoder_floor": 6.359411859402655e-05,
+     "n_stars": 141442,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.195247228597741,
+     "rank_deficient_frac": 0.00025592961243956256
+    },
+    {
+     "subset": [
+      "M",
+      "Ibar",
+      "M0_M"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.006004873965174549,
+     "latent_scatter_p90": 0.010075545850146176,
+     "latent_median_all": [
+      0.07805682524458796,
+      0.045185176562708304,
+      0.006004873965174549
+     ],
+     "resolvable_frac_all": [
+      0.10162480718816361,
+      0.5334057314399153,
+      0.9988932773516127
+     ],
+     "resolvable_frac": 0.9988932773516127,
+     "naive_spread": 0.011593942705690866,
+     "data_scatter": 0.004803287766873836,
+     "data_scatter_rms": 0.005560609693720901,
+     "data_scatter_p95": 0.011679443472530693,
+     "data_fit_floor": 0.004282333714887499,
+     "decoder_floor": 4.8475446893295406e-05,
+     "n_stars": 144411,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.1389095633248533,
+     "rank_deficient_frac": 0.0010859715987300358
+    },
+    {
+     "subset": [
+      "Rp_Re",
+      "C",
+      "MOmega"
+     ],
+     "dependent": "Rp_Re",
+     "latent_scatter": 0.006341607002037418,
+     "latent_scatter_p90": 0.01890457237819481,
+     "latent_median_all": [
+      0.006341607002037418,
+      0.00996920866722667,
+      0.017400286181163238
+     ],
+     "resolvable_frac_all": [
+      0.9999792489503427,
+      0.9260640100711761,
+      0.8553029307399133
+     ],
+     "resolvable_frac": 0.9999792489503427,
+     "naive_spread": 0.007058267418509788,
+     "data_scatter": 0.004267741644009947,
+     "data_scatter_rms": 0.00744485771806196,
+     "data_scatter_p95": 0.016599977388978004,
+     "data_fit_floor": 0.003839879702031612,
+     "decoder_floor": 6.359411859402655e-05,
+     "n_stars": 144568,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.22933600640180216,
+     "rank_deficient_frac": 2.075104965726183e-05
+    },
+    {
+     "subset": [
+      "Rp_Re",
+      "MOmega",
+      "sigma"
+     ],
+     "dependent": "Rp_Re",
+     "latent_scatter": 0.006342605094354952,
+     "latent_scatter_p90": 0.018905080957255183,
+     "latent_median_all": [
+      0.006342605094354952,
+      0.07490634297762166,
+      0.030782503464138626
+     ],
+     "resolvable_frac_all": [
+      0.9998547426523992,
+      0.24951062107891625,
+      0.7614320991070131
+     ],
+     "resolvable_frac": 0.9998547426523992,
+     "naive_spread": 0.007058863909919938,
+     "data_scatter": 0.004237690147867704,
+     "data_scatter_rms": 0.007435987337902256,
+     "data_scatter_p95": 0.016599656615142067,
+     "data_fit_floor": 0.0038393526504689928,
+     "decoder_floor": 6.359411859402655e-05,
+     "n_stars": 144550,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.17861081532210082,
+     "rank_deficient_frac": 0.0001452573476008328
+    },
+    {
+     "subset": [
+      "Rp_Re",
+      "C",
+      "sigma"
+     ],
+     "dependent": "Rp_Re",
+     "latent_scatter": 0.00634309164029763,
+     "latent_scatter_p90": 0.018903010063703252,
+     "latent_median_all": [
+      0.00634309164029763,
+      0.05120724164279261,
+      0.03518260617503672
+     ],
+     "resolvable_frac_all": [
+      0.9997233193379031,
+      0.3509210007539548,
+      0.7299389227438421
+     ],
+     "resolvable_frac": 0.9997233193379031,
+     "naive_spread": 0.007059480046375395,
+     "data_scatter": 0.004237690149165917,
+     "data_scatter_rms": 0.007435987337880514,
+     "data_scatter_p95": 0.01659965661515153,
+     "data_fit_floor": 0.003839352650887904,
+     "decoder_floor": 6.359411859402655e-05,
+     "n_stars": 144531,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.13913681881689702,
+     "rank_deficient_frac": 0.0002766806620968244
+    },
+    {
+     "subset": [
+      "M",
+      "chi",
+      "TW"
+     ],
+     "dependent": "chi",
+     "latent_scatter": 0.007417279258076568,
+     "latent_scatter_p90": 0.017936864235000866,
+     "latent_median_all": [
+      0.05784547588880106,
+      0.007417279258076568,
+      0.014357211860464701
+     ],
+     "resolvable_frac_all": [
+      0.6367182906668696,
+      0.9914436505246557,
+      0.9828527159665493
+     ],
+     "resolvable_frac": 0.9914436505246557,
+     "naive_spread": 0.020849166081434195,
+     "data_scatter": 0.004756169897166046,
+     "data_scatter_rms": 0.007706642516282515,
+     "data_scatter_p95": 0.0169395744839278,
+     "data_fit_floor": 0.0051013256540217294,
+     "decoder_floor": 0.0002618772504999678,
+     "n_stars": 143334,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.13348990912219666,
+     "rank_deficient_frac": 0.007214448264174696
+    },
+    {
+     "subset": [
+      "Rp_Re",
+      "M0_M",
+      "sigma"
+     ],
+     "dependent": "Rp_Re",
+     "latent_scatter": 0.007846893296199167,
+     "latent_scatter_p90": 0.029273011241466418,
+     "latent_median_all": [
+      0.007846893296199167,
+      0.011838587398066074,
+      0.0349174787192871
+     ],
+     "resolvable_frac_all": [
+      0.9429276964259775,
+      0.8058393453735535,
+      0.587372294581901
+     ],
+     "resolvable_frac": 0.9429276964259775,
+     "naive_spread": 0.007026690338919712,
+     "data_scatter": 0.005037555571126048,
+     "data_scatter_rms": 0.008803086247526005,
+     "data_scatter_p95": 0.019678948499896126,
+     "data_fit_floor": 0.004585939386884305,
+     "decoder_floor": 6.359411859402655e-05,
+     "n_stars": 136320,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.02554826544352233,
+     "rank_deficient_frac": 0.02290915882161706
+    },
+    {
+     "subset": [
+      "M",
+      "Rp_Re",
+      "chi"
+     ],
+     "dependent": "Rp_Re",
+     "latent_scatter": 0.007959193184069364,
+     "latent_scatter_p90": 0.05730447208304158,
+     "latent_median_all": [
+      0.04512171996964296,
+      0.007959193184069364,
+      0.016476453196302258
+     ],
+     "resolvable_frac_all": [
+      0.38207524330605724,
+      0.9475759315492042,
+      0.8517475842319691
+     ],
+     "resolvable_frac": 0.9475759315492042,
+     "naive_spread": 0.0066135684179376,
+     "data_scatter": 0.006508089609036161,
+     "data_scatter_rms": 0.015490264548392876,
+     "data_scatter_p95": 0.036248450080162975,
+     "data_fit_floor": 0.006764336796528837,
+     "decoder_floor": 6.359411859402655e-05,
+     "n_stars": 136992,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.24380423427225634,
+     "rank_deficient_frac": 0.005623534457117956
+    },
+    {
+     "subset": [
+      "M",
+      "Rp_Re",
+      "sigma"
+     ],
+     "dependent": "Rp_Re",
+     "latent_scatter": 0.008030225037879904,
+     "latent_scatter_p90": 0.028356831143830922,
+     "latent_median_all": [
+      0.04110957445629171,
+      0.008030225037879904,
+      0.038523844893091845
+     ],
+     "resolvable_frac_all": [
+      0.4054685932863437,
+      0.9741441921270517,
+      0.718754106978578
+     ],
+     "resolvable_frac": 0.9741441921270517,
+     "naive_spread": 0.007037912126338831,
+     "data_scatter": 0.005391985433704881,
+     "data_scatter_rms": 0.009010185962888205,
+     "data_scatter_p95": 0.020288992467447087,
+     "data_fit_floor": 0.005261439440766051,
+     "decoder_floor": 6.359411859402655e-05,
+     "n_stars": 140833,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.12045218024794753,
+     "rank_deficient_frac": 0.010354773778973652
+    },
+    {
+     "subset": [
+      "R",
+      "M0_M",
+      "MOmega"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.008265496750203698,
+     "latent_scatter_p90": 0.03679647352939166,
+     "latent_median_all": [
+      0.03094801157527058,
+      0.008265496750203698,
+      0.031349263595951214
+     ],
+     "resolvable_frac_all": [
+      0.6408131644659025,
+      0.984146198061852,
+      0.043127598204342504
+     ],
+     "resolvable_frac": 0.984146198061852,
+     "naive_spread": 0.01157906126111195,
+     "data_scatter": 0.006020470286986551,
+     "data_scatter_rms": 0.013439331540989334,
+     "data_scatter_p95": 0.031973516354355525,
+     "data_fit_floor": 0.006414028249412604,
+     "decoder_floor": 4.8475446893295406e-05,
+     "n_stars": 142279,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.08666292920085461,
+     "rank_deficient_frac": 4.150209931452366e-05
+    },
+    {
+     "subset": [
+      "M",
+      "Rp_Re",
+      "M0_M"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.009864819489210756,
+     "latent_scatter_p90": 0.012296623352859418,
+     "latent_median_all": [
+      0.05695439256559531,
+      0.09619934922977963,
+      0.009864819489210756
+     ],
+     "resolvable_frac_all": [
+      0.7910369299513734,
+      0.2868901785281972,
+      0.9981324055308465
+     ],
+     "resolvable_frac": 0.9981324055308465,
+     "naive_spread": 0.011600168890154574,
+     "data_scatter": 0.007356589857724085,
+     "data_scatter_rms": 0.0083041759690881,
+     "data_scatter_p95": 0.017678872989174366,
+     "data_fit_floor": 0.008340284149794588,
+     "decoder_floor": 4.8475446893295406e-05,
+     "n_stars": 144301,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.25687833802999965,
+     "rank_deficient_frac": 0.0016739180056857877
+    },
+    {
+     "subset": [
+      "M",
+      "R",
+      "M0_M"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.009887353204847925,
+     "latent_scatter_p90": 0.012292212150372546,
+     "latent_median_all": [
+      0.06035658314275986,
+      0.062226869262215836,
+      0.009887353204847925
+     ],
+     "resolvable_frac_all": [
+      0.6655760837235684,
+      0.4777029971432722,
+      0.9994328046427015
+     ],
+     "resolvable_frac": 0.9994328046427015,
+     "naive_spread": 0.011596753917015321,
+     "data_scatter": 0.006639057573521027,
+     "data_scatter_rms": 0.007722082797458076,
+     "data_scatter_p95": 0.016629297649632502,
+     "data_fit_floor": 0.007933924911648661,
+     "decoder_floor": 4.8475446893295406e-05,
+     "n_stars": 144489,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.24663638002053984,
+     "rank_deficient_frac": 0.0004841911586694427
+    },
+    {
+     "subset": [
+      "M",
+      "M0_M",
+      "sigma"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.010115896648868153,
+     "latent_scatter_p90": 0.012824533239237037,
+     "latent_median_all": [
+      0.05372701307684248,
+      0.010115896648868153,
+      0.11447666029717703
+     ],
+     "resolvable_frac_all": [
+      0.7724785745412289,
+      0.9708378582149947,
+      0.002462457892661737
+     ],
+     "resolvable_frac": 0.9708378582149947,
+     "naive_spread": 0.01158113939709845,
+     "data_scatter": 0.007452205576309127,
+     "data_scatter_rms": 0.008408935912917555,
+     "data_scatter_p95": 0.017986995627565436,
+     "data_fit_floor": 0.008375736612168712,
+     "decoder_floor": 4.8475446893295406e-05,
+     "n_stars": 140355,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.12513494383133034,
+     "rank_deficient_frac": 0.028843959023593945
+    },
+    {
+     "subset": [
+      "M",
+      "Rp_Re",
+      "TW"
+     ],
+     "dependent": "Rp_Re",
+     "latent_scatter": 0.010361072923978603,
+     "latent_scatter_p90": 0.0782866111038309,
+     "latent_median_all": [
+      0.06773311028459834,
+      0.010361072923978603,
+      0.03940167538907452
+     ],
+     "resolvable_frac_all": [
+      0.6357499083495307,
+      0.9575779374840044,
+      0.740148439175215
+     ],
+     "resolvable_frac": 0.9575779374840044,
+     "naive_spread": 0.006844838194349567,
+     "data_scatter": 0.007876017276860875,
+     "data_scatter_rms": 0.01797183325949265,
+     "data_scatter_p95": 0.04197617389672814,
+     "data_fit_floor": 0.008261920254104188,
+     "decoder_floor": 6.359411859402655e-05,
+     "n_stars": 138438,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.1540920251818823,
+     "rank_deficient_frac": 0.012547468026090986
+    },
+    {
+     "subset": [
+      "M",
+      "chi",
+      "M0_M"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.010707950970017859,
+     "latent_scatter_p90": 0.013200101475655783,
+     "latent_median_all": [
+      0.05657176061435356,
+      0.09353955852551948,
+      0.010707950970017859
+     ],
+     "resolvable_frac_all": [
+      0.7960932690511928,
+      0.17474458916380187,
+      0.988324076059514
+     ],
+     "resolvable_frac": 0.988324076059514,
+     "naive_spread": 0.011578569410998236,
+     "data_scatter": 0.007704757405033905,
+     "data_scatter_rms": 0.008510037188132983,
+     "data_scatter_p95": 0.017860989609236988,
+     "data_fit_floor": 0.008244150660428398,
+     "decoder_floor": 4.8475446893295406e-05,
+     "n_stars": 142883,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.2149001883341864,
+     "rank_deficient_frac": 0.011675923940485989
+    },
+    {
+     "subset": [
+      "M",
+      "TW",
+      "M0_M"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.011002173366199389,
+     "latent_scatter_p90": 0.013126861813844686,
+     "latent_median_all": [
+      0.057699576907995445,
+      Infinity,
+      0.011002173366199389
+     ],
+     "resolvable_frac_all": [
+      0.8042899336658113,
+      4.841911586694427e-05,
+      0.9849139868991706
+     ],
+     "resolvable_frac": 0.9849139868991706,
+     "naive_spread": 0.011561389950843541,
+     "data_scatter": 0.007636847896094332,
+     "data_scatter_rms": 0.008542032514170848,
+     "data_scatter_p95": 0.01789218600026743,
+     "data_fit_floor": 0.008095684046338647,
+     "decoder_floor": 4.8475446893295406e-05,
+     "n_stars": 142390,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.1433931075866914,
+     "rank_deficient_frac": 0.01508601310082935
+    },
+    {
+     "subset": [
+      "Rp_Re",
+      "TW",
+      "sigma"
+     ],
+     "dependent": "Rp_Re",
+     "latent_scatter": 0.011469721754852924,
+     "latent_scatter_p90": 0.07175865358701146,
+     "latent_median_all": [
+      0.011469721754852924,
+      0.0443731843740881,
+      0.04271891452831427
+     ],
+     "resolvable_frac_all": [
+      0.9660443657441672,
+      0.6115265163829537,
+      0.7689785641657041
+     ],
+     "resolvable_frac": 0.9660443657441672,
+     "naive_spread": 0.007072617038826029,
+     "data_scatter": 0.006741205358505249,
+     "data_scatter_rms": 0.011771724284269843,
+     "data_scatter_p95": 0.025976395467296243,
+     "data_fit_floor": 0.006690757222473621,
+     "decoder_floor": 6.359411859402655e-05,
+     "n_stars": 139662,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.024738759737314132,
+     "rank_deficient_frac": 0.012208534215022377
+    },
+    {
+     "subset": [
+      "R",
+      "chi",
+      "TW"
+     ],
+     "dependent": "chi",
+     "latent_scatter": 0.01179644498393676,
+     "latent_scatter_p90": 0.13879586269889332,
+     "latent_median_all": [
+      0.03588102479162157,
+      0.01179644498393676,
+      0.017996042450815368
+     ],
+     "resolvable_frac_all": [
+      0.7814153599269563,
+      0.933444466732609,
+      0.7847355278721182
+     ],
+     "resolvable_frac": 0.933444466732609,
+     "naive_spread": 0.02120622295119841,
+     "data_scatter": 0.02498056490421295,
+     "data_scatter_rms": 0.05141014909682725,
+     "data_scatter_p95": 0.10889799264259636,
+     "data_fit_floor": 0.024389503186941146,
+     "decoder_floor": 0.0002618772504999678,
+     "n_stars": 134949,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.03770312947430968,
+     "rank_deficient_frac": 0.0020474368995165005
+    },
+    {
+     "subset": [
+      "R",
+      "Rp_Re",
+      "chi"
+     ],
+     "dependent": "Rp_Re",
+     "latent_scatter": 0.013420792453197454,
+     "latent_scatter_p90": 0.06276457070514987,
+     "latent_median_all": [
+      0.031667881423647425,
+      0.013420792453197454,
+      0.028172456966056497
+     ],
+     "resolvable_frac_all": [
+      0.8398918178611201,
+      0.9723872699227369,
+      0.7810695090993353
+     ],
+     "resolvable_frac": 0.9723872699227369,
+     "naive_spread": 0.00695814852844485,
+     "data_scatter": 0.0076314017672091715,
+     "data_scatter_rms": 0.012880757564138692,
+     "data_scatter_p95": 0.027521669282577932,
+     "data_fit_floor": 0.008420734352152794,
+     "decoder_floor": 6.359411859402655e-05,
+     "n_stars": 140579,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.03657792414766687,
+     "rank_deficient_frac": 0.001258897012540551
+    },
+    {
+     "subset": [
+      "M",
+      "M0_M",
+      "MOmega"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.013584684317755745,
+     "latent_scatter_p90": 0.04481101941160125,
+     "latent_median_all": [
+      0.053361078097038064,
+      0.013584684317755745,
+      0.12303061036183321
+     ],
+     "resolvable_frac_all": [
+      0.8622752834247532,
+      0.9784465764226574,
+      0.31824501456031984
+     ],
+     "resolvable_frac": 0.9784465764226574,
+     "naive_spread": 0.01159851378559692,
+     "data_scatter": 0.008421778911352156,
+     "data_scatter_rms": 0.010102330516813874,
+     "data_scatter_p95": 0.02141281310468912,
+     "data_fit_floor": 0.008549528570473194,
+     "decoder_floor": 4.8475446893295406e-05,
+     "n_stars": 141455,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.06172216113342322,
+     "rank_deficient_frac": 0.009801412454780004
+    },
+    {
+     "subset": [
+      "R",
+      "Rp_Re",
+      "sigma"
+     ],
+     "dependent": "Rp_Re",
+     "latent_scatter": 0.013999367798682511,
+     "latent_scatter_p90": 0.05751127551330323,
+     "latent_median_all": [
+      0.032853182108122846,
+      0.013999367798682511,
+      0.0823964428395717
+     ],
+     "resolvable_frac_all": [
+      0.8683415069412261,
+      0.9712943813074545,
+      0.56850959044345
+     ],
+     "resolvable_frac": 0.9712943813074545,
+     "naive_spread": 0.007000487039079925,
+     "data_scatter": 0.008451735081081279,
+     "data_scatter_rms": 0.012042283764215131,
+     "data_scatter_p95": 0.02524004111182876,
+     "data_fit_floor": 0.00862251412407495,
+     "decoder_floor": 6.359411859402655e-05,
+     "n_stars": 140421,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.020723210661512923,
+     "rank_deficient_frac": 0.005360687828125973
+    },
+    {
+     "subset": [
+      "Ibar",
+      "C",
+      "sigma"
+     ],
+     "dependent": "C",
+     "latent_scatter": 0.014048782362265498,
+     "latent_scatter_p90": 0.019740404738016484,
+     "latent_median_all": [
+      0.021286558703640386,
+      0.014048782362265498,
+      0.0677502342483631
+     ],
+     "resolvable_frac_all": [
+      0.9999584979006855,
+      0.9999584979006855,
+      0.29189118149559734
+     ],
+     "resolvable_frac": 0.9999584979006855,
+     "naive_spread": 0.06195315465251354,
+     "data_scatter": 0.013345593793603613,
+     "data_scatter_rms": 0.012616764216699246,
+     "data_scatter_p95": 0.024594873205153522,
+     "data_fit_floor": 0.012305954624623264,
+     "decoder_floor": 0.0009760965861128515,
+     "n_stars": 144565,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.2554636168512549,
+     "rank_deficient_frac": 4.150209931452366e-05
+    },
+    {
+     "subset": [
+      "chi",
+      "TW",
+      "sigma"
+     ],
+     "dependent": "chi",
+     "latent_scatter": 0.014761547131217486,
+     "latent_scatter_p90": 0.03000115767483143,
+     "latent_median_all": [
+      0.014761547131217486,
+      0.04271664104492151,
+      0.0444283349275557
+     ],
+     "resolvable_frac_all": [
+      0.975513761404431,
+      0.6658596814022176,
+      0.7292887231879146
+     ],
+     "resolvable_frac": 0.975513761404431,
+     "naive_spread": 0.02087521354900377,
+     "data_scatter": 0.007926336129382252,
+     "data_scatter_rms": 0.011890021082317079,
+     "data_scatter_p95": 0.02682240679860115,
+     "data_fit_floor": 0.0067410507112741465,
+     "decoder_floor": 0.0002618772504999678,
+     "n_stars": 141031,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.020832670749278682,
+     "rank_deficient_frac": 0.01782515165558791
+    },
+    {
+     "subset": [
+      "R",
+      "Ibar",
+      "C"
+     ],
+     "dependent": "C",
+     "latent_scatter": 0.015327998160626114,
+     "latent_scatter_p90": 0.03194947637901836,
+     "latent_median_all": [
+      0.04755102303246779,
+      0.024168270309342196,
+      0.015327998160626114
+     ],
+     "resolvable_frac_all": [
+      0.9047180969904061,
+      0.9882825739601995,
+      1.0
+     ],
+     "resolvable_frac": 1.0,
+     "naive_spread": 0.06195474079836577,
+     "data_scatter": 0.012665609413665223,
+     "data_scatter_rms": 0.012948050700212871,
+     "data_scatter_p95": 0.02525745093156273,
+     "data_fit_floor": 0.012477324947683435,
+     "decoder_floor": 0.0009760965861128515,
+     "n_stars": 144571,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.2744306604030046,
+     "rank_deficient_frac": 0.0
+    },
+    {
+     "subset": [
+      "R",
+      "TW",
+      "M0_M"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.015472827129880939,
+     "latent_scatter_p90": 0.1047613187627422,
+     "latent_median_all": [
+      0.036911879470609886,
+      0.06756030227994332,
+      0.015472827129880939
+     ],
+     "resolvable_frac_all": [
+      0.8491398689917065,
+      0.3885357367660181,
+      0.9548595499789031
+     ],
+     "resolvable_frac": 0.9548595499789031,
+     "naive_spread": 0.01156101673440764,
+     "data_scatter": 0.01988390581682324,
+     "data_scatter_rms": 0.02889201289481896,
+     "data_scatter_p95": 0.06341916136443615,
+     "data_fit_floor": 0.02036836312226951,
+     "decoder_floor": 4.8475446893295406e-05,
+     "n_stars": 138045,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.04163838526073394,
+     "rank_deficient_frac": 0.0008231249697380526
+    },
+    {
+     "subset": [
+      "Rp_Re",
+      "Ibar",
+      "C"
+     ],
+     "dependent": "C",
+     "latent_scatter": 0.015872137493103896,
+     "latent_scatter_p90": 0.02660826055101855,
+     "latent_median_all": [
+      0.052489764815442416,
+      0.024404222390096163,
+      0.015872137493103896
+     ],
+     "resolvable_frac_all": [
+      0.6138367999114622,
+      0.999820157569637,
+      1.0
+     ],
+     "resolvable_frac": 1.0,
+     "naive_spread": 0.06195474079836577,
+     "data_scatter": 0.014627799089177764,
+     "data_scatter_rms": 0.014588084426498314,
+     "data_scatter_p95": 0.02858480231310645,
+     "data_fit_floor": 0.013413965600523601,
+     "decoder_floor": 0.0009760965861128515,
+     "n_stars": 144571,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.3180941589817126,
+     "rank_deficient_frac": 0.0
+    },
+    {
+     "subset": [
+      "TW",
+      "M0_M",
+      "sigma"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.016703042340935753,
+     "latent_scatter_p90": 0.07330766636696205,
+     "latent_median_all": [
+      0.03947780387015295,
+      0.016703042340935753,
+      0.04889928979699883
+     ],
+     "resolvable_frac_all": [
+      0.861645834918483,
+      0.9704712563377165,
+      0.7076937975112575
+     ],
+     "resolvable_frac": 0.9704712563377165,
+     "naive_spread": 0.011601231915900815,
+     "data_scatter": 0.012110910701751708,
+     "data_scatter_rms": 0.014374277146600967,
+     "data_scatter_p95": 0.02947854995727539,
+     "data_fit_floor": 0.01171964216083288,
+     "decoder_floor": 4.8475446893295406e-05,
+     "n_stars": 140302,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.027286039854619092,
+     "rank_deficient_frac": 0.0038251101534885973
+    },
+    {
+     "subset": [
+      "Ibar",
+      "C",
+      "MOmega"
+     ],
+     "dependent": "C",
+     "latent_scatter": 0.016828918410259144,
+     "latent_scatter_p90": 0.053782768113560975,
+     "latent_median_all": [
+      0.021286889477973515,
+      0.016828918410259144,
+      0.04366910669497886
+     ],
+     "resolvable_frac_all": [
+      1.0,
+      0.9475620975160993,
+      0.43911296179731757
+     ],
+     "resolvable_frac": 0.9475620975160993,
+     "naive_spread": 0.061722473599158056,
+     "data_scatter": 0.016375699408625495,
+     "data_scatter_rms": 0.019073480206154885,
+     "data_scatter_p95": 0.03978301405526885,
+     "data_fit_floor": 0.015372112635418364,
+     "decoder_floor": 0.0009760965861128515,
+     "n_stars": 136990,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.2450449613136562,
+     "rank_deficient_frac": 0.0
+    },
+    {
+     "subset": [
+      "chi",
+      "C",
+      "MOmega"
+     ],
+     "dependent": "C",
+     "latent_scatter": 0.016978621223857914,
+     "latent_scatter_p90": 0.060219819136506675,
+     "latent_median_all": [
+      0.021286668415972355,
+      0.016978621223857914,
+      0.025912207439104825
+     ],
+     "resolvable_frac_all": [
+      0.9999792489503427,
+      0.9619494919451342,
+      0.9533654744035802
+     ],
+     "resolvable_frac": 0.9619494919451342,
+     "naive_spread": 0.0617959864045044,
+     "data_scatter": 0.016218952780309746,
+     "data_scatter_rms": 0.018981834675346688,
+     "data_scatter_p95": 0.039666990461747376,
+     "data_fit_floor": 0.015242772390028182,
+     "decoder_floor": 0.0009760965861128515,
+     "n_stars": 139070,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.2581172523366407,
+     "rank_deficient_frac": 2.075104965726183e-05
+    },
+    {
+     "subset": [
+      "chi",
+      "Ibar",
+      "C"
+     ],
+     "dependent": "C",
+     "latent_scatter": 0.016997455036095826,
+     "latent_scatter_p90": 0.06111888962514799,
+     "latent_median_all": [
+      0.04447323417883201,
+      0.025989890873469472,
+      0.016997455036095826
+     ],
+     "resolvable_frac_all": [
+      0.44802207911683534,
+      0.958179717924065,
+      0.9637963353646305
+     ],
+     "resolvable_frac": 0.9637963353646305,
+     "naive_spread": 0.061821016546393326,
+     "data_scatter": 0.016218952772765725,
+     "data_scatter_rms": 0.018981834675565593,
+     "data_scatter_p95": 0.039666990467383534,
+     "data_fit_floor": 0.01524277232944555,
+     "decoder_floor": 0.0009760965861128515,
+     "n_stars": 139337,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.32317919413954216,
+     "rank_deficient_frac": 0.0
+    },
+    {
+     "subset": [
+      "Ibar",
+      "TW",
+      "C"
+     ],
+     "dependent": "C",
+     "latent_scatter": 0.01741178621793476,
+     "latent_scatter_p90": 0.08520698816754746,
+     "latent_median_all": [
+      0.026245390989283825,
+      0.07765474624662794,
+      0.01741178621793476
+     ],
+     "resolvable_frac_all": [
+      0.9879367231325784,
+      0.3517856278230074,
+      0.991761833286067
+     ],
+     "resolvable_frac": 0.991761833286067,
+     "naive_spread": 0.06185277236244309,
+     "data_scatter": 0.016364032192438198,
+     "data_scatter_rms": 0.019362567701053945,
+     "data_scatter_p95": 0.04033612015757482,
+     "data_fit_floor": 0.0153750112444797,
+     "decoder_floor": 0.0009760965861128515,
+     "n_stars": 143380,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.2751695856240495,
+     "rank_deficient_frac": 2.766806620968244e-05
+    },
+    {
+     "subset": [
+      "R",
+      "M0_M",
+      "sigma"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.01815677638885409,
+     "latent_scatter_p90": 0.15439367908006946,
+     "latent_median_all": [
+      0.03221609063538466,
+      0.01815677638885409,
+      0.1292864129437205
+     ],
+     "resolvable_frac_all": [
+      0.9008791528038127,
+      0.9254138105152485,
+      0.3385118730589122
+     ],
+     "resolvable_frac": 0.9254138105152485,
+     "naive_spread": 0.011516940184263764,
+     "data_scatter": 0.028965701160393653,
+     "data_scatter_rms": 0.03400770495279719,
+     "data_scatter_p95": 0.07554999526473694,
+     "data_fit_floor": 0.030854765803908227,
+     "decoder_floor": 4.8475446893295406e-05,
+     "n_stars": 133788,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.0336229963747314,
+     "rank_deficient_frac": 0.0006847846386896404
+    },
+    {
+     "subset": [
+      "TW",
+      "C",
+      "MOmega"
+     ],
+     "dependent": "C",
+     "latent_scatter": 0.018597860302177936,
+     "latent_scatter_p90": 0.08181531613870686,
+     "latent_median_all": [
+      0.042040386878131566,
+      0.018597860302177936,
+      0.027330161836186424
+     ],
+     "resolvable_frac_all": [
+      0.9998962447517137,
+      0.9848724847998561,
+      0.9875562872221954
+     ],
+     "resolvable_frac": 0.9848724847998561,
+     "naive_spread": 0.06179893068905444,
+     "data_scatter": 0.017155204092999105,
+     "data_scatter_rms": 0.02014920297289149,
+     "data_scatter_p95": 0.04164628932364012,
+     "data_fit_floor": 0.016174600890773317,
+     "decoder_floor": 0.0009760965861128515,
+     "n_stars": 142384,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.23450679885954864,
+     "rank_deficient_frac": 0.00010375524828630915
+    },
+    {
+     "subset": [
+      "Rp_Re",
+      "chi",
+      "sigma"
+     ],
+     "dependent": "chi",
+     "latent_scatter": 0.018706025057443114,
+     "latent_scatter_p90": 0.036474119964623984,
+     "latent_median_all": [
+      0.021303082741735316,
+      0.018706025057443114,
+      0.047765849480653974
+     ],
+     "resolvable_frac_all": [
+      0.8973929764613927,
+      0.9023455603129258,
+      0.7633273616423764
+     ],
+     "resolvable_frac": 0.9023455603129258,
+     "naive_spread": 0.021041016365215885,
+     "data_scatter": 0.01871275681257248,
+     "data_scatter_rms": 0.02037266500819536,
+     "data_scatter_p95": 0.04143813997507095,
+     "data_fit_floor": 0.018236973559856415,
+     "decoder_floor": 0.0002618772504999678,
+     "n_stars": 130453,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.012060983343162008,
+     "rank_deficient_frac": 0.03484101237454261
+    },
+    {
+     "subset": [
+      "R",
+      "Rp_Re",
+      "TW"
+     ],
+     "dependent": "Rp_Re",
+     "latent_scatter": 0.02028011455777655,
+     "latent_scatter_p90": 0.08689398919579124,
+     "latent_median_all": [
+      0.03353474546535729,
+      0.02028011455777655,
+      0.04983036494475738
+     ],
+     "resolvable_frac_all": [
+      0.8844443214752613,
+      0.9726708676013862,
+      0.43088171209993703
+     ],
+     "resolvable_frac": 0.9726708676013862,
+     "naive_spread": 0.007198647602551548,
+     "data_scatter": 0.014100347913801669,
+     "data_scatter_rms": 0.027126600517867774,
+     "data_scatter_p95": 0.06168761756271124,
+     "data_fit_floor": 0.014889844121038913,
+     "decoder_floor": 6.359411859402655e-05,
+     "n_stars": 140620,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.03136682366972067,
+     "rank_deficient_frac": 0.0029535660678836006
+    },
+    {
+     "subset": [
+      "M",
+      "chi",
+      "sigma"
+     ],
+     "dependent": "chi",
+     "latent_scatter": 0.02065995737562156,
+     "latent_scatter_p90": 0.030351989489679605,
+     "latent_median_all": [
+      0.0749020540253349,
+      0.02065995737562156,
+      0.04732303813212089
+     ],
+     "resolvable_frac_all": [
+      0.2991678829087438,
+      0.9793596226075769,
+      0.8641912970097737
+     ],
+     "resolvable_frac": 0.9793596226075769,
+     "naive_spread": 0.02081439965066792,
+     "data_scatter": 0.019138694700212275,
+     "data_scatter_rms": 0.018089483010006104,
+     "data_scatter_p95": 0.034940430068321815,
+     "data_fit_floor": 0.01835557610898744,
+     "decoder_floor": 0.0002618772504999678,
+     "n_stars": 141587,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.11458992212021696,
+     "rank_deficient_frac": 0.007235199313831958
+    },
+    {
+     "subset": [
+      "chi",
+      "Ibar",
+      "sigma"
+     ],
+     "dependent": "chi",
+     "latent_scatter": 0.0210729655250277,
+     "latent_scatter_p90": 0.029609986793409624,
+     "latent_median_all": [
+      0.0210729655250277,
+      0.1498910561374224,
+      0.04885191122216083
+     ],
+     "resolvable_frac_all": [
+      0.9999100787848185,
+      0.11775528978840846,
+      0.8921706289643151
+     ],
+     "resolvable_frac": 0.9999100787848185,
+     "naive_spread": 0.020870917429659804,
+     "data_scatter": 0.020018390690396532,
+     "data_scatter_rms": 0.01892514632504788,
+     "data_scatter_p95": 0.036892309807729506,
+     "data_fit_floor": 0.018458931936927984,
+     "decoder_floor": 0.0002618772504999678,
+     "n_stars": 144558,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.19867387576073922,
+     "rank_deficient_frac": 8.992121518146794e-05
+    },
+    {
+     "subset": [
+      "Ibar",
+      "MOmega",
+      "sigma"
+     ],
+     "dependent": "MOmega",
+     "latent_scatter": 0.02107320092883426,
+     "latent_scatter_p90": 0.02961073899407383,
+     "latent_median_all": [
+      0.021286602163565566,
+      0.02107320092883426,
+      0.04786521801890781
+     ],
+     "resolvable_frac_all": [
+      0.9999654149172379,
+      0.9999654149172379,
+      0.857454122887716
+     ],
+     "resolvable_frac": 0.9999654149172379,
+     "naive_spread": 0.09886270985352438,
+     "data_scatter": 0.020018390690390277,
+     "data_scatter_rms": 0.018925146325048416,
+     "data_scatter_p95": 0.03689230980772473,
+     "data_fit_floor": 0.018458931936928644,
+     "decoder_floor": 0.0007337665963519925,
+     "n_stars": 144566,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.26186624660894325,
+     "rank_deficient_frac": 3.458508276210305e-05
+    },
+    {
+     "subset": [
+      "chi",
+      "M0_M",
+      "sigma"
+     ],
+     "dependent": "chi",
+     "latent_scatter": 0.021154723712376554,
+     "latent_scatter_p90": 0.03481510657150901,
+     "latent_median_all": [
+      0.021154723712376554,
+      0.042676224701592894,
+      0.048818717873842885
+     ],
+     "resolvable_frac_all": [
+      0.9529712044600923,
+      0.8488424372799525,
+      0.790767166305829
+     ],
+     "resolvable_frac": 0.9529712044600923,
+     "naive_spread": 0.02074037358129968,
+     "data_scatter": 0.01721379335363179,
+     "data_scatter_rms": 0.016895096996326988,
+     "data_scatter_p95": 0.033417004853225324,
+     "data_fit_floor": 0.015367818493970422,
+     "decoder_floor": 0.0002618772504999678,
+     "n_stars": 137772,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.02210802319989805,
+     "rank_deficient_frac": 0.01596447420298677
+    },
+    {
+     "subset": [
+      "chi",
+      "C",
+      "sigma"
+     ],
+     "dependent": "chi",
+     "latent_scatter": 0.02128386237202093,
+     "latent_scatter_p90": 0.030654629096784482,
+     "latent_median_all": [
+      0.02128386237202093,
+      0.12301908376854336,
+      0.050101731465639274
+     ],
+     "resolvable_frac_all": [
+      0.9996472321558265,
+      0.20631385270904953,
+      0.8963139218792151
+     ],
+     "resolvable_frac": 0.9996472321558265,
+     "naive_spread": 0.020869501855536425,
+     "data_scatter": 0.01908724149079183,
+     "data_scatter_rms": 0.018200123080625914,
+     "data_scatter_p95": 0.03548011187103062,
+     "data_fit_floor": 0.01737011003314761,
+     "decoder_floor": 0.0002618772504999678,
+     "n_stars": 144520,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.13360896817181128,
+     "rank_deficient_frac": 0.0003527678441734511
+    },
+    {
+     "subset": [
+      "chi",
+      "MOmega",
+      "sigma"
+     ],
+     "dependent": "chi",
+     "latent_scatter": 0.021285363984211478,
+     "latent_scatter_p90": 0.03065840918412453,
+     "latent_median_all": [
+      0.021285363984211478,
+      0.15417489810995158,
+      0.048842597004524715
+     ],
+     "resolvable_frac_all": [
+      0.9998339916027419,
+      0.12627705418099067,
+      0.891824778136694
+     ],
+     "resolvable_frac": 0.9998339916027419,
+     "naive_spread": 0.020870564441733637,
+     "data_scatter": 0.019087241458000788,
+     "data_scatter_rms": 0.01820012308189281,
+     "data_scatter_p95": 0.03548011187740485,
+     "data_fit_floor": 0.017370110008584107,
+     "decoder_floor": 0.0002618772504999678,
+     "n_stars": 144547,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.17327652993501683,
+     "rank_deficient_frac": 0.00016600839725809465
+    },
+    {
+     "subset": [
+      "M",
+      "R",
+      "Rp_Re"
+     ],
+     "dependent": "R",
+     "latent_scatter": 0.02189102781213646,
+     "latent_scatter_p90": 0.058484912132984734,
+     "latent_median_all": [
+      0.016974236359899978,
+      0.02189102781213646,
+      0.033675768178886616
+     ],
+     "resolvable_frac_all": [
+      0.45845985709443804,
+      0.9860967967296346,
+      0.9966244959224188
+     ],
+     "resolvable_frac": 0.9860967967296346,
+     "naive_spread": 0.019343377876416795,
+     "data_scatter": 0.014221953198856276,
+     "data_scatter_rms": 0.024456634382819836,
+     "data_scatter_p95": 0.05474559394024858,
+     "data_fit_floor": 0.014754679423541169,
+     "decoder_floor": 9.037346734285145e-05,
+     "n_stars": 142561,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.28197000668243244,
+     "rank_deficient_frac": 0.0
+    },
+    {
+     "subset": [
+      "R",
+      "chi",
+      "sigma"
+     ],
+     "dependent": "chi",
+     "latent_scatter": 0.023167195018615805,
+     "latent_scatter_p90": 0.08141268112834772,
+     "latent_median_all": [
+      0.054216513698278276,
+      0.023167195018615805,
+      0.05356169934060321
+     ],
+     "resolvable_frac_all": [
+      0.8415103997343866,
+      0.9671510883925545,
+      0.891873197252561
+     ],
+     "resolvable_frac": 0.9671510883925545,
+     "naive_spread": 0.020854449136411983,
+     "data_scatter": 0.02048780351317255,
+     "data_scatter_rms": 0.02239643573224011,
+     "data_scatter_p95": 0.040197578695369884,
+     "data_fit_floor": 0.019741856941388684,
+     "decoder_floor": 0.0002618772504999678,
+     "n_stars": 139822,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.01969684420119546,
+     "rank_deficient_frac": 0.0029950681671981243
+    },
+    {
+     "subset": [
+      "R",
+      "chi",
+      "M0_M"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.02385351010854186,
+     "latent_scatter_p90": 0.14319047667267928,
+     "latent_median_all": [
+      0.03825633508499122,
+      0.04783156593143882,
+      0.02385351010854186
+     ],
+     "resolvable_frac_all": [
+      0.8688602831826576,
+      0.5634186662608683,
+      0.9330294457394637
+     ],
+     "resolvable_frac": 0.9330294457394637,
+     "naive_spread": 0.011540002312189573,
+     "data_scatter": 0.029931080287043003,
+     "data_scatter_rms": 0.03367204932188389,
+     "data_scatter_p95": 0.07298592245206237,
+     "data_fit_floor": 0.030179657070524987,
+     "decoder_floor": 4.8475446893295406e-05,
+     "n_stars": 134889,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.07049887046727582,
+     "rank_deficient_frac": 0.000408103976592816
+    },
+    {
+     "subset": [
+      "M",
+      "R",
+      "sigma"
+     ],
+     "dependent": "R",
+     "latent_scatter": 0.02480960904932445,
+     "latent_scatter_p90": 0.06164187743726941,
+     "latent_median_all": [
+      0.02510101723865166,
+      0.02480960904932445,
+      0.09728841391439534
+     ],
+     "resolvable_frac_all": [
+      0.5392021913108438,
+      0.9594732000193676,
+      0.5780758243354477
+     ],
+     "resolvable_frac": 0.9594732000193676,
+     "naive_spread": 0.02008479304158852,
+     "data_scatter": 0.017230214362783835,
+     "data_scatter_rms": 0.02396207817522951,
+     "data_scatter_p95": 0.0525962676386254,
+     "data_fit_floor": 0.017409299512039268,
+     "decoder_floor": 9.037346734285145e-05,
+     "n_stars": 138712,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.12437265785520615,
+     "rank_deficient_frac": 0.0005256932579839664
+    },
+    {
+     "subset": [
+      "R",
+      "Rp_Re",
+      "M0_M"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.02491812148813386,
+     "latent_scatter_p90": 0.15979904458681854,
+     "latent_median_all": [
+      0.032879719139325476,
+      0.05286714186986688,
+      0.02491812148813386
+     ],
+     "resolvable_frac_all": [
+      0.918842644790449,
+      0.843786098180133,
+      0.8998761854037117
+     ],
+     "resolvable_frac": 0.8998761854037117,
+     "naive_spread": 0.011549571021162181,
+     "data_scatter": 0.03086982971280813,
+     "data_scatter_rms": 0.03451730023150765,
+     "data_scatter_p95": 0.07575362734496593,
+     "data_fit_floor": 0.03246286188662052,
+     "decoder_floor": 4.8475446893295406e-05,
+     "n_stars": 130096,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.14188296483180535,
+     "rank_deficient_frac": 0.0
+    },
+    {
+     "subset": [
+      "M",
+      "Ibar",
+      "C"
+     ],
+     "dependent": "C",
+     "latent_scatter": 0.02521981997822212,
+     "latent_scatter_p90": 0.14595926359104022,
+     "latent_median_all": [
+      0.06611453176144327,
+      0.03297063458844173,
+      0.02521981997822212
+     ],
+     "resolvable_frac_all": [
+      0.9259533378063374,
+      0.9923705307426801,
+      0.9090619833853263
+     ],
+     "resolvable_frac": 0.9090619833853263,
+     "naive_spread": 0.06152254038062569,
+     "data_scatter": 0.02612698838459834,
+     "data_scatter_rms": 0.03360253002332306,
+     "data_scatter_p95": 0.07269412989154223,
+     "data_fit_floor": 0.025320910001442584,
+     "decoder_floor": 0.0009760965861128515,
+     "n_stars": 131424,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.20575288682312395,
+     "rank_deficient_frac": 0.0
+    },
+    {
+     "subset": [
+      "R",
+      "Ibar",
+      "sigma"
+     ],
+     "dependent": "R",
+     "latent_scatter": 0.029265529629798392,
+     "latent_scatter_p90": 0.054900688634670854,
+     "latent_median_all": [
+      0.029265529629798392,
+      0.08134586627775996,
+      0.12759437208174912
+     ],
+     "resolvable_frac_all": [
+      0.999951580884133,
+      0.46188378028788624,
+      0.5736766018081081
+     ],
+     "resolvable_frac": 0.999951580884133,
+     "naive_spread": 0.01901476266156575,
+     "data_scatter": 0.017931860926179214,
+     "data_scatter_rms": 0.023813900466677848,
+     "data_scatter_p95": 0.05171829387437203,
+     "data_fit_floor": 0.018336106016767335,
+     "decoder_floor": 9.037346734285145e-05,
+     "n_stars": 144564,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.21168660931384023,
+     "rank_deficient_frac": 4.841911586694427e-05
+    },
+    {
+     "subset": [
+      "R",
+      "Rp_Re",
+      "MOmega"
+     ],
+     "dependent": "R",
+     "latent_scatter": 0.030016125289991424,
+     "latent_scatter_p90": 0.05651754384823476,
+     "latent_median_all": [
+      0.030016125289991424,
+      0.034616748632823484,
+      0.11458903965879826
+     ],
+     "resolvable_frac_all": [
+      0.9958982091844146,
+      0.9849485719819328,
+      0.2395016981275636
+     ],
+     "resolvable_frac": 0.9958982091844146,
+     "naive_spread": 0.01911815107890911,
+     "data_scatter": 0.01868978319395169,
+     "data_scatter_rms": 0.02540908150705556,
+     "data_scatter_p95": 0.05530832915576411,
+     "data_fit_floor": 0.019112464777645253,
+     "decoder_floor": 9.037346734285145e-05,
+     "n_stars": 143978,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.12221277044254308,
+     "rank_deficient_frac": 4.150209931452366e-05
+    },
+    {
+     "subset": [
+      "R",
+      "C",
+      "sigma"
+     ],
+     "dependent": "R",
+     "latent_scatter": 0.030244577640557144,
+     "latent_scatter_p90": 0.05752516213615229,
+     "latent_median_all": [
+      0.030244577640557144,
+      0.05762596277828185,
+      0.14420194563386923
+     ],
+     "resolvable_frac_all": [
+      0.9998547426523992,
+      0.5375905264541299,
+      0.5151586417746298
+     ],
+     "resolvable_frac": 0.9998547426523992,
+     "naive_spread": 0.01901731481462355,
+     "data_scatter": 0.017538361410027386,
+     "data_scatter_rms": 0.02386654587402375,
+     "data_scatter_p95": 0.05242377707562523,
+     "data_fit_floor": 0.0181472806572707,
+     "decoder_floor": 9.037346734285145e-05,
+     "n_stars": 144550,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.14332277209752373,
+     "rank_deficient_frac": 0.0001452573476008328
+    },
+    {
+     "subset": [
+      "R",
+      "MOmega",
+      "sigma"
+     ],
+     "dependent": "R",
+     "latent_scatter": 0.03024561611426453,
+     "latent_scatter_p90": 0.057525162136152296,
+     "latent_median_all": [
+      0.03024561611426453,
+      0.08263883802815622,
+      0.11693184026131487
+     ],
+     "resolvable_frac_all": [
+      0.9999239128179234,
+      0.45699344958532484,
+      0.7400031818276142
+     ],
+     "resolvable_frac": 0.9999239128179234,
+     "naive_spread": 0.019014989254842865,
+     "data_scatter": 0.017538361406446438,
+     "data_scatter_rms": 0.023866545874038952,
+     "data_scatter_p95": 0.052423777075432554,
+     "data_fit_floor": 0.018147280653477788,
+     "decoder_floor": 9.037346734285145e-05,
+     "n_stars": 144560,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.1819740058812062,
+     "rank_deficient_frac": 7.60871820766267e-05
+    },
+    {
+     "subset": [
+      "R",
+      "C",
+      "MOmega"
+     ],
+     "dependent": "R",
+     "latent_scatter": 0.030246876587419803,
+     "latent_scatter_p90": 0.05752553918512057,
+     "latent_median_all": [
+      0.030246876587419803,
+      0.044631044854511415,
+      0.09120313834708471
+     ],
+     "resolvable_frac_all": [
+      0.9999861659668952,
+      0.8903583706275809,
+      0.6956166866107311
+     ],
+     "resolvable_frac": 0.9999861659668952,
+     "naive_spread": 0.01901385453224044,
+     "data_scatter": 0.01756098842024803,
+     "data_scatter_rms": 0.023875427662259804,
+     "data_scatter_p95": 0.05248335935175419,
+     "data_fit_floor": 0.018153552424907682,
+     "decoder_floor": 9.037346734285145e-05,
+     "n_stars": 144569,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.22194031261578384,
+     "rank_deficient_frac": 1.383403310484122e-05
+    },
+    {
+     "subset": [
+      "R",
+      "Rp_Re",
+      "Ibar"
+     ],
+     "dependent": "R",
+     "latent_scatter": 0.030390302891584103,
+     "latent_scatter_p90": 0.05660529252192837,
+     "latent_median_all": [
+      0.030390302891584103,
+      0.05045464335280208,
+      0.10044831973532689
+     ],
+     "resolvable_frac_all": [
+      1.0,
+      1.0,
+      0.3627283480089368
+     ],
+     "resolvable_frac": 1.0,
+     "naive_spread": 0.019013851323128893,
+     "data_scatter": 0.01901473616261827,
+     "data_scatter_rms": 0.025457633085746053,
+     "data_scatter_p95": 0.055288931121198814,
+     "data_fit_floor": 0.019356104550081885,
+     "decoder_floor": 9.037346734285145e-05,
+     "n_stars": 144571,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.34408397893052173,
+     "rank_deficient_frac": 0.0
+    },
+    {
+     "subset": [
+      "R",
+      "Rp_Re",
+      "C"
+     ],
+     "dependent": "R",
+     "latent_scatter": 0.030980715044668917,
+     "latent_scatter_p90": 0.05748663087247495,
+     "latent_median_all": [
+      0.030980715044668917,
+      0.055835206637599624,
+      0.06341772841980987
+     ],
+     "resolvable_frac_all": [
+      0.9999792489503427,
+      0.9952895117278016,
+      0.4514114172275214
+     ],
+     "resolvable_frac": 0.9999792489503427,
+     "naive_spread": 0.019013943748815786,
+     "data_scatter": 0.0183850674649926,
+     "data_scatter_rms": 0.025319043284572487,
+     "data_scatter_p95": 0.055315378354592326,
+     "data_fit_floor": 0.018773646408606074,
+     "decoder_floor": 9.037346734285145e-05,
+     "n_stars": 144568,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.33219058899263615,
+     "rank_deficient_frac": 0.0
+    },
+    {
+     "subset": [
+      "M",
+      "R",
+      "chi"
+     ],
+     "dependent": "R",
+     "latent_scatter": 0.03293157755504549,
+     "latent_scatter_p90": 0.0821499885850053,
+     "latent_median_all": [
+      0.033388401214073424,
+      0.03293157755504549,
+      0.03861659341404923
+     ],
+     "resolvable_frac_all": [
+      0.5315035518879997,
+      0.9384731377662187,
+      0.7515269314039469
+     ],
+     "resolvable_frac": 0.9384731377662187,
+     "naive_spread": 0.019526453279103184,
+     "data_scatter": 0.021809633036013694,
+     "data_scatter_rms": 0.030079736219781664,
+     "data_scatter_p95": 0.06497765107272557,
+     "data_fit_floor": 0.021907335298725513,
+     "decoder_floor": 9.037346734285145e-05,
+     "n_stars": 135676,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.26317190531690593,
+     "rank_deficient_frac": 0.0001452573476008328
+    },
+    {
+     "subset": [
+      "M",
+      "R",
+      "TW"
+     ],
+     "dependent": "R",
+     "latent_scatter": 0.03515449201568161,
+     "latent_scatter_p90": 0.10187442375519674,
+     "latent_median_all": [
+      0.0713689114962237,
+      0.03515449201568161,
+      0.06820527511638243
+     ],
+     "resolvable_frac_all": [
+      0.7169072635590817,
+      0.9688388404313452,
+      0.6164721832179344
+     ],
+     "resolvable_frac": 0.9688388404313452,
+     "naive_spread": 0.01912313025142008,
+     "data_scatter": 0.022456434440256634,
+     "data_scatter_rms": 0.031383331877219256,
+     "data_scatter_p95": 0.06772197311056516,
+     "data_fit_floor": 0.02265728608877398,
+     "decoder_floor": 9.037346734285145e-05,
+     "n_stars": 140066,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.16318820410413076,
+     "rank_deficient_frac": 0.0004703571255646015
+    },
+    {
+     "subset": [
+      "R",
+      "TW",
+      "C"
+     ],
+     "dependent": "R",
+     "latent_scatter": 0.035716716703085225,
+     "latent_scatter_p90": 0.07166236203309412,
+     "latent_median_all": [
+      0.035716716703085225,
+      0.09855871765294721,
+      0.0822834264276726
+     ],
+     "resolvable_frac_all": [
+      0.9969772637665922,
+      0.5691182879000629,
+      0.7079843122064591
+     ],
+     "resolvable_frac": 0.9969772637665922,
+     "naive_spread": 0.0190696698228194,
+     "data_scatter": 0.020865350127391137,
+     "data_scatter_rms": 0.028123620528947367,
+     "data_scatter_p95": 0.05963862845010226,
+     "data_fit_floor": 0.020684494777931467,
+     "decoder_floor": 9.037346734285145e-05,
+     "n_stars": 144134,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.17971292573992068,
+     "rank_deficient_frac": 0.0001452573476008328
+    },
+    {
+     "subset": [
+      "R",
+      "Ibar",
+      "MOmega"
+     ],
+     "dependent": "R",
+     "latent_scatter": 0.03572988678786285,
+     "latent_scatter_p90": 0.07488052979889528,
+     "latent_median_all": [
+      0.03572988678786285,
+      0.05086968714833654,
+      0.0585515948308553
+     ],
+     "resolvable_frac_all": [
+      0.9455284946496877,
+      0.8539471954956388,
+      0.7285762704830153
+     ],
+     "resolvable_frac": 0.9455284946496877,
+     "naive_spread": 0.01864638349249806,
+     "data_scatter": 0.02336877623051405,
+     "data_scatter_rms": 0.030199115492645943,
+     "data_scatter_p95": 0.06365463882684708,
+     "data_fit_floor": 0.022888198913633823,
+     "decoder_floor": 9.037346734285145e-05,
+     "n_stars": 136696,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.23923459642660963,
+     "rank_deficient_frac": 0.0
+    },
+    {
+     "subset": [
+      "R",
+      "chi",
+      "C"
+     ],
+     "dependent": "R",
+     "latent_scatter": 0.03609429174254051,
+     "latent_scatter_p90": 0.0768891912061036,
+     "latent_median_all": [
+      0.03609429174254051,
+      0.06425201718110835,
+      0.06318368444251844
+     ],
+     "resolvable_frac_all": [
+      0.9883655781588285,
+      0.7199369168090419,
+      0.5281280478104184
+     ],
+     "resolvable_frac": 0.9883655781588285,
+     "naive_spread": 0.019041201937727355,
+     "data_scatter": 0.020908530942327457,
+     "data_scatter_rms": 0.028942529105385126,
+     "data_scatter_p95": 0.061885226764801016,
+     "data_fit_floor": 0.02074919199612392,
+     "decoder_floor": 9.037346734285145e-05,
+     "n_stars": 142889,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.27799819310500096,
+     "rank_deficient_frac": 0.0001936764634677771
+    },
+    {
+     "subset": [
+      "R",
+      "chi",
+      "MOmega"
+     ],
+     "dependent": "R",
+     "latent_scatter": 0.036199012279439884,
+     "latent_scatter_p90": 0.07942766838739225,
+     "latent_median_all": [
+      0.036199012279439884,
+      0.050920158895207804,
+      0.09513924316909302
+     ],
+     "resolvable_frac_all": [
+      0.9626066085176141,
+      0.8543760505218889,
+      0.4011662089907381
+     ],
+     "resolvable_frac": 0.9626066085176141,
+     "naive_spread": 0.01885225120214648,
+     "data_scatter": 0.02329218556918795,
+     "data_scatter_rms": 0.030125351134146057,
+     "data_scatter_p95": 0.06356944754679716,
+     "data_fit_floor": 0.022873518379869163,
+     "decoder_floor": 9.037346734285145e-05,
+     "n_stars": 139165,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.22469205858226107,
+     "rank_deficient_frac": 2.075104965726183e-05
+    },
+    {
+     "subset": [
+      "R",
+      "chi",
+      "Ibar"
+     ],
+     "dependent": "R",
+     "latent_scatter": 0.03622072185857418,
+     "latent_scatter_p90": 0.07961579039531323,
+     "latent_median_all": [
+      0.03622072185857418,
+      0.058873771121205454,
+      0.09622844792193286
+     ],
+     "resolvable_frac_all": [
+      0.9633467292887232,
+      0.7312254878225923,
+      0.41185299956422794
+     ],
+     "resolvable_frac": 0.9633467292887232,
+     "naive_spread": 0.018878904041925673,
+     "data_scatter": 0.023292185563176696,
+     "data_scatter_rms": 0.030125351133603942,
+     "data_scatter_p95": 0.06356944753502836,
+     "data_fit_floor": 0.022873518360397443,
+     "decoder_floor": 9.037346734285145e-05,
+     "n_stars": 139272,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.34101778514123393,
+     "rank_deficient_frac": 0.0
+    },
+    {
+     "subset": [
+      "R",
+      "TW",
+      "MOmega"
+     ],
+     "dependent": "R",
+     "latent_scatter": 0.03692670740032659,
+     "latent_scatter_p90": 0.09162643401635255,
+     "latent_median_all": [
+      0.03692670740032659,
+      0.08623540004033889,
+      0.12418206584588001
+     ],
+     "resolvable_frac_all": [
+      0.9861728839117112,
+      0.7671939738951795,
+      0.6350097875784216
+     ],
+     "resolvable_frac": 0.9861728839117112,
+     "naive_spread": 0.01869910186817991,
+     "data_scatter": 0.023829892505099995,
+     "data_scatter_rms": 0.0306719098046772,
+     "data_scatter_p95": 0.06462235457729548,
+     "data_fit_floor": 0.023304775922675616,
+     "decoder_floor": 9.037346734285145e-05,
+     "n_stars": 142572,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.19957972809882027,
+     "rank_deficient_frac": 0.00017984243036293587
+    },
+    {
+     "subset": [
+      "R",
+      "Ibar",
+      "TW"
+     ],
+     "dependent": "R",
+     "latent_scatter": 0.03727288984856292,
+     "latent_scatter_p90": 0.09496078319893142,
+     "latent_median_all": [
+      0.03727288984856292,
+      0.12378710814153283,
+      0.09017866821777587
+     ],
+     "resolvable_frac_all": [
+      0.9918725055509058,
+      0.6213210118211813,
+      0.5909483921395023
+     ],
+     "resolvable_frac": 0.9918725055509058,
+     "naive_spread": 0.018810504308827167,
+     "data_scatter": 0.023740113328528604,
+     "data_scatter_rms": 0.03055531045655621,
+     "data_scatter_p95": 0.06442841097043583,
+     "data_fit_floor": 0.02320762510762979,
+     "decoder_floor": 9.037346734285145e-05,
+     "n_stars": 143396,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.2574745913071006,
+     "rank_deficient_frac": 3.458508276210305e-05
+    },
+    {
+     "subset": [
+      "TW",
+      "C",
+      "sigma"
+     ],
+     "dependent": "TW",
+     "latent_scatter": 0.042036861785247695,
+     "latent_scatter_p90": 0.0691197202527831,
+     "latent_median_all": [
+      0.042036861785247695,
+      0.10383024909688374,
+      0.05418984284084795
+     ],
+     "resolvable_frac_all": [
+      0.9997302363544556,
+      0.8270815032060371,
+      0.974116524060842
+     ],
+     "resolvable_frac": 0.9997302363544556,
+     "naive_spread": 0.05086075083776761,
+     "data_scatter": 0.03778154388461067,
+     "data_scatter_rms": 0.03611727618713446,
+     "data_scatter_p95": 0.07060663451408611,
+     "data_fit_floor": 0.03388861374887999,
+     "decoder_floor": 0.0015234068588765427,
+     "n_stars": 144532,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.11576686583172142,
+     "rank_deficient_frac": 0.0002697636455444038
+    },
+    {
+     "subset": [
+      "TW",
+      "MOmega",
+      "sigma"
+     ],
+     "dependent": "TW",
+     "latent_scatter": 0.04204038687813158,
+     "latent_scatter_p90": 0.0691346332731094,
+     "latent_median_all": [
+      0.04204038687813158,
+      0.14397700532519353,
+      0.053862843280435446
+     ],
+     "resolvable_frac_all": [
+      0.9998962447517137,
+      0.7385713594012631,
+      0.9297161948108542
+     ],
+     "resolvable_frac": 0.9998962447517137,
+     "naive_spread": 0.05085789416722358,
+     "data_scatter": 0.03778154394011435,
+     "data_scatter_rms": 0.03611727618889461,
+     "data_scatter_p95": 0.07060663453603411,
+     "data_fit_floor": 0.033888613757323396,
+     "decoder_floor": 0.0015234068588765427,
+     "n_stars": 144556,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.15201462048431702,
+     "rank_deficient_frac": 0.00010375524828630915
+    },
+    {
+     "subset": [
+      "Ibar",
+      "TW",
+      "sigma"
+     ],
+     "dependent": "TW",
+     "latent_scatter": 0.04438008181289559,
+     "latent_scatter_p90": 0.06516717646756855,
+     "latent_median_all": [
+      0.15278478026500664,
+      0.04438008181289559,
+      0.054193343660722024
+     ],
+     "resolvable_frac_all": [
+      0.7370357817266256,
+      0.9999723319337903,
+      0.9313762787834351
+     ],
+     "resolvable_frac": 0.9999723319337903,
+     "naive_spread": 0.05085594849189788,
+     "data_scatter": 0.041996884785357014,
+     "data_scatter_rms": 0.039602722846484605,
+     "data_scatter_p95": 0.07700229298944294,
+     "data_fit_floor": 0.038452165669447855,
+     "decoder_floor": 0.0015234068588765427,
+     "n_stars": 144567,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.17042154021878314,
+     "rank_deficient_frac": 2.766806620968244e-05
+    },
+    {
+     "subset": [
+      "R",
+      "TW",
+      "sigma"
+     ],
+     "dependent": "R",
+     "latent_scatter": 0.04662179639706687,
+     "latent_scatter_p90": 0.13345616074811714,
+     "latent_median_all": [
+      0.04662179639706687,
+      0.05410961270673533,
+      0.07190867602737148
+     ],
+     "resolvable_frac_all": [
+      0.9536421550656771,
+      0.7633411956754812,
+      0.8448167336464436
+     ],
+     "resolvable_frac": 0.9536421550656771,
+     "naive_spread": 0.019904976021439244,
+     "data_scatter": 0.023667217770963905,
+     "data_scatter_rms": 0.02797743388789992,
+     "data_scatter_p95": 0.05829068273305893,
+     "data_fit_floor": 0.02342369809001684,
+     "decoder_floor": 9.037346734285145e-05,
+     "n_stars": 137869,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.03246020626916155,
+     "rank_deficient_frac": 0.0013903203270365426
+    },
+    {
+     "subset": [
+      "M",
+      "Rp_Re",
+      "MOmega"
+     ],
+     "dependent": "Rp_Re",
+     "latent_scatter": 0.04676277341954252,
+     "latent_scatter_p90": 0.2385419500046298,
+     "latent_median_all": [
+      0.05132148027412656,
+      0.04676277341954252,
+      0.09614268901840445
+     ],
+     "resolvable_frac_all": [
+      0.9440966722233366,
+      0.7623797303746948,
+      0.8145686202627083
+     ],
+     "resolvable_frac": 0.7623797303746948,
+     "naive_spread": 0.004787481592010812,
+     "data_scatter": 0.03977356671988964,
+     "data_scatter_rms": 0.0626892200524583,
+     "data_scatter_p95": 0.1357337310910225,
+     "data_fit_floor": 0.0417980315297842,
+     "decoder_floor": 6.359411859402655e-05,
+     "n_stars": 110218,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.18399192173734488,
+     "rank_deficient_frac": 0.002185777230564913
+    },
+    {
+     "subset": [
+      "M",
+      "TW",
+      "sigma"
+     ],
+     "dependent": "TW",
+     "latent_scatter": 0.047051563114113404,
+     "latent_scatter_p90": 0.06669569455673655,
+     "latent_median_all": [
+      0.10579136261838301,
+      0.047051563114113404,
+      0.056605174100072625
+     ],
+     "resolvable_frac_all": [
+      0.8691023787619924,
+      0.9607113459822509,
+      0.8979947569014533
+     ],
+     "resolvable_frac": 0.9607113459822509,
+     "naive_spread": 0.051271879499292614,
+     "data_scatter": 0.04447133567475123,
+     "data_scatter_rms": 0.039456462993723386,
+     "data_scatter_p95": 0.07576797608393415,
+     "data_fit_floor": 0.04141432872975213,
+     "decoder_floor": 0.0015234068588765427,
+     "n_stars": 138891,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.09883166998585254,
+     "rank_deficient_frac": 0.0024762919257665782
+    },
+    {
+     "subset": [
+      "M",
+      "R",
+      "MOmega"
+     ],
+     "dependent": "M",
+     "latent_scatter": 0.05077748982192646,
+     "latent_scatter_p90": 0.1394295880620744,
+     "latent_median_all": [
+      0.05077748982192646,
+      0.05841449631453638,
+      0.1114974014537414
+     ],
+     "resolvable_frac_all": [
+      0.8967773619882272,
+      0.7744222561924591,
+      0.7503026194741684
+     ],
+     "resolvable_frac": 0.8967773619882272,
+     "naive_spread": 0.021823318514928473,
+     "data_scatter": 0.050191593410910715,
+     "data_scatter_rms": 0.11947979939464562,
+     "data_scatter_p95": 0.2924849144308155,
+     "data_fit_floor": 0.05286305903785396,
+     "decoder_floor": 0.0005039095134295633,
+     "n_stars": 129648,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.16520894184791743,
+     "rank_deficient_frac": 3.458508276210305e-05
+    },
+    {
+     "subset": [
+      "M",
+      "C",
+      "MOmega"
+     ],
+     "dependent": "M",
+     "latent_scatter": 0.05153078582685948,
+     "latent_scatter_p90": 0.06421832087682879,
+     "latent_median_all": [
+      0.05153078582685948,
+      0.08507583548310355,
+      0.1287788778274907
+     ],
+     "resolvable_frac_all": [
+      0.9999792489503427,
+      0.7711297563135069,
+      0.6833735673129466
+     ],
+     "resolvable_frac": 0.9999792489503427,
+     "naive_spread": 0.023963207489901855,
+     "data_scatter": 0.03687496395930648,
+     "data_scatter_rms": 0.04265260733987914,
+     "data_scatter_p95": 0.08775255875661969,
+     "data_fit_floor": 0.03844702762551606,
+     "decoder_floor": 0.0005039095134295633,
+     "n_stars": 144568,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.20495444072208518,
+     "rank_deficient_frac": 2.075104965726183e-05
+    },
+    {
+     "subset": [
+      "M",
+      "MOmega",
+      "sigma"
+     ],
+     "dependent": "M",
+     "latent_scatter": 0.051531889558494956,
+     "latent_scatter_p90": 0.06421835724371823,
+     "latent_median_all": [
+      0.051531889558494956,
+      0.09140653200431002,
+      0.21695881369820857
+     ],
+     "resolvable_frac_all": [
+      0.9998547426523992,
+      0.9394899391994245,
+      0.5354531683394318
+     ],
+     "resolvable_frac": 0.9998547426523992,
+     "naive_spread": 0.023965196642511878,
+     "data_scatter": 0.036887492057062626,
+     "data_scatter_rms": 0.04265166960010237,
+     "data_scatter_p95": 0.08774395477394137,
+     "data_fit_floor": 0.038440706479275104,
+     "decoder_floor": 0.0005039095134295633,
+     "n_stars": 144550,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.20983951293252356,
+     "rank_deficient_frac": 0.0001452573476008328
+    },
+    {
+     "subset": [
+      "M",
+      "C",
+      "sigma"
+     ],
+     "dependent": "M",
+     "latent_scatter": 0.05153465805748812,
+     "latent_scatter_p90": 0.06421850080799862,
+     "latent_median_all": [
+      0.05153465805748812,
+      0.061113571108451434,
+      0.2242542319486463
+     ],
+     "resolvable_frac_all": [
+      0.9997440703875604,
+      0.9578200330633391,
+      0.47416148466843283
+     ],
+     "resolvable_frac": 0.9997440703875604,
+     "naive_spread": 0.02396616679799487,
+     "data_scatter": 0.03688749211318241,
+     "data_scatter_rms": 0.042651669601244335,
+     "data_scatter_p95": 0.087743954778991,
+     "data_fit_floor": 0.038440706450336815,
+     "decoder_floor": 0.0005039095134295633,
+     "n_stars": 144534,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.18814782951884723,
+     "rank_deficient_frac": 0.00025592961243956256
+    },
+    {
+     "subset": [
+      "M",
+      "Rp_Re",
+      "C"
+     ],
+     "dependent": "M",
+     "latent_scatter": 0.051915288505438584,
+     "latent_scatter_p90": 0.06479841493824436,
+     "latent_median_all": [
+      0.051915288505438584,
+      0.08771130844701,
+      0.05923549284839555
+     ],
+     "resolvable_frac_all": [
+      0.9999792489503427,
+      0.9968389234355438,
+      0.9842637873432432
+     ],
+     "resolvable_frac": 0.9999792489503427,
+     "naive_spread": 0.023963207489901855,
+     "data_scatter": 0.036958199607082215,
+     "data_scatter_rms": 0.0425476018899377,
+     "data_scatter_p95": 0.08639273547179549,
+     "data_fit_floor": 0.038129982721665096,
+     "decoder_floor": 0.0005039095134295633,
+     "n_stars": 144568,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.28987342230517976,
+     "rank_deficient_frac": 0.0
+    },
+    {
+     "subset": [
+      "M",
+      "Ibar",
+      "MOmega"
+     ],
+     "dependent": "M",
+     "latent_scatter": 0.05231508293329459,
+     "latent_scatter_p90": 0.06376178748580834,
+     "latent_median_all": [
+      0.05231508293329459,
+      0.12273319566088323,
+      0.16474156472854565
+     ],
+     "resolvable_frac_all": [
+      0.9999446638675806,
+      0.8626972214344509,
+      0.6745682052417151
+     ],
+     "resolvable_frac": 0.9999446638675806,
+     "naive_spread": 0.02395981395284054,
+     "data_scatter": 0.03418114727139473,
+     "data_scatter_rms": 0.04300316822604239,
+     "data_scatter_p95": 0.09130543656647205,
+     "data_fit_floor": 0.03811980236917734,
+     "decoder_floor": 0.0005039095134295633,
+     "n_stars": 144563,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.17637278742720885,
+     "rank_deficient_frac": 6.91701655242061e-06
+    },
+    {
+     "subset": [
+      "M",
+      "chi",
+      "Ibar"
+     ],
+     "dependent": "M",
+     "latent_scatter": 0.05231516210130397,
+     "latent_scatter_p90": 0.06376195632350894,
+     "latent_median_all": [
+      0.05231516210130397,
+      0.16240008686847018,
+      0.09109716317634586
+     ],
+     "resolvable_frac_all": [
+      0.999951580884133,
+      0.6610177698155232,
+      0.9443249337695665
+     ],
+     "resolvable_frac": 0.999951580884133,
+     "naive_spread": 0.02396004859670914,
+     "data_scatter": 0.034158601073513505,
+     "data_scatter_rms": 0.04301055108608702,
+     "data_scatter_p95": 0.09123522718893096,
+     "data_fit_floor": 0.038111335654541285,
+     "decoder_floor": 0.0005039095134295633,
+     "n_stars": 144564,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.2867835410051899,
+     "rank_deficient_frac": 6.91701655242061e-06
+    },
+    {
+     "subset": [
+      "M",
+      "chi",
+      "MOmega"
+     ],
+     "dependent": "M",
+     "latent_scatter": 0.05231540837051403,
+     "latent_scatter_p90": 0.06376205997929486,
+     "latent_median_all": [
+      0.05231540837051403,
+      0.12263629934809325,
+      0.091116731923765
+     ],
+     "resolvable_frac_all": [
+      0.9999239128179234,
+      0.8616112498357209,
+      0.9456530009476313
+     ],
+     "resolvable_frac": 0.9999239128179234,
+     "naive_spread": 0.023961286520856804,
+     "data_scatter": 0.03415860126710613,
+     "data_scatter_rms": 0.04301055107892672,
+     "data_scatter_p95": 0.09123522696609143,
+     "data_fit_floor": 0.03811133616681327,
+     "decoder_floor": 0.0005039095134295633,
+     "n_stars": 144560,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.17965277894122272,
+     "rank_deficient_frac": 3.458508276210305e-05
+    },
+    {
+     "subset": [
+      "M",
+      "Ibar",
+      "TW"
+     ],
+     "dependent": "M",
+     "latent_scatter": 0.05231739981932377,
+     "latent_scatter_p90": 0.06377290945319891,
+     "latent_median_all": [
+      0.05231739981932377,
+      0.09448858266447693,
+      0.26829844532049435
+     ],
+     "resolvable_frac_all": [
+      0.9999377468510282,
+      0.9564227957197502,
+      0.47524053925061044
+     ],
+     "resolvable_frac": 0.9999377468510282,
+     "naive_spread": 0.023962393543512962,
+     "data_scatter": 0.034336942924851975,
+     "data_scatter_rms": 0.04302764778741417,
+     "data_scatter_p95": 0.0913257801198597,
+     "data_fit_floor": 0.03822190315503976,
+     "decoder_floor": 0.0005039095134295633,
+     "n_stars": 144562,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.24117163003367145,
+     "rank_deficient_frac": 3.458508276210305e-05
+    },
+    {
+     "subset": [
+      "M",
+      "TW",
+      "MOmega"
+     ],
+     "dependent": "M",
+     "latent_scatter": 0.052353115784707825,
+     "latent_scatter_p90": 0.0637501620689543,
+     "latent_median_all": [
+      0.052353115784707825,
+      0.20561532570228286,
+      0.08569184300569264
+     ],
+     "resolvable_frac_all": [
+      0.999737153371008,
+      0.7210090543746671,
+      0.9521065773910397
+     ],
+     "resolvable_frac": 0.999737153371008,
+     "naive_spread": 0.023966696373567787,
+     "data_scatter": 0.03396144326403737,
+     "data_scatter_rms": 0.04299244415779541,
+     "data_scatter_p95": 0.09143103286623955,
+     "data_fit_floor": 0.03799343348890543,
+     "decoder_floor": 0.0005039095134295633,
+     "n_stars": 144533,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.1851878571469426,
+     "rank_deficient_frac": 0.00024901259588714194
+    },
+    {
+     "subset": [
+      "M",
+      "Rp_Re",
+      "Ibar"
+     ],
+     "dependent": "M",
+     "latent_scatter": 0.053233592429591636,
+     "latent_scatter_p90": 0.0640276548176082,
+     "latent_median_all": [
+      0.053233592429591636,
+      0.13878806743591138,
+      0.08902331482284481
+     ],
+     "resolvable_frac_all": [
+      1.0,
+      0.8865816795899593,
+      0.9556273388162217
+     ],
+     "resolvable_frac": 1.0,
+     "naive_spread": 0.023961829153015167,
+     "data_scatter": 0.034836258065876854,
+     "data_scatter_rms": 0.043817165986945274,
+     "data_scatter_p95": 0.09309693948565645,
+     "data_fit_floor": 0.0387852612658737,
+     "decoder_floor": 0.0005039095134295633,
+     "n_stars": 144571,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.2931857326925834,
+     "rank_deficient_frac": 0.0
+    },
+    {
+     "subset": [
+      "M",
+      "Ibar",
+      "sigma"
+     ],
+     "dependent": "M",
+     "latent_scatter": 0.05375923522993439,
+     "latent_scatter_p90": 0.0640863749060228,
+     "latent_median_all": [
+      0.05375923522993439,
+      0.09098915072710462,
+      0.2812680775935106
+     ],
+     "resolvable_frac_all": [
+      0.999951580884133,
+      0.9308160004426891,
+      0.13143023151254402
+     ],
+     "resolvable_frac": 0.999951580884133,
+     "naive_spread": 0.023963207489901855,
+     "data_scatter": 0.03521776671465488,
+     "data_scatter_rms": 0.04426133658488111,
+     "data_scatter_p95": 0.0940146687938771,
+     "data_fit_floor": 0.03927168034480719,
+     "decoder_floor": 0.0005039095134295633,
+     "n_stars": 144564,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.243971002983228,
+     "rank_deficient_frac": 4.841911586694427e-05
+    },
+    {
+     "subset": [
+      "M",
+      "chi",
+      "C"
+     ],
+     "dependent": "M",
+     "latent_scatter": 0.0544046103505609,
+     "latent_scatter_p90": 0.07458782095339217,
+     "latent_median_all": [
+      0.0544046103505609,
+      0.08661225720792977,
+      0.06450330666953509
+     ],
+     "resolvable_frac_all": [
+      0.9884624163905624,
+      0.6825850274259706,
+      0.9357339992114602
+     ],
+     "resolvable_frac": 0.9884624163905624,
+     "naive_spread": 0.023966696373567787,
+     "data_scatter": 0.03750368739159384,
+     "data_scatter_rms": 0.04336740106817717,
+     "data_scatter_p95": 0.08779754849873345,
+     "data_fit_floor": 0.03827750858915595,
+     "decoder_floor": 0.0005039095134295633,
+     "n_stars": 142903,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.2847521463647531,
+     "rank_deficient_frac": 9.683823173388854e-05
+    },
+    {
+     "subset": [
+      "M",
+      "TW",
+      "C"
+     ],
+     "dependent": "M",
+     "latent_scatter": 0.054796415583215755,
+     "latent_scatter_p90": 0.071361001640157,
+     "latent_median_all": [
+      0.054796415583215755,
+      0.13646679226305372,
+      0.06763332752951803
+     ],
+     "resolvable_frac_all": [
+      0.9969495957003826,
+      0.5274570972048336,
+      0.9652004897247719
+     ],
+     "resolvable_frac": 0.9969495957003826,
+     "naive_spread": 0.024014638608463243,
+     "data_scatter": 0.03749495004852506,
+     "data_scatter_rms": 0.04306647456366976,
+     "data_scatter_p95": 0.08691354185418732,
+     "data_fit_floor": 0.03827381804632696,
+     "decoder_floor": 0.0005039095134295633,
+     "n_stars": 144130,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.2203042749992383,
+     "rank_deficient_frac": 0.0002144275131250389
+    },
+    {
+     "subset": [
+      "M",
+      "R",
+      "Ibar"
+     ],
+     "dependent": "M",
+     "latent_scatter": 0.058285606660311955,
+     "latent_scatter_p90": 0.06654247396966408,
+     "latent_median_all": [
+      0.058285606660311955,
+      0.0812736396797512,
+      0.0917733906033936
+     ],
+     "resolvable_frac_all": [
+      1.0,
+      0.9022763901474016,
+      0.9911047167135871
+     ],
+     "resolvable_frac": 1.0,
+     "naive_spread": 0.023961829153015167,
+     "data_scatter": 0.04031648501463348,
+     "data_scatter_rms": 0.04575311599098996,
+     "data_scatter_p95": 0.09703458238047258,
+     "data_fit_floor": 0.04468440487380887,
+     "decoder_floor": 0.0005039095134295633,
+     "n_stars": 144571,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.2678772553451884,
+     "rank_deficient_frac": 0.0
+    },
+    {
+     "subset": [
+      "M",
+      "R",
+      "C"
+     ],
+     "dependent": "M",
+     "latent_scatter": 0.060477619265546144,
+     "latent_scatter_p90": 0.06628916642949713,
+     "latent_median_all": [
+      0.060477619265546144,
+      0.060477619265546144,
+      0.060477619265546144
+     ],
+     "resolvable_frac_all": [
+      0.9989278624343748,
+      0.9989278624343748,
+      0.9989278624343748
+     ],
+     "resolvable_frac": 0.9989278624343748,
+     "naive_spread": 0.023978330488849176,
+     "data_scatter": 0.04043175427001705,
+     "data_scatter_rms": 0.043728215322041665,
+     "data_scatter_p95": 0.09164657368737616,
+     "data_fit_floor": 0.04541870361516579,
+     "decoder_floor": 0.0005039095134295633,
+     "n_stars": 144416,
+     "u_min": 0.0,
+     "sv_ratio_median": 0.27432469440725227,
+     "rank_deficient_frac": 0.0010721375656251946
+    }
+   ],
+   "spearman_latent_vs_data": 0.9583958746471208
+  },
+  "static": {
+   "n_stars": 5201,
+   "floor": {
+    "M": 0.0006277241384665715,
+    "R": 0.00010459243237267643,
+    "M0_M": 5.902811126684919e-05,
+    "C": 0.001029547168120613
+   },
+   "candidates": [
+    {
+     "subset": [
+      "M0_M",
+      "C"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.0036388867125209806,
+     "latent_scatter_p90": 0.0087491797181999,
+     "latent_median_all": [
+      0.0036388867125209806,
+      0.02043003146299655
+     ],
+     "resolvable_frac_all": [
+      1.0,
+      0.7187079407806191
+     ],
+     "resolvable_frac": 1.0,
+     "naive_spread": 0.01312529038225228,
+     "data_scatter": 0.0032310870443829575,
+     "data_scatter_rms": 0.003945901551317999,
+     "data_scatter_p95": 0.008094997510906005,
+     "data_fit_floor": 0.0028054857510329094,
+     "decoder_floor": 5.902811126684919e-05,
+     "n_stars": 5201,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "M",
+      "M0_M"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.011259463572904234,
+     "latent_scatter_p90": 0.013558692107664996,
+     "latent_median_all": [
+      0.05633347391968879,
+      0.011259463572904234
+     ],
+     "resolvable_frac_all": [
+      0.8206114208805999,
+      1.0
+     ],
+     "resolvable_frac": 1.0,
+     "naive_spread": 0.01312529038225228,
+     "data_scatter": 0.008306748704265487,
+     "data_scatter_rms": 0.009351968409305337,
+     "data_scatter_p95": 0.01975877489811631,
+     "data_fit_floor": 0.009316029433698747,
+     "decoder_floor": 5.902811126684919e-05,
+     "n_stars": 5201,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "M",
+      "R"
+     ],
+     "dependent": "M",
+     "latent_scatter": 0.014606683326648683,
+     "latent_scatter_p90": 0.1612070582673875,
+     "latent_median_all": [
+      0.014606683326648683,
+      0.01812119390881587
+     ],
+     "resolvable_frac_all": [
+      0.5018265718131129,
+      0.9805806575658528
+     ],
+     "resolvable_frac": 0.5018265718131129,
+     "naive_spread": 0.003641415824835453,
+     "data_scatter": 0.1867215656740627,
+     "data_scatter_rms": 0.2377790122437745,
+     "data_scatter_p95": 0.5363890690064813,
+     "data_fit_floor": 0.18346989016837476,
+     "decoder_floor": 0.0006277241384665715,
+     "n_stars": 2610,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "R",
+      "M0_M"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.025553423726305036,
+     "latent_scatter_p90": 0.17333998071955808,
+     "latent_median_all": [
+      0.03301109246674154,
+      0.025553423726305036
+     ],
+     "resolvable_frac_all": [
+      0.921361276677562,
+      0.9225149009805806
+     ],
+     "resolvable_frac": 0.9225149009805806,
+     "naive_spread": 0.013162202563765778,
+     "data_scatter": 0.02817420476931864,
+     "data_scatter_rms": 0.032469216827022446,
+     "data_scatter_p95": 0.07158164959956287,
+     "data_fit_floor": 0.029427074337029697,
+     "decoder_floor": 5.902811126684919e-05,
+     "n_stars": 4798,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "R",
+      "C"
+     ],
+     "dependent": "R",
+     "latent_scatter": 0.03112644807004352,
+     "latent_scatter_p90": 0.057030560076694915,
+     "latent_median_all": [
+      0.03112644807004352,
+      0.06915271779396126
+     ],
+     "resolvable_frac_all": [
+      1.0,
+      0.5181695827725438
+     ],
+     "resolvable_frac": 1.0,
+     "naive_spread": 0.01883285338246315,
+     "data_scatter": 0.01775548820156721,
+     "data_scatter_rms": 0.024291894337624863,
+     "data_scatter_p95": 0.053330775213209405,
+     "data_fit_floor": 0.01815221778187133,
+     "decoder_floor": 0.00010459243237267643,
+     "n_stars": 5201,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "M",
+      "C"
+     ],
+     "dependent": "M",
+     "latent_scatter": 0.050730684346339684,
+     "latent_scatter_p90": 0.0643384614677956,
+     "latent_median_all": [
+      0.050730684346339684,
+      0.05676981529410971
+     ],
+     "resolvable_frac_all": [
+      1.0,
+      0.9790424918284946
+     ],
+     "resolvable_frac": 1.0,
+     "naive_spread": 0.013804561729832326,
+     "data_scatter": 0.03451086373218859,
+     "data_scatter_rms": 0.04166819023718317,
+     "data_scatter_p95": 0.08568832872590382,
+     "data_fit_floor": 0.0360078597653718,
+     "decoder_floor": 0.0006277241384665715,
+     "n_stars": 5201,
+     "u_min": 0.0
+    }
+   ],
+   "spearman_latent_vs_data": 0.6
+  },
+  "kepler": {
+   "n_stars": 4813,
+   "floor": {
+    "M": 0.0005148946627822518,
+    "R": 0.00010682929040765999,
+    "Rp_Re": 0.0001012273380500425,
+    "chi": 0.00012796745410879778,
+    "Ibar": 0.0007291224660695648,
+    "TW": 0.00032548815261836583,
+    "M0_M": 4.882033257305976e-05,
+    "C": 0.0009839580000165337,
+    "MOmega": 0.0007481743893120255,
+    "sigma": 0.0029756026112154094
+   },
+   "candidates": [
+    {
+     "subset": [
+      "M0_M",
+      "MOmega"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.0017519332837465332,
+     "latent_scatter_p90": 0.006298564200349394,
+     "latent_median_all": [
+      0.0017519332837465332,
+      0.016661024367692966
+     ],
+     "resolvable_frac_all": [
+      1.0,
+      0.1441928111365053
+     ],
+     "resolvable_frac": 1.0,
+     "naive_spread": 0.010422478614238078,
+     "data_scatter": 0.0014694048413981522,
+     "data_scatter_rms": 0.0022651203542284988,
+     "data_scatter_p95": 0.0047893829375590825,
+     "data_fit_floor": 0.0012999376324772925,
+     "decoder_floor": 4.882033257305976e-05,
+     "n_stars": 4813,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "M0_M",
+      "C"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.002014596169606443,
+     "latent_scatter_p90": 0.006409335841708542,
+     "latent_median_all": [
+      0.002014596169606443,
+      0.014717113985290946
+     ],
+     "resolvable_frac_all": [
+      1.0,
+      0.6162476625805111
+     ],
+     "resolvable_frac": 1.0,
+     "naive_spread": 0.010422478614238078,
+     "data_scatter": 0.0017061487135153874,
+     "data_scatter_rms": 0.0025004765352421277,
+     "data_scatter_p95": 0.0052195613775864284,
+     "data_fit_floor": 0.0015103894066822996,
+     "decoder_floor": 4.882033257305976e-05,
+     "n_stars": 4813,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "C",
+      "MOmega"
+     ],
+     "dependent": "C",
+     "latent_scatter": 0.0031271807390434187,
+     "latent_scatter_p90": 0.006429585339132444,
+     "latent_median_all": [
+      0.0031271807390434187,
+      0.004510736008041855
+     ],
+     "resolvable_frac_all": [
+      0.9997922293787659,
+      1.0
+     ],
+     "resolvable_frac": 0.9997922293787659,
+     "naive_spread": 0.0643857881487314,
+     "data_scatter": 0.001731947956010448,
+     "data_scatter_rms": 0.001743837694799926,
+     "data_scatter_p95": 0.0034808959748438444,
+     "data_fit_floor": 0.0015902000932303862,
+     "decoder_floor": 0.0009839580000165337,
+     "n_stars": 4812,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "Ibar",
+      "M0_M"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.004111527904098364,
+     "latent_scatter_p90": 0.00783240130508798,
+     "latent_median_all": [
+      0.0398120220707569,
+      0.004111527904098364
+     ],
+     "resolvable_frac_all": [
+      0.20195304383960108,
+      1.0
+     ],
+     "resolvable_frac": 1.0,
+     "naive_spread": 0.010422478614238078,
+     "data_scatter": 0.003869907585513917,
+     "data_scatter_rms": 0.004274254183900316,
+     "data_scatter_p95": 0.008570450734125587,
+     "data_fit_floor": 0.0034222253323337635,
+     "decoder_floor": 4.882033257305976e-05,
+     "n_stars": 4813,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "Ibar",
+      "sigma"
+     ],
+     "dependent": "sigma",
+     "latent_scatter": 0.008622700325650025,
+     "latent_scatter_p90": 0.018777932981867796,
+     "latent_median_all": [
+      0.07141322661530086,
+      0.008622700325650025
+     ],
+     "resolvable_frac_all": [
+      0.3264076459588614,
+      0.9997922293787659
+     ],
+     "resolvable_frac": 0.9997922293787659,
+     "naive_spread": 0.009817651663330118,
+     "data_scatter": 0.0036692047343301923,
+     "data_scatter_rms": 0.003507749737160273,
+     "data_scatter_p95": 0.006662779835290654,
+     "data_fit_floor": 0.003431659189165211,
+     "decoder_floor": 0.0029756026112154094,
+     "n_stars": 4812,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "C",
+      "sigma"
+     ],
+     "dependent": "sigma",
+     "latent_scatter": 0.009021472016083703,
+     "latent_scatter_p90": 0.018374842814350294,
+     "latent_median_all": [
+      0.058470894832296505,
+      0.009021472016083703
+     ],
+     "resolvable_frac_all": [
+      0.5807188863494702,
+      1.0
+     ],
+     "resolvable_frac": 1.0,
+     "naive_spread": 0.009819337899201672,
+     "data_scatter": 0.005050254034325793,
+     "data_scatter_rms": 0.005033341149540085,
+     "data_scatter_p95": 0.00995778555517962,
+     "data_fit_floor": 0.004628714509882682,
+     "decoder_floor": 0.0029756026112154094,
+     "n_stars": 4813,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "MOmega",
+      "sigma"
+     ],
+     "dependent": "sigma",
+     "latent_scatter": 0.009381542217130256,
+     "latent_scatter_p90": 0.019288756017397348,
+     "latent_median_all": [
+      0.07881428187065408,
+      0.009381542217130256
+     ],
+     "resolvable_frac_all": [
+      0.33492624142946187,
+      0.9997922293787659
+     ],
+     "resolvable_frac": 0.9997922293787659,
+     "naive_spread": 0.009817651663330118,
+     "data_scatter": 0.005195843868045088,
+     "data_scatter_rms": 0.005231513084398039,
+     "data_scatter_p95": 0.010442687924539302,
+     "data_fit_floor": 0.004770600279716605,
+     "decoder_floor": 0.0029756026112154094,
+     "n_stars": 4812,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "M",
+      "M0_M"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.009530905634511781,
+     "latent_scatter_p90": 0.012041652429241217,
+     "latent_median_all": [
+      0.051305697375925996,
+      0.009530905634511781
+     ],
+     "resolvable_frac_all": [
+      0.7739455640972367,
+      0.9987533762725951
+     ],
+     "resolvable_frac": 0.9987533762725951,
+     "naive_spread": 0.010423978840325284,
+     "data_scatter": 0.00688622158002437,
+     "data_scatter_rms": 0.007730930908980969,
+     "data_scatter_p95": 0.016643710688773853,
+     "data_fit_floor": 0.0077714968234660715,
+     "decoder_floor": 4.882033257305976e-05,
+     "n_stars": 4807,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "M0_M",
+      "sigma"
+     ],
+     "dependent": "sigma",
+     "latent_scatter": 0.011118538195315433,
+     "latent_scatter_p90": 0.024676568707402587,
+     "latent_median_all": [
+      0.011692782213209192,
+      0.011118538195315433
+     ],
+     "resolvable_frac_all": [
+      0.9596924994805734,
+      0.9684188655724081
+     ],
+     "resolvable_frac": 0.9684188655724081,
+     "naive_spread": 0.009766899038621803,
+     "data_scatter": 0.006279518863181726,
+     "data_scatter_rms": 0.006780141234891436,
+     "data_scatter_p95": 0.013871393183257526,
+     "data_fit_floor": 0.005605380277356949,
+     "decoder_floor": 0.0029756026112154094,
+     "n_stars": 4661,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "R",
+      "M0_M"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.012354111748427266,
+     "latent_scatter_p90": 0.1508752981830657,
+     "latent_median_all": [
+      0.0322182793857845,
+      0.012354111748427266
+     ],
+     "resolvable_frac_all": [
+      0.8809474340328277,
+      0.9470184915852898
+     ],
+     "resolvable_frac": 0.9470184915852898,
+     "naive_spread": 0.010349499532985935,
+     "data_scatter": 0.03172906832897436,
+     "data_scatter_rms": 0.03771616065943132,
+     "data_scatter_p95": 0.08989735239839525,
+     "data_fit_floor": 0.03382766630741487,
+     "decoder_floor": 4.882033257305976e-05,
+     "n_stars": 4558,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "Rp_Re",
+      "M0_M"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.01243893907185925,
+     "latent_scatter_p90": 0.041515482896445466,
+     "latent_median_all": [
+      0.01746622070257674,
+      0.01243893907185925
+     ],
+     "resolvable_frac_all": [
+      0.9272802825680448,
+      0.9582381051319343
+     ],
+     "resolvable_frac": 0.9582381051319343,
+     "naive_spread": 0.010356457843271666,
+     "data_scatter": 0.03939373254868804,
+     "data_scatter_rms": 0.04048928476365689,
+     "data_scatter_p95": 0.09021188775454134,
+     "data_fit_floor": 0.040855397018292466,
+     "decoder_floor": 4.882033257305976e-05,
+     "n_stars": 4612,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "M",
+      "sigma"
+     ],
+     "dependent": "sigma",
+     "latent_scatter": 0.012738129064442754,
+     "latent_scatter_p90": 0.029345220633203682,
+     "latent_median_all": [
+      0.05092196396039291,
+      0.012738129064442754
+     ],
+     "resolvable_frac_all": [
+      0.6366091834614586,
+      0.9889881570745896
+     ],
+     "resolvable_frac": 0.9889881570745896,
+     "naive_spread": 0.009814501823351628,
+     "data_scatter": 0.00717344068091754,
+     "data_scatter_rms": 0.00848647541673463,
+     "data_scatter_p95": 0.017294813018214075,
+     "data_fit_floor": 0.006768897157059495,
+     "decoder_floor": 0.0029756026112154094,
+     "n_stars": 4760,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "Rp_Re",
+      "sigma"
+     ],
+     "dependent": "sigma",
+     "latent_scatter": 0.012866386706763471,
+     "latent_scatter_p90": 0.037368150740875135,
+     "latent_median_all": [
+      0.018558922247318997,
+      0.012866386706763471
+     ],
+     "resolvable_frac_all": [
+      0.9426553085393725,
+      0.9744442135881987
+     ],
+     "resolvable_frac": 0.9744442135881987,
+     "naive_spread": 0.009823070365808297,
+     "data_scatter": 0.021571315919664765,
+     "data_scatter_rms": 0.021547789872668213,
+     "data_scatter_p95": 0.04795377327966726,
+     "data_fit_floor": 0.02209581212255417,
+     "decoder_floor": 0.0029756026112154094,
+     "n_stars": 4690,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "Rp_Re",
+      "Ibar"
+     ],
+     "dependent": "Rp_Re",
+     "latent_scatter": 0.01445596464485664,
+     "latent_scatter_p90": 0.018395226103977595,
+     "latent_median_all": [
+      0.01445596464485664,
+      0.06814559303148275
+     ],
+     "resolvable_frac_all": [
+      1.0,
+      0.49490961977976317
+     ],
+     "resolvable_frac": 1.0,
+     "naive_spread": 0.01783002306663952,
+     "data_scatter": 0.013714853393197982,
+     "data_scatter_rms": 0.012702279828887404,
+     "data_scatter_p95": 0.024362715283455415,
+     "data_fit_floor": 0.012366177318879328,
+     "decoder_floor": 0.0001012273380500425,
+     "n_stars": 4813,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "R",
+      "sigma"
+     ],
+     "dependent": "sigma",
+     "latent_scatter": 0.014485807896502827,
+     "latent_scatter_p90": 0.07486184367619796,
+     "latent_median_all": [
+      0.029611644562858586,
+      0.014485807896502827
+     ],
+     "resolvable_frac_all": [
+      0.9632246000415541,
+      0.9727820486183254
+     ],
+     "resolvable_frac": 0.9727820486183254,
+     "naive_spread": 0.00980316249622696,
+     "data_scatter": 0.018968303547354036,
+     "data_scatter_rms": 0.020125111774305898,
+     "data_scatter_p95": 0.04457714765495399,
+     "data_fit_floor": 0.019496600665992708,
+     "decoder_floor": 0.0029756026112154094,
+     "n_stars": 4682,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "chi",
+      "TW"
+     ],
+     "dependent": "chi",
+     "latent_scatter": 0.015043947113011462,
+     "latent_scatter_p90": 0.02671078581346058,
+     "latent_median_all": [
+      0.015043947113011462,
+      0.0611261009173459
+     ],
+     "resolvable_frac_all": [
+      0.9945979638479119,
+      0.840432162892167
+     ],
+     "resolvable_frac": 0.9945979638479119,
+     "naive_spread": 0.025638335840199655,
+     "data_scatter": 0.010633950433992246,
+     "data_scatter_rms": 0.013051848146827028,
+     "data_scatter_p95": 0.02832850994040705,
+     "data_fit_floor": 0.008531411682569314,
+     "decoder_floor": 0.00012796745410879778,
+     "n_stars": 4787,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "TW",
+      "M0_M"
+     ],
+     "dependent": "M0_M",
+     "latent_scatter": 0.015560811763892075,
+     "latent_scatter_p90": 0.06435993782788216,
+     "latent_median_all": [
+      0.04439370152825596,
+      0.015560811763892075
+     ],
+     "resolvable_frac_all": [
+      0.8452108871805527,
+      0.9862871389985456
+     ],
+     "resolvable_frac": 0.9862871389985456,
+     "naive_spread": 0.010429583653319942,
+     "data_scatter": 0.010767448978966376,
+     "data_scatter_rms": 0.012038531899549378,
+     "data_scatter_p95": 0.023071483802011575,
+     "data_fit_floor": 0.010152328771353572,
+     "decoder_floor": 4.882033257305976e-05,
+     "n_stars": 4747,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "Ibar",
+      "C"
+     ],
+     "dependent": "C",
+     "latent_scatter": 0.01615705608959045,
+     "latent_scatter_p90": 0.02280523621977713,
+     "latent_median_all": [
+      0.02351655449853863,
+      0.01615705608959045
+     ],
+     "resolvable_frac_all": [
+      1.0,
+      1.0
+     ],
+     "resolvable_frac": 1.0,
+     "naive_spread": 0.06438874724307196,
+     "data_scatter": 0.015380446263432893,
+     "data_scatter_rms": 0.014323811465606864,
+     "data_scatter_p95": 0.028122401809296038,
+     "data_fit_floor": 0.014170107970280411,
+     "decoder_floor": 0.0009839580000165337,
+     "n_stars": 4813,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "Rp_Re",
+      "C"
+     ],
+     "dependent": "Rp_Re",
+     "latent_scatter": 0.016632639523461997,
+     "latent_scatter_p90": 0.02638187568605532,
+     "latent_median_all": [
+      0.016632639523461997,
+      0.06444306622502478
+     ],
+     "resolvable_frac_all": [
+      1.0,
+      0.5586952004986495
+     ],
+     "resolvable_frac": 1.0,
+     "naive_spread": 0.01783002306663952,
+     "data_scatter": 0.015010477990601019,
+     "data_scatter_rms": 0.014454487455784934,
+     "data_scatter_p95": 0.028385828681207922,
+     "data_fit_floor": 0.013385678056347796,
+     "decoder_floor": 0.0001012273380500425,
+     "n_stars": 4813,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "Rp_Re",
+      "MOmega"
+     ],
+     "dependent": "Rp_Re",
+     "latent_scatter": 0.016941455450597553,
+     "latent_scatter_p90": 0.026973985102527402,
+     "latent_median_all": [
+      0.016941455450597553,
+      0.08805003106708931
+     ],
+     "resolvable_frac_all": [
+      1.0,
+      0.4882609599002701
+     ],
+     "resolvable_frac": 1.0,
+     "naive_spread": 0.01783002306663952,
+     "data_scatter": 0.01523162511943257,
+     "data_scatter_rms": 0.014691120567721327,
+     "data_scatter_p95": 0.028995343518636862,
+     "data_fit_floor": 0.013503962688904185,
+     "decoder_floor": 0.0001012273380500425,
+     "n_stars": 4813,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "M",
+      "Rp_Re"
+     ],
+     "dependent": "Rp_Re",
+     "latent_scatter": 0.018484916486453586,
+     "latent_scatter_p90": 0.05467028850065453,
+     "latent_median_all": [
+      0.057029037714186874,
+      0.018484916486453586
+     ],
+     "resolvable_frac_all": [
+      0.5728236027425722,
+      0.9692499480573447
+     ],
+     "resolvable_frac": 0.9692499480573447,
+     "naive_spread": 0.017646605381521744,
+     "data_scatter": 0.015391680524004107,
+     "data_scatter_rms": 0.016820288574468205,
+     "data_scatter_p95": 0.03453008252275651,
+     "data_fit_floor": 0.014569914314050053,
+     "decoder_floor": 0.0001012273380500425,
+     "n_stars": 4665,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "Rp_Re",
+      "chi"
+     ],
+     "dependent": "chi",
+     "latent_scatter": 0.020769655462082398,
+     "latent_scatter_p90": 0.046359362024982,
+     "latent_median_all": [
+      0.0365948883173745,
+      0.020769655462082398
+     ],
+     "resolvable_frac_all": [
+      0.8998545605651361,
+      0.9821317265738625
+     ],
+     "resolvable_frac": 0.9821317265738625,
+     "naive_spread": 0.025614115052930382,
+     "data_scatter": 0.028668870377596144,
+     "data_scatter_rms": 0.028850617290179334,
+     "data_scatter_p95": 0.056758278986101675,
+     "data_fit_floor": 0.029040164541834418,
+     "decoder_floor": 0.00012796745410879778,
+     "n_stars": 4727,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "TW",
+      "sigma"
+     ],
+     "dependent": "sigma",
+     "latent_scatter": 0.021028163605637258,
+     "latent_scatter_p90": 0.08571677963807797,
+     "latent_median_all": [
+      0.06268235079080042,
+      0.021028163605637258
+     ],
+     "resolvable_frac_all": [
+      0.781009765219198,
+      0.9831705796800333
+     ],
+     "resolvable_frac": 0.9831705796800333,
+     "naive_spread": 0.009799662655233809,
+     "data_scatter": 0.012101753924506275,
+     "data_scatter_rms": 0.014397845076250547,
+     "data_scatter_p95": 0.02799324342573326,
+     "data_fit_floor": 0.011439577971392256,
+     "decoder_floor": 0.0029756026112154094,
+     "n_stars": 4732,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "R",
+      "Rp_Re"
+     ],
+     "dependent": "Rp_Re",
+     "latent_scatter": 0.024096429203190987,
+     "latent_scatter_p90": 0.09926633045485948,
+     "latent_median_all": [
+      0.03614497149308345,
+      0.024096429203190987
+     ],
+     "resolvable_frac_all": [
+      0.9867026802410139,
+      0.9677955537087056
+     ],
+     "resolvable_frac": 0.9677955537087056,
+     "naive_spread": 0.017668655061141382,
+     "data_scatter": 0.018312040491998197,
+     "data_scatter_rms": 0.018789339207738964,
+     "data_scatter_p95": 0.03636311721763547,
+     "data_fit_floor": 0.01778677070140504,
+     "decoder_floor": 0.0001012273380500425,
+     "n_stars": 4658,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "chi",
+      "M0_M"
+     ],
+     "dependent": "chi",
+     "latent_scatter": 0.024145575468168638,
+     "latent_scatter_p90": 0.038761100309223945,
+     "latent_median_all": [
+      0.024145575468168638,
+      0.040341198705100056
+     ],
+     "resolvable_frac_all": [
+      0.9621857469353834,
+      0.939330978599626
+     ],
+     "resolvable_frac": 0.9621857469353834,
+     "naive_spread": 0.025698988121538407,
+     "data_scatter": 0.02231513852778381,
+     "data_scatter_rms": 0.020874178487046556,
+     "data_scatter_p95": 0.04089174929431877,
+     "data_fit_floor": 0.019814967336007083,
+     "decoder_floor": 0.00012796745410879778,
+     "n_stars": 4631,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "M",
+      "chi"
+     ],
+     "dependent": "chi",
+     "latent_scatter": 0.0242031486657371,
+     "latent_scatter_p90": 0.03559438372194276,
+     "latent_median_all": [
+      0.09586731786714475,
+      0.0242031486657371
+     ],
+     "resolvable_frac_all": [
+      0.36900062331186373,
+      0.9840016621649699
+     ],
+     "resolvable_frac": 0.9840016621649699,
+     "naive_spread": 0.02566955784396046,
+     "data_scatter": 0.023158765826477037,
+     "data_scatter_rms": 0.021230671049911075,
+     "data_scatter_p95": 0.04120612079050958,
+     "data_fit_floor": 0.021614776937801658,
+     "decoder_floor": 0.00012796745410879778,
+     "n_stars": 4736,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "chi",
+      "C"
+     ],
+     "dependent": "chi",
+     "latent_scatter": 0.024407517283310753,
+     "latent_scatter_p90": 0.032980952070670144,
+     "latent_median_all": [
+      0.024407517283310753,
+      0.13267048890255756
+     ],
+     "resolvable_frac_all": [
+      1.0,
+      0.25306461666320385
+     ],
+     "resolvable_frac": 1.0,
+     "naive_spread": 0.025626486746869886,
+     "data_scatter": 0.024207921920258925,
+     "data_scatter_rms": 0.022338507142862635,
+     "data_scatter_p95": 0.04328564553680854,
+     "data_fit_floor": 0.021784146450210175,
+     "decoder_floor": 0.00012796745410879778,
+     "n_stars": 4813,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "Ibar",
+      "MOmega"
+     ],
+     "dependent": "MOmega",
+     "latent_scatter": 0.02442625949311491,
+     "latent_scatter_p90": 0.03194942069893844,
+     "latent_median_all": [
+      0.024433350713818434,
+      0.02442625949311491
+     ],
+     "resolvable_frac_all": [
+      1.0,
+      1.0
+     ],
+     "resolvable_frac": 1.0,
+     "naive_spread": 0.09288023161220063,
+     "data_scatter": 0.024925681589922016,
+     "data_scatter_rms": 0.02320820506203122,
+     "data_scatter_p95": 0.04578919930367141,
+     "data_fit_floor": 0.023024425463061934,
+     "decoder_floor": 0.0007481743893120255,
+     "n_stars": 4813,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "chi",
+      "Ibar"
+     ],
+     "dependent": "chi",
+     "latent_scatter": 0.024426259493114923,
+     "latent_scatter_p90": 0.03194942069893844,
+     "latent_median_all": [
+      0.024426259493114923,
+      0.15764014034447976
+     ],
+     "resolvable_frac_all": [
+      1.0,
+      0.15873675462289633
+     ],
+     "resolvable_frac": 1.0,
+     "naive_spread": 0.025626486746869886,
+     "data_scatter": 0.024925681589920038,
+     "data_scatter_rms": 0.02320820506203142,
+     "data_scatter_p95": 0.0457891993036733,
+     "data_fit_floor": 0.02302442546306432,
+     "decoder_floor": 0.00012796745410879778,
+     "n_stars": 4813,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "chi",
+      "MOmega"
+     ],
+     "dependent": "chi",
+     "latent_scatter": 0.024433350713818445,
+     "latent_scatter_p90": 0.03309355297575594,
+     "latent_median_all": [
+      0.024433350713818445,
+      0.16322805815463762
+     ],
+     "resolvable_frac_all": [
+      1.0,
+      0.1647621026386869
+     ],
+     "resolvable_frac": 1.0,
+     "naive_spread": 0.025626486746869886,
+     "data_scatter": 0.0240831966522821,
+     "data_scatter_rms": 0.022207704356576482,
+     "data_scatter_p95": 0.04301109130220069,
+     "data_fit_floor": 0.021643269826399938,
+     "decoder_floor": 0.00012796745410879778,
+     "n_stars": 4813,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "R",
+      "chi"
+     ],
+     "dependent": "chi",
+     "latent_scatter": 0.02748737973505497,
+     "latent_scatter_p90": 0.12032641372835294,
+     "latent_median_all": [
+      0.05826349038441377,
+      0.02748737973505497
+     ],
+     "resolvable_frac_all": [
+      0.860170371909412,
+      0.9576147932682318
+     ],
+     "resolvable_frac": 0.9576147932682318,
+     "naive_spread": 0.025470045741968612,
+     "data_scatter": 0.03020546630366242,
+     "data_scatter_rms": 0.03326398036661786,
+     "data_scatter_p95": 0.058689475722547776,
+     "data_fit_floor": 0.03080082948501449,
+     "decoder_floor": 0.00012796745410879778,
+     "n_stars": 4609,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "chi",
+      "sigma"
+     ],
+     "dependent": "chi",
+     "latent_scatter": 0.02776108338236708,
+     "latent_scatter_p90": 0.043306544735462034,
+     "latent_median_all": [
+      0.02776108338236708,
+      0.03683570689994308
+     ],
+     "resolvable_frac_all": [
+      0.9457718678578849,
+      0.9351755661749429
+     ],
+     "resolvable_frac": 0.9457718678578849,
+     "naive_spread": 0.025418458225354264,
+     "data_scatter": 0.02670974920545203,
+     "data_scatter_rms": 0.029130479619583646,
+     "data_scatter_p95": 0.05211149687208432,
+     "data_fit_floor": 0.02627846804256482,
+     "decoder_floor": 0.00012796745410879778,
+     "n_stars": 4552,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "R",
+      "Ibar"
+     ],
+     "dependent": "R",
+     "latent_scatter": 0.028545396146051834,
+     "latent_scatter_p90": 0.054864688269043504,
+     "latent_median_all": [
+      0.028545396146051834,
+      0.06623780940133125
+     ],
+     "resolvable_frac_all": [
+      1.0,
+      0.5418657801786827
+     ],
+     "resolvable_frac": 1.0,
+     "naive_spread": 0.01971737318903335,
+     "data_scatter": 0.017547304932374302,
+     "data_scatter_rms": 0.023412820224495843,
+     "data_scatter_p95": 0.05095458646009184,
+     "data_fit_floor": 0.018269520346091334,
+     "decoder_floor": 0.00010682929040765999,
+     "n_stars": 4813,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "R",
+      "C"
+     ],
+     "dependent": "R",
+     "latent_scatter": 0.030012513439223492,
+     "latent_scatter_p90": 0.058647818994664765,
+     "latent_median_all": [
+      0.030012513439223492,
+      0.05027875575679432
+     ],
+     "resolvable_frac_all": [
+      1.0,
+      0.5944317473509246
+     ],
+     "resolvable_frac": 1.0,
+     "naive_spread": 0.01971737318903335,
+     "data_scatter": 0.017900602518773887,
+     "data_scatter_rms": 0.023594257578432507,
+     "data_scatter_p95": 0.05127773007884752,
+     "data_fit_floor": 0.018650622341744996,
+     "decoder_floor": 0.00010682929040765999,
+     "n_stars": 4813,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "R",
+      "MOmega"
+     ],
+     "dependent": "R",
+     "latent_scatter": 0.030454737026415844,
+     "latent_scatter_p90": 0.060427667170918194,
+     "latent_median_all": [
+      0.030454737026415844,
+      0.07114258647705496
+     ],
+     "resolvable_frac_all": [
+      0.9997922293787659,
+      0.5352171202991897
+     ],
+     "resolvable_frac": 0.9997922293787659,
+     "naive_spread": 0.019719958307855258,
+     "data_scatter": 0.017931043032937116,
+     "data_scatter_rms": 0.023638365343643306,
+     "data_scatter_p95": 0.05133973341167032,
+     "data_fit_floor": 0.018790644265167303,
+     "decoder_floor": 0.00010682929040765999,
+     "n_stars": 4812,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "Rp_Re",
+      "TW"
+     ],
+     "dependent": "Rp_Re",
+     "latent_scatter": 0.03078541347744003,
+     "latent_scatter_p90": 0.1381229217447077,
+     "latent_median_all": [
+      0.03078541347744003,
+      0.05162733163345933
+     ],
+     "resolvable_frac_all": [
+      0.9698732599210471,
+      0.8117598171618533
+     ],
+     "resolvable_frac": 0.9698732599210471,
+     "naive_spread": 0.017737385734264158,
+     "data_scatter": 0.01804403470621268,
+     "data_scatter_rms": 0.021762099153698745,
+     "data_scatter_p95": 0.0418162990330376,
+     "data_fit_floor": 0.01748609429371049,
+     "decoder_floor": 0.0001012273380500425,
+     "n_stars": 4668,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "M",
+      "R"
+     ],
+     "dependent": "R",
+     "latent_scatter": 0.03232595491526727,
+     "latent_scatter_p90": 0.07323811424639005,
+     "latent_median_all": [
+      0.032915487467995816,
+      0.03232595491526727
+     ],
+     "resolvable_frac_all": [
+      0.606897984624974,
+      0.9503428215250364
+     ],
+     "resolvable_frac": 0.9503428215250364,
+     "naive_spread": 0.02064160494347577,
+     "data_scatter": 0.023144695491207862,
+     "data_scatter_rms": 0.02632683416949799,
+     "data_scatter_p95": 0.05436025780473501,
+     "data_fit_floor": 0.023191095446506913,
+     "decoder_floor": 0.00010682929040765999,
+     "n_stars": 4574,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "TW",
+      "MOmega"
+     ],
+     "dependent": "TW",
+     "latent_scatter": 0.04704143153581685,
+     "latent_scatter_p90": 0.07522009317955443,
+     "latent_median_all": [
+      0.04704143153581685,
+      0.15969149879749892
+     ],
+     "resolvable_frac_all": [
+      1.0,
+      0.8437564928319136
+     ],
+     "resolvable_frac": 1.0,
+     "naive_spread": 0.06335479339871117,
+     "data_scatter": 0.046214603241787514,
+     "data_scatter_rms": 0.04329543324570274,
+     "data_scatter_p95": 0.08240725991330372,
+     "data_fit_floor": 0.041190978781575745,
+     "decoder_floor": 0.00032548815261836583,
+     "n_stars": 4813,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "TW",
+      "C"
+     ],
+     "dependent": "TW",
+     "latent_scatter": 0.04736945061706953,
+     "latent_scatter_p90": 0.07505685803106017,
+     "latent_median_all": [
+      0.04736945061706953,
+      0.11683091129124404
+     ],
+     "resolvable_frac_all": [
+      1.0,
+      0.8925825888219405
+     ],
+     "resolvable_frac": 1.0,
+     "naive_spread": 0.06335479339871117,
+     "data_scatter": 0.04681119120786547,
+     "data_scatter_rms": 0.043870891191456055,
+     "data_scatter_p95": 0.08383429280597206,
+     "data_fit_floor": 0.041840441357001046,
+     "decoder_floor": 0.00032548815261836583,
+     "n_stars": 4813,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "Ibar",
+      "TW"
+     ],
+     "dependent": "TW",
+     "latent_scatter": 0.05116781765187143,
+     "latent_scatter_p90": 0.07094240486722737,
+     "latent_median_all": [
+      0.17172508769867578,
+      0.05116781765187143
+     ],
+     "resolvable_frac_all": [
+      0.8418865572408062,
+      1.0
+     ],
+     "resolvable_frac": 1.0,
+     "naive_spread": 0.06335479339871117,
+     "data_scatter": 0.05226093681030496,
+     "data_scatter_rms": 0.048532144869384286,
+     "data_scatter_p95": 0.09462712908091728,
+     "data_fit_floor": 0.04765699330774774,
+     "decoder_floor": 0.00032548815261836583,
+     "n_stars": 4813,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "M",
+      "C"
+     ],
+     "dependent": "M",
+     "latent_scatter": 0.05214785114797543,
+     "latent_scatter_p90": 0.06443579367889714,
+     "latent_median_all": [
+      0.05214785114797543,
+      0.06594496802005441
+     ],
+     "resolvable_frac_all": [
+      1.0,
+      0.9478495740702265
+     ],
+     "resolvable_frac": 1.0,
+     "naive_spread": 0.029375588125669625,
+     "data_scatter": 0.040306103293763065,
+     "data_scatter_rms": 0.04410519926052536,
+     "data_scatter_p95": 0.0906166884689464,
+     "data_fit_floor": 0.04200208899463465,
+     "decoder_floor": 0.0005148946627822518,
+     "n_stars": 4813,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "M",
+      "MOmega"
+     ],
+     "dependent": "M",
+     "latent_scatter": 0.052484016451326373,
+     "latent_scatter_p90": 0.06418404216740158,
+     "latent_median_all": [
+      0.052484016451326373,
+      0.09527799641467667
+     ],
+     "resolvable_frac_all": [
+      1.0,
+      0.9306046125077914
+     ],
+     "resolvable_frac": 1.0,
+     "naive_spread": 0.029375588125669625,
+     "data_scatter": 0.040390939204963894,
+     "data_scatter_rms": 0.043950262918278214,
+     "data_scatter_p95": 0.09007023827873975,
+     "data_fit_floor": 0.041860950040721455,
+     "decoder_floor": 0.0005148946627822518,
+     "n_stars": 4813,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "M",
+      "TW"
+     ],
+     "dependent": "TW",
+     "latent_scatter": 0.052690366193683,
+     "latent_scatter_p90": 0.07765772808342435,
+     "latent_median_all": [
+      0.1073312041361624,
+      0.052690366193683
+     ],
+     "resolvable_frac_all": [
+      0.939330978599626,
+      0.9626012881778516
+     ],
+     "resolvable_frac": 0.9626012881778516,
+     "naive_spread": 0.06382084525713057,
+     "data_scatter": 0.05201882523351753,
+     "data_scatter_rms": 0.04516686230968102,
+     "data_scatter_p95": 0.08609246281997844,
+     "data_fit_floor": 0.048725336364532405,
+     "decoder_floor": 0.00032548815261836583,
+     "n_stars": 4633,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "R",
+      "TW"
+     ],
+     "dependent": "R",
+     "latent_scatter": 0.05286543739161306,
+     "latent_scatter_p90": 0.19027326867738142,
+     "latent_median_all": [
+      0.05286543739161306,
+      0.05782554555958687
+     ],
+     "resolvable_frac_all": [
+      0.9530438396010804,
+      0.7261583212133804
+     ],
+     "resolvable_frac": 0.9530438396010804,
+     "naive_spread": 0.02048039717627187,
+     "data_scatter": 0.02893242709916922,
+     "data_scatter_rms": 0.03397815478697213,
+     "data_scatter_p95": 0.06272046709503103,
+     "data_fit_floor": 0.028430416298525978,
+     "decoder_floor": 0.00010682929040765999,
+     "n_stars": 4587,
+     "u_min": 0.0
+    },
+    {
+     "subset": [
+      "M",
+      "Ibar"
+     ],
+     "dependent": "M",
+     "latent_scatter": 0.05567891586098581,
+     "latent_scatter_p90": 0.06471346522066307,
+     "latent_median_all": [
+      0.05567891586098581,
+      0.0945117471128212
+     ],
+     "resolvable_frac_all": [
+      1.0,
+      0.9162684396426345
+     ],
+     "resolvable_frac": 1.0,
+     "naive_spread": 0.029375588125669625,
+     "data_scatter": 0.03932869388768066,
+     "data_scatter_rms": 0.0465305992642418,
+     "data_scatter_p95": 0.0972914940947779,
+     "data_fit_floor": 0.04330708996234613,
+     "decoder_floor": 0.0005148946627822518,
+     "n_stars": 4813,
+     "u_min": 0.0
+    }
+   ],
+   "spearman_latent_vs_data": 0.7880105401844532
+  }
+ }
+}

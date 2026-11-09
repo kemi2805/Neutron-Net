@@ -668,3 +668,90 @@ Scatter of the dependent member at fixed other two, %, seeds 0 / 1 / 2 (model-fr
 - **Both literature results are reproduced.** At fixed χ, Ī(Q̄, χ) has a maximum of 1.2 % and p95 of 0.4–0.6 % over 200 pQCD test EOSs. Chakrabarti et al. give ~1 % maximum and ~0.3 % mean for 0.1 < χ < 0.6. At fixed f, the 600–1200 Hz bands reach 12 % maximum and 5.5 % p95; Doneva et al. give up to 15 % at 800 Hz from a fourth-order fit across six EOSs.
 - **The scored stars rotate fast** (u ≥ 0.45: f = 143–1682 Hz, median 960 Hz; χ ≥ 0.3). The slow-rotation end, where the fixed-f relation becomes universal again (Doneva: below 160 Hz), lies below the u range where RNS resolves Q̄. Only the 0–300 Hz band (315 stars) approaches it.
 - **The best Q̄ triple in the search is χ(T/W, Q̄)** (§18): 0.12 % model-free and 0.21–0.23 % latent, against 0.135 / 0.24–0.26 % for χ(Ī, T/W). That comparison is not like for like: Q̄ triples are scored on u ≥ 0.45 only. Eliminating Ī between the two universal relations W/M(Ī, χ) and Ī(Q̄, χ) gives such a relation, so it is expected. Whether it is tighter than the two composed is still open.
+
+## 21. The remaining Phase 7 controls (2026-11-09)
+
+The plan's Phase 7 list had seven items that had not been run: the control at higher degree, the dim(z) ablation, dependence measures, the twin-star EOSs, Hu–Gao–Shao, better code inference, and a decoder on all three families. `src/discovery/extra_controls.py`, `slurm/goethe_extra_controls.sh`; reports in `reports/phase7/round3/controls/`.
+
+### 21.1 Degree of the model-free control
+
+Searches at degree 15 against degree 12 (fixed basis, §8), all candidates:
+
+| | 2-D triples: median change | changed > 5 % | Kepler pairs: changed > 5 % | static pairs | Spearman latent vs model-free |
+|---|---|---|---|---|---|
+| EOS/106 (118 / 45 / 6) | −0.3 % | 2 | 1 (χ–T/W, −5 %) | 0 | 0.958 at both degrees |
+| pQCD v1 + v2 (163 / 55 / 6) | −0.4 % | 2 | 0 | 0 | 0.959 at both degrees |
+
+Only R_p/R_e(T/W, M₀/M) had not converged. Its degree sweep (robust σ in %, train in parentheses):
+
+| degree | 12 | 15 | 18 | 21 | 24 | 30 | latent |
+|---|---|---|---|---|---|---|---|
+| EOS/106 | 0.253 (0.259) | 0.189 | 0.192 | 0.178 | 0.173 | 0.169 (test RMS 6 %) | 0.224 |
+| pQCD v1 + v2 | 0.257 (0.264) | 0.227 | 0.210 | 0.191 | 0.186 | 0.178 | 0.259 |
+
+- **Degree 12 is converged for every relation but this one.** Train and test agree at every degree, so the sweep is not overfitting; at degree 30 the test RMS jumps (extrapolation in the tails).
+- The converged value is about 0.17 % (EOS/106) and 0.18 % (pQCD). The latent is 1.3× and 1.45× that, the typical latent / model-free ratio. Round 2's "matches the latent at degree 12" was a coincidence of an unconverged control.
+- χ(T/W, σ) falls slowly (EOS/106 0.85 → 0.75 % from degree 12 to 24) while its test RMS rises from degree 18. It is a percent-level relation, far from the top.
+
+### 21.2 dim(z): does the ranking depend on the latent size?
+
+The existing EOS/106 decoders (Phase 6; same frames, same test EOSs), searched with the fixed degree-12 control:
+
+| z | 2-D ranking vs z = 16 (Spearman) | 2-D latent vs model-free | median latent / model-free | Kepler ranking vs z = 16 | rank of χ(Ī, T/W) | decoder floor of χ there |
+|---|---|---|---|---|---|---|
+| 2 | 0.652 | 0.666 | 8.35 | 0.169 | 37 | 1.65 % |
+| 4 | 0.991 | 0.962 | 1.51 | 0.878 | 7 | 0.41 % |
+| 6 | 0.999 | 0.956 | 1.42 | 0.982 | 2 | 0.26 % |
+| 8 (3 seeds) | 0.999–1.000 | 0.955–0.956 | 1.38–1.41 | 0.996–0.997 | 1 | 0.12–0.28 % |
+| 12 | 1.000 | 0.957 | 1.33 | 0.997 | 1 | 0.032 % |
+| 16 (3 seeds) | 0.999–1.000 | 0.957–0.958 | 1.33–1.35 | 0.993–1.000 | 1–2 (tied with Ī–T/W–MΩ) | 0.025–0.027 % |
+| 24 | 1.000 | 0.952 | 1.34 | 0.997 | 1 | 0.024 % |
+
+- **The ranking is stable from z = 4 on**: 0.99 or better on the 2-D domain, and from z = 6 on the Kepler row. Only z = 2 fails; there the decoder floor (1.6 %) is larger than most relations.
+- **The magnitudes need z ≳ 12.** χ(Ī, T/W) is first from z = 6 on, but its scatter (0.10 % model-free) is above the decoder floor only from z ≈ 12. At z = 8 the floor still varies 2× between seeds (the seed-sensitive inference of Phase 6) while the ranking does not (≥ 0.999).
+- So z = 16 is a safe choice, and nothing in the rankings depends on it.
+
+### 21.3 Dependence measures (Manoharan & Kokkotas 2024)
+
+Distance correlation and the Kraskov–Stögbauer–Grassberger mutual information for every pair on the static and Kepler rows (RNS stars of the test EOSs, pooled), against the scatter at fixed other member:
+
+| | static: top pair (model-free = latent) | static: top by MI / dCor | Spearman model-free vs MI / dCor | Kepler: model-free top 3 | Kepler: MI top 3 | Spearman model-free vs MI / dCor |
+|---|---|---|---|---|---|---|
+| EOS/106 | M₀/M–C (0.32 %) | M₀/M–C / M₀/M–C | 0.54 / 0.37 | M₀/M–MΩ, M₀/M–C, C–MΩ | C–MΩ, M₀/M–MΩ, M₀/M–C | 0.41 / 0.18 |
+| pQCD v1 + v2 | M₀/M–C (0.35 %) | M₀/M–C / M₀/M–C | 0.43 / 0.43 | M₀/M–MΩ, M₀/M–C, C–MΩ | C–MΩ, C–Q̄, MΩ–Q̄ | 0.50 / 0.42 |
+
+- **The best pairs agree.** On the static row all four measures pick M₀/M–C. On EOS/106's Kepler row MI's top three are the model-free top three in another order.
+- **The orderings differ because the measures reward a different thing.** MI and dCor measure how well one member predicts the other relative to their range, a signal-to-noise ratio. A pair whose members vary by large factors along the row scores high despite percent-level scatter. On pQCD's Kepler row, C–Q̄ and MΩ–Q̄ (0.8 and 1.5 %) come second and third because Q̄ varies widely there. The static M–C pair has dCor 0.987 with 3.5 % scatter. Published QURs quote the scatter at fixed other member, which is what the score and the control rank.
+
+### 21.4 Twin-star EOSs: the known breaking case
+
+EOSs whose critical line switches branch (two static maxima; `crit_line_branch_switch`): 33 in EOS/106 (29 with a code) and 16 in pQCD (14 with a code). Model-free residuals of the top relations (fitted on the train EOSs without a switch), and the latent score at each EOS's own code, against the ordinary test EOSs:
+
+| relation | | EOS/106: switch / ordinary, model-free | latent | pQCD: switch / ordinary, model-free | latent |
+|---|---|---|---|---|---|
+| χ(Ī, T/W) | all stable stars | 0.125 / 0.101 % | 0.189 / 0.176 % | 0.157 / 0.133 % | 0.293 / 0.247 % |
+| M₀/M(Ī, C) | all | 0.184 / 0.172 % | 0.276 / 0.255 % | 0.252 / 0.178 % | 0.536 / 0.382 % |
+| R_p/R_e(T/W, M₀/M) | all | 0.327 / 0.252 % | 0.293 / 0.220 % | 0.361 / 0.255 % | 0.358 / 0.258 % |
+| R_p/R_e(T/W, M₀/M) | 0.8 ≤ x/x_crit < 0.9 | 0.349 / 0.197 % | 1.16 / 0.56 % | 0.420 / 0.188 % | 1.13 / 0.45 % |
+| R_p/R_e(T/W, M₀/M) | 0.9 ≤ x/x_crit < 1 | 0.404 / 0.212 % | 3.38 / 1.93 % | 0.452 / 0.199 % | 3.78 / 1.83 % |
+| Ī(C, χ) | all | 2.29 / 2.35 % | 2.37 / 2.60 % | 3.53 / 2.87 % | 4.39 / 4.01 % |
+
+- **The switch EOSs break R_p/R_e(T/W, M₀/M) near the critical line**, by about 2× in both families (model-free 0.35–0.45 against 0.19–0.21 %). The score flags the same region by about 2× (latent 1.1–3.8 against 0.45–1.9 %).
+- **They obey the top relation.** For them χ(Ī, T/W) is 1.2× wider, M₀/M(Ī, C) 1.1–1.4× and Ī(C, χ) 1.0–1.2×; the latent moves the same way each time.
+- These EOSs have a marginal second maximum, not a strong first-order phase transition. A real twin-star family (hybrid EOSs with a third stable branch) is not in our sets and would have to be generated.
+
+### 21.5 Hu, Gao & Shao: the linear-deviation picture
+
+Hu, Gao & Shao write the EOS-induced deviation from a universal curve as δy_dep − K δy_other: the change minus its slide along the curve. To first order the score predicts each EOS's deviation as r_lin = (n · ∂y/∂z)(z − z̄)/n_dep, with n the normal of the stars' surface. That prediction is checked against the model-free residual r of every test star, and against the naive prediction (∂y_dep/∂z)(z − z̄) without the projection. Ī is undefined on the static row, so the slow-rotation row u = 0.2 stands in for it. Correlation of r with the prediction:
+
+| relation | EOS/106, seeds 0 / 1: projected | naive | pQCD, seeds 0 / 1 / 2: projected | naive |
+|---|---|---|---|---|
+| Ī(C), u = 0.2 | **0.81 / 0.87** | 0.18 / 0.19 | **0.28 / 0.44 / 0.54** | 0.01 / 0.01 / 0.04 |
+| Ī(C, χ), 2-D | 0.62 / 0.63 | 0.15 / 0.16 | 0.33 / 0.44 / 0.45 | 0.00 / −0.01 / 0.02 |
+| χ(Ī, T/W), 2-D | 0.28 / 0.36 | −0.61 / −0.60 | 0.11 / 0.09 / 0.09 | −0.53 / −0.55 / −0.53 |
+
+- **The projection is what predicts the deviation.** Without it the prediction is uncorrelated with the deviation, or anticorrelated where the EOS change is mostly a slide along the surface (χ(Ī, T/W)). That is Hu–Gao–Shao's point, here on learned 2-D surfaces as well as the slow-rotation curve. On EOS/106 the first-order prediction explains 65–76 % of the per-star variance of Ī(C).
+- **On pQCD the correlation follows the C_TOV head.** C enters the latent through a quadratic head ln C_TOV(z), whose test R² is 0.912 / 0.967 / 0.990 for the three pQCD seeds, against 0.9997 on EOS/106. The correlation rises in the same order (0.28 / 0.44 / 0.54).
+- For the tightest relation, χ(Ī, T/W) at 0.10–0.13 %, the per-star deviations are only weakly first order. The population's scatter is still measured (§18), but the individual offsets are not.
+- The fitted slope is below 1 (0.56–0.65 on EOS/106): the first-order prediction overstates each deviation by about 1.6×, in line with the latent / model-free ratio.
+
