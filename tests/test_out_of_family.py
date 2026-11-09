@@ -4,6 +4,7 @@ import math
 
 import h5py
 import numpy as np
+import pytest
 
 from src.data.synthetic import write_synthetic_frames
 from src.eval.capacity_sweep import run as sweep_run
@@ -34,7 +35,11 @@ def test_out_of_family_codes_and_scores(make_cfg, tmp_path):
     assert c["mahalanobis2"]["train"]["median"] > 0
     assert len(c["mean_shift_in_train_sd_by_pc"]) == cfg["model"]["latent_dim"]
 
+    assert "per_eos" in res and res["per_eos"]["heldout"]["code within train p99"]["n_eos"] + \
+        res["per_eos"]["heldout"]["code beyond train p99"]["n_eos"] == 12
     np.savez(tmp_path / "codes.npz", **keep)
+    res2, _ = run(rd, other, device="cpu", codes=tmp_path / "codes.npz")     # reuse: same scores, no inference
+    assert res2["heldout"]["nmse"] == pytest.approx(res["heldout"]["nmse"], rel=1e-6)
     from src.discovery.representations import InferredRep
     rep = InferredRep(rd, other, tmp_path / "codes.npz", device="cpu")
     assert len(rep.train_ids) == 6 and len(rep.test_ids) == 6
