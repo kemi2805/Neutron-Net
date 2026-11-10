@@ -964,7 +964,7 @@ The fits of §20.4 found R_p/R_e(C, Ī, T/W) at 0.010–0.013 %. Three checks, a
 - **Check 1, model-free:** passed, in three families.
 - **Check 2, second sample and resolution:** passed. One fit covers EOS/106 and both pQCD families, and the scatter above u = 0.7 is not RNS.
 - **Check 3, latent:** passed down to the decoder's floor (§20.6). With C_TOV as a decoder output, all six decoders put the set at 0.031–0.047 %, 20–23× tighter than its best triple. They cannot confirm the 0.010–0.013 % itself.
-- **Prior art:** partly anticipated. Gao, Shao & Steinhoff 2023 add Ī to the (C, spin) shape relation with χ as the spin variable (about 1 % max for χ ≤ 0.6). T/W as the spin variable, the set (C, Ī, T/W) and any shape relation below the percent level were not found. `docs/literature.md` §2.11, which also lists what to cite and six checks to run before writing it up.
+- **Prior art:** partly anticipated. Gao, Shao & Steinhoff 2023 add Ī to the (C, spin) shape relation with χ as the spin variable (about 1 % max for χ ≤ 0.6). T/W as the spin variable, the set (C, Ī, T/W) and any shape relation below the percent level were not found. `docs/literature.md` §2.11, which also lists what to cite and six checks to run before writing it up. Four of them are done in §20.7, which corrects two points of that verdict: T/W is the better spin variable for proper radii only, and the published observable set reaches 0.01 % too once all three inputs are free.
 - **Open:** a closed form, and the absolute calibration, which needs RNS at 201 × 401 or an extrapolation in resolution.
 
 ### 20.6 Compactness as a decoder output (2026-11-10)
@@ -1017,6 +1017,75 @@ The fits of §20.4 found R_p/R_e(C, Ī, T/W) at 0.010–0.013 %. Three checks, a
 - Decoders for the search carry C_TOV as a channel from now on, the production one included.
 - Check 3 for R_p/R_e(C, Ī, T/W) is done as far as the decoder allows (§20.5).
 - Not rerun with these decoders: the Hu–Gao–Shao comparison on pQCD (§21.5), where the head was one of two suspects.
+
+### 20.7 The published shape relations on our stars (2026-11-10)
+
+`docs/literature.md` §2.11 asks for six checks before R_p/R_e(C, Ī, T/W) is written up. Items 1, 2, 4 and 5 and the coordinate half of item 3 are done here. They change what is new about the relation.
+
+**Set-up** (`src/discovery/shape_relations.py`; reports in `reports/phase7/round3/shape/`).
+- **Radii.** The frames keep the proper axis ratio R_p/R_e and the circumferential R_e. The coordinate axis ratio r_p/r_e (RNS's `r_ratio`) and r_e were read from the per-EOS RNS tables (`shape_relations aux`; the tables' χ agrees with the frames' to 3 × 10⁻⁸). C_i = M/r_e, e_i = √((r_e/r_p)² − 1).
+- **Not available:** the circumferential-type polar radius R(μ = 1) used for pulse profiles. The RNS tables do not store the metric at the pole.
+- **Published forms are refitted**, not evaluated with their coefficients: Papigkiotis et al.'s are for the circumferential-type ratio.
+- **Fits:** train EOSs fit, test EOSs score; stable stars; pQCD (200 test EOSs) and EOS/106 (100). Polynomials in the logs: degree 12 for two inputs, 8 for three, 6 and 8 for four.
+- **Stars:** C ≥ 0.088, the lower end of the published fits, unless stated. Our grids reach C = 0.01–0.02; those stars are 3–5 % of the sample.
+- Run as SLURM jobs on iboga35–38 (`itp` partition; iboga was full), 2.5 min each.
+
+**The input sets** (u ≥ 0.45, σ = 0.15–1.02; robust σ / P99 / max of the relative error, %):
+
+| inputs | proper R_p/R_e: EOS/106 | pQCD | coordinate r_p/r_e: EOS/106 | pQCD |
+|---|---|---|---|---|
+| (C, σ), degree 12 (91 coefficients) | 0.72 / 2.5 / 3.9 | 0.89 / 3.4 / 6.1 | 0.56 / 1.8 / 2.5 | 0.71 / 2.5 / 4.5 |
+| (C, σ), the form of Papigkiotis et al., Eq. (25) (15) | 0.72 / 2.6 / 4.1 | 0.90 / 3.4 / 5.5 | 0.56 / 1.9 / 2.5 | 0.72 / 2.6 / 4.1 |
+| (C, χ) | 0.62 / 4.7 / 7.7 | 0.77 / 5.0 / 9.0 | — | — |
+| (C, T/W) | 0.59 / 3.9 / 6.2 | 0.71 / 4.2 / 7.5 | — | — |
+| (C, Ī, χ) ≡ (C, Ī, σ) | 0.038 / 0.29 / 0.57 | 0.052 / 0.34 / 0.66 | **0.006 / 0.067 / 0.12** | **0.010 / 0.091 / 0.15** |
+| (C, Ī, T/W) | **0.010 / 0.075 / 0.16** | **0.013 / 0.088 / 0.18** | 0.027 / 0.21 / 0.50 | 0.033 / 0.26 / 0.66 |
+| (C, Ī, χ, W/M), degree 8 | 0.0046 / 0.030 / 0.056 | 0.0057 / 0.032 / 0.053 | not run | not run |
+
+- With C_i in place of C the robust σ of the coordinate rows is the same within 10 %.
+- For σ ≤ 0.25 (u ≥ 0.2), the Eq. (25) form refitted there: 0.14 / 0.61 / 1.0 (EOS/106), 0.17 / 0.79 / 1.4 (pQCD).
+
+**Gao, Shao & Steinhoff's relation** (coordinate radii, u ≥ 0.2 so that χ starts at 0.2; relative error of the eccentricity e_i: robust σ / P99 / max, %; in brackets the axis ratio that e_i implies: robust σ / max):
+
+| fit | stars | EOS/106 | pQCD |
+|---|---|---|---|
+| their Eq. (12): e_i/(r_eΩ) = Σ_{i,j≤3} A_ij χⁱ lnʲ Ī (16) | 0.2 ≤ χ ≤ 0.6 | 0.50 / 1.2 / 1.6 [0.11 / 0.43] | 0.61 / 1.6 / 2.5 [0.14 / 0.75] |
+| a free polynomial in the same two inputs, degree 12 (91) | 0.2 ≤ χ ≤ 0.6 | 0.47 / 1.2 / 1.8 | 0.57 / 1.6 / 2.5 |
+| Eq. (12) with T/W in place of χ | 0.2 ≤ χ ≤ 0.6 | 0.47 / 1.2 / 1.6 | 0.58 / 1.6 / 2.5 |
+| the same observables, three free inputs: e_i(C_i, Ī, χ) | 0.2 ≤ χ ≤ 0.6 | **0.010 / 0.067 / 0.12 [0.002 / 0.02]** | **0.013 / 0.086 / 0.28 [0.003 / 0.04]** |
+| e_i(C_i, Ī, T/W) | 0.2 ≤ χ ≤ 0.6 | 0.058 / 0.33 / 0.64 | 0.078 / 0.39 / 0.84 |
+| Eq. (12) | all, χ ≤ 0.77–0.79 | 0.74 / 2.1 / 3.7 | 0.81 / 2.0 / 3.7 |
+| e_i(C_i, Ī, χ) | all | 0.020 / 0.11 / 0.29 [0.006 / 0.11] | 0.026 / 0.15 / 0.59 [0.007 / 0.14] |
+
+**Errors relative to the flattening 1 − ratio** (u ≥ 0.45; robust σ / P99 / max, %):
+
+| | EOS/106 | pQCD |
+|---|---|---|
+| R_p/R_e(C, σ), Eq. (25) form | 2.3 / 5.4 / 7.7 | 2.7 / 6.6 / 12 |
+| R_p/R_e(C, Ī, T/W) | 0.034 / 0.14 / 0.25 | 0.039 / 0.15 / 0.35 |
+| r_p/r_e(C, Ī, χ) | 0.017 / 0.095 / 0.18 | 0.025 / 0.12 / 0.27 |
+| R_p/R_e(C, Ī, χ, W/M) | 0.014 / 0.071 / 0.13 | 0.016 / 0.074 / 0.19 |
+
+On u ≥ 0.2 the flattening falls to 1–2 % on the slow rows. There the maximum relative to it reaches 6–11 % for R_p/R_e(C, Ī, T/W), with P99 at 0.27–0.33 %.
+
+**Reading.**
+- **Our populations reproduce the published accuracies.** The two-input forms refitted on our stars: max 1.0–1.4 % for σ ≤ 0.25 (Papigkiotis et al.: 0.96 %), 4.1–5.5 % up to mass shedding (theirs 2.79 %, for another radius definition and 70 EOSs), and 1.6–2.5 % for Eq. (12) on its range (Gao et al.: of order 1 %). So the comparisons below are like for like.
+- **(C, σ) has a floor at the percent level, and it is the input set.** A 91-term polynomial is no better than the 15-term published form. This is the floor Ngo, Amason & Morsink ask about, on our stars and for the two radius definitions we have: robust σ 0.6–0.9 %, max 2.5–6 %, or 1.5–3 % of the flattening. Adding Ī removes it: 17–19× (proper) and 75–90× (coordinate) with χ as the spin variable.
+- **Gao et al.'s 1 % comes from reducing the relation to two inputs.** Their polynomial order is not the limit (a free polynomial in (χ, Ī) gives the same), nor is the range or our EOS set. With C_i as a third free input the same observables hold to 0.010–0.013 % in e_i, about 50× tighter, and to 0.002–0.003 % in the axis ratio.
+- **The best spin variable depends on the radius definition.** For the proper ratio T/W is 3.7–4.0× tighter than χ. For the coordinate ratio χ is 3.4–4.3× tighter than T/W. A possible reason, not tested: the coordinate radii are surface quantities fixed by the exterior field, the argument of §2.11, while the proper polar radius is an integral through the interior, and W/M is a quantity of the interior.
+- **T/W is not all that W/M adds.** With χ and W/M as separate inputs the proper ratio holds to 0.005–0.006 % (max 0.05–0.06 %), 2.2–2.3× tighter than with T/W = χ²/(2Ī·W/M). That is 0.003 % below u = 0.7 and 0.006–0.007 % above, where the EOS-dependent change of R_p/R_e with RNS resolution was 0.002 % (§20.5). It needs its own resolution check before it is quoted.
+- **Without the cut at C = 0.088** the three-input scatters change by less than 10 %. The maxima of the two-input forms grow (Eq. (12): 9–13 %), from the 3–5 % of stars at C < 0.088.
+
+**What this changes in the claim for R_p/R_e(C, Ī, T/W)** (§2.11's verdict was written before these fits).
+- **Still unpublished:** the relation itself, T/W as the spin variable of a shape relation, and a fit of the proper axis ratio over the two-dimensional domain.
+- **Corrected:** "T/W is the better spin variable" holds for proper radii only.
+- **Corrected:** "0.01 % against a published 1–3 %" is true of the published fits. It is not what T/W or the proper radii bring: Gao et al.'s observable set reaches 0.006–0.010 % in the coordinate axis ratio once all three inputs are free.
+- **A simpler statement is now supported:** with Ī as the third input the axis ratio of a uniformly rotating neutron star is fixed to 0.01 % up to mass shedding, in both radius definitions tested, with χ for coordinate radii and T/W for proper radii. The published fits stop at the percent level because of their inputs, (C, σ), or their form, Eq. (12).
+- **Not known:** which spin variable suits the circumferential-type ratio of the pulse-profile literature. It needs the metric at the pole from RNS (a new output column and a rerun of a subset).
+
+**Status.**
+- **r_p/r_e(C, Ī, χ)** and **R_p/R_e(C, Ī, χ, W/M)** have one check each: model-free, own fits in pQCD and in EOS/106, which agree. Not done: one fit across the families, RNS resolution, the latent (neither r_p/r_e nor r_e is a frame channel).
+- **Of §2.11's list, not done:** the circumferential-type ratio (item 3) and the limits, Bauböck et al.'s Eq. (20) on the slow rows and the Maclaurin relation at low C (item 6).
 
 ## 21. The remaining Phase 7 controls (2026-11-09)
 

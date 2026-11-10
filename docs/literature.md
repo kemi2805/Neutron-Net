@@ -1033,6 +1033,12 @@ Checked on 2026-11-10: full texts on arXiv (HTML, versions given below), journal
 5. **Why T/W beats χ.** The two input sets differ by W/M only. A fit R_p/R_e(C, Ī, χ, W/M) shows whether W/M is the whole difference.
 6. **The limits.** Compare the slow rows (u ≥ 0.2, pQCD, where Q̄ exists) with Bauböck et al.'s Eq. (20), and the low-C end with the Maclaurin relation.
 
+**Update, 2026-11-10 (PHASE7 §20.7): items 1, 2, 4 and 5 and the coordinate half of item 3 are done.** Two points of the verdict above change.
+- "T/W as the spin variable, 3.5–3.9× tighter than χ" holds for the proper axis ratio only. For the coordinate ratio r_p/r_e, χ is 3.4–4.3× tighter than T/W.
+- Gao et al.'s observable set reaches 0.006–0.010 % in the coordinate axis ratio when C_i is a third free input (e_i to 0.010–0.013 %). Their published 1 % is the reduction to two inputs; Eq. (12) refitted on our stars gives max 1.6–2.5 % on its range. So the accuracy is not what is new in our relation; that the Ī-augmented shape relation holds to 0.01 % up to mass shedding is.
+- R_p/R_e(C, σ) has a floor of 0.6–0.9 % (robust), max 2.5–6 %, set by the input set: a 91-term polynomial is no better than the form of Papigkiotis et al.'s Eq. (25).
+- Still open: the circumferential-type ratio (not stored by RNS) and item 6.
+
 **Search gaps:**
 - **Not read, UNVERIFIED:**
   - Wu, Bao, Ju, Hu et al. 2026, *Symmetry energy effect on rotating neutron stars* (A&A 706, A132). It cites Gao et al.; no arXiv version was found on INSPIRE.
