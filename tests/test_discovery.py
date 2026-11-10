@@ -971,3 +971,30 @@ def test_shape_relations_published_forms_and_flattening_measures(tmp_path):
     assert abs(m["max"] - 0.01) < 1e-12 and abs(m["flat_max"] - 0.04) < 1e-12
     m = measures("g", np.ones(200), np.full(200, 1.01), rr_true=np.full(200, 0.8))    # d ln r = -e^2/(1+e^2) d ln e
     assert abs(m["ratio_max"] - 0.0036) < 1e-4 and abs(m["flat_max"] - 0.0144) < 4e-4
+
+
+def test_shape_closed_forms_recover_an_exact_flattening_form(tmp_path):
+    """shape_closed_forms: 1 - ratio = t (a + b C + c L t) exactly is recovered by the degree-2 flattening form and by
+    a 3-term selection, with its coefficients; the static limit is built in."""
+    import json
+    import h5py
+    from src.discovery.shape_closed_forms import main as cf_main
+    f = tmp_path / "f.h5"
+    _write_family(f, 60, (0.0, 1.0), seed=1, qbar_noise=0.0)
+    with h5py.File(f, "r+") as h:
+        n = list(h.attrs["channel_names"])
+        F = h["frames"][()].astype(float)
+        C = h["eos_features"][:, 0][:, None, None] * F[:, n.index("M_over_MTOV")] / F[:, n.index("R_e_over_RTOV")]
+        tw, ibar = F[:, n.index("T_W")], F[:, n.index("I_bar")]
+        with np.errstate(invalid="ignore"):
+            flat = tw * (1.5 - 2.0 * C + 0.3 * np.log(ibar / 10.0) * tw)
+        F[:, n.index("Rp_over_Re")] = np.where(tw > 0, 1 - flat, 1.0)
+        h["frames"][...] = F.astype(np.float32)
+    assert cf_main(["--frames", str(f), "--deg", "3", "--k", "3", "--out", str(tmp_path / "o")]) == 0
+    res = json.loads((tmp_path / "o" / "shape_closed_forms.json").read_text())["forms"]
+    assert set(res) == {"proper_TW", "proper_4"}                                   # no aux: no coordinate ratio
+    fits = {(r["kind"], r["tag"]): r for r in res["proper_TW"]["fits"]}
+    d2, s3 = fits[("flat", "degree 2")], fits[("flat", "select 3")]
+    assert d2["max"] < 1e-5 and s3["max"] < 1e-5 and fits[("log", "degree 2")]["robust"] > 100 * d2["robust"]
+    got = dict(zip(s3["terms"], s3["coef"]))
+    assert set(got) == {"1", "C", "L t"} and abs(got["1"] - 1.5) < 1e-3 and abs(got["C"] + 2.0) < 1e-2 and abs(got["L t"] - 0.3) < 1e-2
