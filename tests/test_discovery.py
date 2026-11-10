@@ -997,4 +997,14 @@ def test_shape_closed_forms_recover_an_exact_flattening_form(tmp_path):
     d2, s3 = fits[("flat", "degree 2")], fits[("flat", "select 3")]
     assert d2["max"] < 1e-5 and s3["max"] < 1e-5 and fits[("log", "degree 2")]["robust"] > 100 * d2["robust"]
     got = dict(zip(s3["terms"], s3["coef"]))
+    from src.discovery.shape_closed_forms import maclaurin_flattening
+    e = 0.6                                                                        # the spheroid's own relations
+    tm = 1.5 / e ** 2 * (1 - e * 0.8 / np.arcsin(e)) - 1
+    sm = 0.75 * (2 * 0.8 * (3 - 2 * e ** 2) * np.arcsin(e) / e ** 3 - 6 * 0.64 / e ** 2) / 0.8
+    assert abs(maclaurin_flattening(np.array([tm]), "t")[0] - 0.2) < 1e-6
+    assert abs(maclaurin_flattening(np.array([sm]), "sigma")[0] - 0.2) < 1e-6
+    assert abs(maclaurin_flattening(np.array([1e-3]), "t")[0] / (15 / 4 * 1e-3) - 1) < 0.02     # 1 - c/a -> (15/4) T/W
+    assert cf_main(["--frames", str(f), "--deg", "3", "--k", "4", "--kinds", "cen", "mac", "--out", str(tmp_path / "m")]) == 0
+    kinds = {r["kind"] for r in json.loads((tmp_path / "m" / "shape_closed_forms.json").read_text())["forms"]["proper_TW"]["fits"]}
+    assert kinds == {"cen", "mac"}
     assert set(got) == {"1", "C", "L t"} and abs(got["1"] - 1.5) < 1e-3 and abs(got["C"] + 2.0) < 1e-2 and abs(got["L t"] - 0.3) < 1e-2
