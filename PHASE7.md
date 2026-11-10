@@ -1124,6 +1124,75 @@ Second and third checks of r_p/r_e(C, Ī, χ) and R_p/R_e(C, Ī, χ, W/M), with 
 - **r_p/r_e(C, Ī, χ):** check 1 (model-free, two populations) and check 2 (one fit for three families, resolution) passed, with a family offset of about its own scatter, as for R_p/R_e(C, Ī, T/W). Check 3, latent: not possible, r_p/r_e is not a frame channel.
 - **R_p/R_e(C, Ī, χ, W/M):** check 1 passed; the family transfer passed; its level is limited by RNS, so it is quoted as < 0.01 %. Check 3 not run (five observables; the latent score is written for three and four).
 
+### 20.9 Closed forms of the shape relations (2026-11-10)
+
+`src/discovery/shape_closed_forms.py`; reports in `reports/phase7/round3/shape/closed_forms_*` (every fit with its coefficients in `shape_closed_forms.json`). One fit on the train EOSs of all three families, scored on the test EOSs; C ≥ 0.088, u ≥ 0.45.
+
+**Form.** The flattening is written as a prefactor that vanishes without rotation times a polynomial in plain variables, 1 − ratio = s · P(v), fitted by least squares on the ratio. L = ln(Ī/10), t = T/W, X = χ², σ = χ²/(Ī²C³). The static limit is then exact. "Select k": forward stepwise selection of k monomials from the degree-6 pool (degree 5 for four inputs).
+
+Robust σ / P99 / max of the ratio, % (number of terms):
+
+| relation | select 12 | select 20 | select 30 | degree 4 | degree 5 | degree 6 |
+|---|---|---|---|---|---|---|
+| R_p/R_e(C, Ī, T/W) | 0.137 / 0.66 / 2.95 (12) | 0.031 / 0.15 / 0.78 (20) | 0.019 / 0.10 / 0.34 (30) | 0.027 / 0.18 / 1.20 (35) | 0.018 / 0.10 / 0.39 (56) | 0.014 / 0.10 / 0.20 (84) |
+| r_p/r_e(C, Ī, χ) | 0.380 / 1.18 / 3.76 (12) | 0.044 / 0.23 / 0.82 (20) | 0.017 / 0.11 / 0.19 (30) | 0.023 / 0.11 / 0.25 (35) | 0.014 / 0.11 / 0.24 (56) | 0.011 / 0.11 / 0.21 (84) |
+| R_p/R_e(C, Ī, χ, W/M) | 0.086 / 0.40 / 2.09 (12) | 0.021 / 0.11 / 0.62 (20) | 0.015 / 0.07 / 0.41 (30) | 0.013 / 0.06 / 0.33 (70) | 0.008 / 0.04 / 0.08 (126) | — |
+
+- **None of the three has a short closed form.** Twelve terms give 0.09–0.38 %, twenty give 0.02–0.04 %, and the level of the degree-8 fits in the logs (0.006–0.013 %) needs 56–126 terms. This is unlike (W/M)/Q̄ (§20.3), where 21 terms reach the triple's own floor to 40 %.
+- **The flattening form beats ln(ratio) = P(v) at equal size** for the full polynomials up to degree 4–5 (0.027 against 0.055 % at degree 4 for the T/W relation) and is the same at degree 6.
+- **One fit serves the three families:** the family biases of the forms below are ≤ 0.016 %, under their scatter.
+- **On u ≥ 0.2** the full polynomials hold as well or better (degree 5: 0.013 / 0.011 / 0.008 %). A selection made there is a different set of terms; for the coordinate relation twenty terms then give only 0.09 %.
+- **Use.** For a quotable equation the 20-term selections below; for accuracy the degree-5 tables in the JSON (56 or 126 coefficients, 0.008–0.018 %). The coefficients are large and cancel, because the variables are not centred (C spans 0.09–0.32): keep all digits. Coefficients are from RNS at 151 × 301, so the proper ratios are low by about 0.02–0.03 % in absolute level (§20.5, §20.8).
+
+**Valid for** 0.088 ≤ C ≤ 0.32, 4.7 ≤ Ī ≤ 36, 0.022 ≤ T/W ≤ 0.176, 0.34 ≤ χ ≤ 0.79, 0.15 ≤ σ ≤ 1.02 (u ≥ 0.45, stable stars).
+
+**R_p/R_e(C, Ī, T/W)**, 20 terms: 1 − R_p/R_e = t · Σ a·(term), t = T/W. Test EOSs: 0.031 / 0.15 / 0.78 % (robust σ / P99 / max); by family (bias): eos106 0.032 (+0.006), pqcd_v1 0.029 (-0.008), pqcd_v2 0.031 (-0.006).
+
+| term | a | term | a |
+|---|---|---|---|
+| 1 | +1.367504e+01 | C L^2 | -1.201049e+01 |
+| C | -6.804663e+01 | C t^3 | +2.354665e+02 |
+| C L | -8.881590e+01 | C L^4 | -1.676912e+00 |
+| C^2 t | -9.154270e+01 | C^3 | +3.859402e+02 |
+| L t^2 | +2.072802e+00 | C^2 L | +3.368203e+02 |
+| t^3 | -1.184163e+01 | L^2 t | -1.809590e+00 |
+| C^2 L^2 | +1.318691e+02 | L | +2.265019e+00 |
+| C^3 t | +8.174956e+02 | C^3 L^2 t | +1.152039e+03 |
+| C^2 L^3 | +2.807950e+01 | t | -7.006766e+00 |
+| C^4 L t | +4.078699e+03 | C L^2 t^3 | -2.859057e+02 |
+
+**r_p/r_e(C, Ī, χ)**, 20 terms: 1 − r_p/r_e = σ · Σ a·(term), σ = χ²/(Ī²C³), X = χ². Test EOSs: 0.044 / 0.23 / 0.82 % (robust σ / P99 / max); by family (bias): eos106 0.046 (+0.006), pqcd_v1 0.041 (-0.007), pqcd_v2 0.045 (-0.006).
+
+| term | a | term | a |
+|---|---|---|---|
+| 1 | -1.312604e-01 | L X | +1.155238e-01 |
+| X | -6.420119e-02 | C X^5 | +2.437788e+01 |
+| C X^3 | +3.280249e+01 | C^3 X^2 | +1.419403e+01 |
+| C L^2 | -2.476992e-01 | C^6 | +6.862656e+02 |
+| C^4 X^2 | -6.512186e+01 | C^4 L | +2.171337e+02 |
+| C^2 L X^2 | +1.531301e-01 | C^2 L^2 | +1.442803e+01 |
+| C^4 L X | -8.700278e+01 | C | +4.024966e+00 |
+| C X^2 | -1.018037e+01 | C L^4 | +2.582860e-01 |
+| C^2 L^2 X | -6.536888e+00 | C L | +2.040291e+00 |
+| C X^4 | -4.586729e+01 | C L X | -1.346920e+00 |
+
+**R_p/R_e(C, Ī, χ, W/M)**, 20 terms: 1 − R_p/R_e = t · Σ a·(term), t = T/W, X = χ². Test EOSs: 0.021 / 0.11 / 0.62 % (robust σ / P99 / max); by family (bias): eos106 0.022 (-0.002), pqcd_v1 0.019 (-0.001), pqcd_v2 0.021 (+0.000).
+
+| term | a | term | a |
+|---|---|---|---|
+| 1 | +1.405723e+01 | C X | -5.158922e+01 |
+| C | -6.561689e+01 | L^3 X | -4.074843e-01 |
+| C L | -6.501293e+01 | C t X | +1.588469e+01 |
+| C^2 X | +2.863447e+02 | C^3 L X | -9.088234e+02 |
+| C L X | -1.320358e+01 | C L^2 | -3.084188e+01 |
+| C^2 L^2 | +2.336552e+02 | C^2 L X | +2.836794e+02 |
+| C^4 X | -1.555696e+03 | L | +2.210909e+00 |
+| C^4 | +1.402572e+03 | C L^3 X | +6.550231e+00 |
+| C^2 L^3 | +4.301439e+01 | C^2 L X^2 | +1.638168e+01 |
+| C^3 L | +1.115745e+03 | C^3 L^2 | +1.098753e+02 |
+
+**Not done:** a search in centred or physically motivated variables (the Maclaurin limit 1 − R_p/R_e → (15/4)·T/W at C → 0 is not imposed), PySR, and coefficients at 201 × 401.
+
 ## 21. The remaining Phase 7 controls (2026-11-09)
 
 The plan's Phase 7 list had seven items that had not been run: the control at higher degree, the dim(z) ablation, dependence measures, the twin-star EOSs, Hu–Gao–Shao, better code inference, and a decoder on all three families. `src/discovery/extra_controls.py`, `slurm/goethe_extra_controls.sh`; reports in `reports/phase7/round3/controls/`.
