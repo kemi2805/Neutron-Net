@@ -38,7 +38,7 @@ from pathlib import Path
 import h5py
 import numpy as np
 
-from src.discovery.observables import EXTRA, OBSERVABLES, exponents
+from src.discovery.observables import CTOV_CHANNEL, EXTRA, OBSERVABLES, exponents
 
 QUAD_NAMES = ("M", "R", "Rp_Re", "chi", "Ibar", "TW", "M0_M", "C", "Qbar")
 EXTRAS = ("OmK", "eta", "lnCTOV")
@@ -137,7 +137,9 @@ def latent(rep, frames_path: str, u_min: float = 0.45, names=QUAD_NAMES, extras=
     vals, J = rep.log_jacobians(k_te, ix, iu)
     obs = [n for n in names + extras if n != "lnCTOV"]
     L = observable_logs(vals, J, chan, ln_c[k_te], dln_c[k_te], obs)
-    if "lnCTOV" in extras:
+    if "lnCTOV" in extras and CTOV_CHANNEL in chan:       # the decoder's own C_TOV(z)
+        L["lnCTOV"] = observable_logs(vals, J, chan, ln_c[k_te], dln_c[k_te], ["CTOV"])["CTOV"]
+    elif "lnCTOV" in extras:                              # the head on the codes
         L["lnCTOV"] = (ln_c[k_te], np.concatenate([np.zeros((len(k_te), 2)), dln_c[k_te]], 1))
     true = data_logs(data.frames[te_idx], chan, ln_ctov_true[te_idx], names + extras)
     true = {n: v[k_te, ix, iu] for n, v in true.items()}
@@ -146,6 +148,7 @@ def latent(rep, frames_path: str, u_min: float = 0.45, names=QUAD_NAMES, extras=
     floor = {n: float(np.sqrt(np.nanmean((L[n][0] - true[n]) ** 2))) for n in names + extras}
     quads, tris, fq = subsets(names, extras)
     res = {"run": rep.label, "frames": str(frames_path), "u_min": u_min, "names": names, "extras": extras,
+           "ctov": "decoder channel" if CTOV_CHANNEL in chan else "head on the codes",
            "n_stars": int(len(k_te)), "n_test_eos": int(len(te_idx)), "floor": floor, "triples": [], "quads": [],
            "focus": []}
     for S in tris:

@@ -41,10 +41,16 @@ OBSERVABLES = {
     "sigma": ({"chi": 2, "I_bar": -2, "M_over_MTOV": -3, "R_e_over_RTOV": 3}, -3),
     "Qbar": ({"Q_bar": 1}, 0),
 }
+# C_TOV as a frame channel (scripts/add_ctov_channel.py): the same value at every node of an EOS. The normalised
+# frames do not carry the mass-radius scale, so without it C = (M~/R~) C_TOV needs a head ln C_TOV(z) fitted on
+# the codes (search.fit_ctov_head, good to 0.1-0.8 %). With the channel, the decoder outputs C_TOV(z) and every
+# observable with C_TOV becomes a monomial of channels (`exponents` folds the C_TOV exponent into it).
+CTOV_CHANNEL = "C_TOV"
 # Not in the search (see above), but usable as an extra member where a test asks for it (quad_search.py):
 EXTRA = {
     "OmK": ({"Omega_over_OmegaK": 1}, 0),
     "eta": ({"eta": 1}, 0),
+    "CTOV": ({CTOV_CHANNEL: 1}, 0),
 }
 # observables that are undefined or identically 0 / 1 on the static row (u = 0)
 NOT_STATIC = {"Rp_Re", "chi", "Ibar", "TW", "MOmega", "sigma", "Qbar"}
@@ -59,6 +65,8 @@ EXACT = [{"chi", "Ibar", "MOmega"}, {"MOmega", "sigma", "C"}]
 def exponents(name: str, channel_names) -> tuple[list[float], float]:
     """Exponent vector over the frame's channels and the C_TOV exponent of one observable."""
     a, b = OBSERVABLES[name] if name in OBSERVABLES else EXTRA[name]
+    if b and CTOV_CHANNEL in channel_names:      # the frames (and a decoder trained on them) carry C_TOV itself
+        a, b = {**a, CTOV_CHANNEL: a.get(CTOV_CHANNEL, 0) + b}, 0
     return [float(a.get(c, 0)) for c in channel_names], float(b)
 
 

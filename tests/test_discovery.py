@@ -855,3 +855,47 @@ def test_transfer_of_any_relation_is_scored_inside_the_fitted_range(tmp_path):
                      "--out", str(tmp_path / "r")]) == 0
     rr = json.loads((tmp_path / "r" / "resolution_check.json").read_text())["variants"]["same"]
     assert len(rr) == 1 and rr[0]["deg"] == 3 and rr[0]["delta"]["max"] < 1e-6
+
+
+def test_ctov_channel_makes_compactness_a_decoder_output(tmp_path):
+    """With C_TOV as a frame channel, C and sigma are monomials of channels (no head), the data values are
+    unchanged, and the latent step takes C_TOV and its Jacobian from the representation itself."""
+    import importlib.util
+    from pathlib import Path
+    from types import SimpleNamespace
+    from src.data.frames import ChannelNormalizer, load_frames
+    from src.discovery.quad_search import data_logs, latent
+    from src.discovery.representations import PCARep
+    spec = importlib.util.spec_from_file_location("add_ctov", Path(__file__).resolve().parents[1] / "scripts" / "add_ctov_channel.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    f, g = tmp_path / "q.h5", tmp_path / "q_ctov.h5"
+    _write_family(f, 60, (0.0, 1.0), seed=4, qbar_noise=0.0)
+    mod.add_ctov_channel(str(f), str(g))
+    with pytest.raises(ValueError):
+        mod.add_ctov_channel(str(g), str(tmp_path / "again.h5"))
+    d0, d1 = load_frames(f), load_frames(g)
+    assert d1.channel_names == d0.channel_names + ["C_TOV"] and d1.frames.shape[1] == d0.frames.shape[1] + 1
+    assert np.allclose(d1.frames[:, -1, 3, 4], d1.eos_features[:, d1.feature_names.index("C_TOV")])
+    a0, b0 = exponents("C", d0.channel_names)
+    a1, b1 = exponents("C", d1.channel_names)
+    assert b0 == 1 and b1 == 0 and a1[-1] == 1 and a1[:-1] == a0
+    assert exponents("sigma", d1.channel_names)[0][-1] == -3 and exponents("sigma", d1.channel_names)[1] == 0
+    lc = np.log(d0.eos_features[:, d0.feature_names.index("C_TOV")].astype(float))
+    c0 = data_logs(d0.frames, d0.channel_names, lc, ["C", "lnCTOV"])
+    c1 = data_logs(d1.frames, d1.channel_names, lc, ["C", "lnCTOV"])
+    ok = np.isfinite(c0["C"])
+    assert np.allclose(c0["C"][ok], c1["C"][ok], atol=1e-6) and np.array_equal(ok, np.isfinite(c1["C"]))
+    norm = ChannelNormalizer.fit(d1, "train")
+    ids = list(d1.eos_ids)
+    ref = SimpleNamespace(data=d1, channel_names=list(d1.channel_names), mean=norm.mean, std=norm.std,
+                          train_ids=[ids[i] for i in d1.indices("train")], test_ids=[ids[i] for i in d1.indices("test")])
+    rep = PCARep(ref, 3)
+    rep.label = "pca3"
+    lat = latent(rep, str(g), u_min=0.45, names=("chi", "Ibar", "TW", "C"), extras=("lnCTOV",))
+    assert lat["ctov"] == "decoder channel" and lat["floor"]["C"] < 0.02 and lat["floor"]["lnCTOV"] < 0.02
+    assert len(lat["quads"]) == 4 and len(lat["focus"]) == 1 and lat["focus"][0]["subset"][-1] == "lnCTOV"
+    lat0 = latent(PCARep(SimpleNamespace(**{**ref.__dict__, "data": d0, "channel_names": list(d0.channel_names),
+                                            "mean": norm.mean[:-1], "std": norm.std[:-1]}), 3), str(f), u_min=0.45,
+                  names=("chi", "Ibar", "TW", "C"), extras=("lnCTOV",))
+    assert lat0["ctov"] == "head on the codes"
