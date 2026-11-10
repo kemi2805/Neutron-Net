@@ -247,6 +247,7 @@ Contents
 - **G. Papigkiotis, G. Vardakas, N. Stergioulas (2025)**, *Assessing universal relations for rapidly rotating neutron stars: insights from an interpretable deep learning perspective*, arXiv:2508.05850, PRD 113, 023018, doi:10.1103/j8rw-vy8y *(full text partly read)*.
   About 1.1 × 10⁶ RNS models for 70 tabulated CompOSE EOSs (hadronic, hyperonic, hybrid), from ~170 Hz to ~1.9 kHz. A 5-hidden-layer MLP regresses EOS-insensitive "hypersurfaces" such as Ī(χ, Q̄), the multipoles and R_e, mostly to within 1 % (maximum 2.8 % for Ī), and SHAP attributes the inputs. Inputs are global stellar parameters. There is no per-EOS latent, and the input combinations are chosen in advance, not searched.
   → The main ML competitor for rotating QURs. Their test is held-out *stars*, not held-out *EOSs* (75/25 per EOS), which a referee comparison should note.
+  → Some of their relations have three or four inputs, e.g. 𝒟(C, χ, log Q̄) = Ī(C, χ, Q̄). This is the precedent for the four-observable W/M(Ī, χ, Q̄); see §2.10.
 
 - **C. J. Krüger, S. H. Völkel (2026)**, *Combining simulation-based inference and universal relations for precise and accurate neutron star science*, arXiv:2601.03945, PRD 113, L121506, doi:10.1103/62ly-gtjg *(full text read)*.
   Treats the EOS as nuisance "noise" and trains neural posterior estimators for one bulk quantity given others, for 602 assignments of six static quantities (M, R, I, Λ, f, p₁; 1491 EOSs). It ranks the assignments by posterior bias and width, recovers the known relations and proposes a new R(M, f, p₁) relation.
@@ -803,6 +804,90 @@ We found that Jiang et al.'s Eq. (13) misses our u = 0.2 stars by about 14 % and
 - **Range and errors.** x ≈ 0.1–5 M☉. The residuals are relative errors in Y (a logarithm): ≲ 3 × 10⁻², rising toward 10⁻¹ at both ends. A 1 % error in Y ≈ 2 is about 2 % in \|E_g\|/M.
 - **Rotating E_g.** Defined "similar to the static case": E_g = M − M_p, so \|E_g\| = W − T in RNS terms.
 - **Same caveat.** It comes from the same group with the same E_g definition, so the Ī caveat above may also apply to their static Fig. 2 relation. UNVERIFIED.
+
+### 2.10 Prior art for the four-observable relation W/M(Ī, χ, Q̄) (PHASE7 §20.1)
+
+Checked on 2026-11-10: full texts on arXiv (HTML, versions given below), journal references from INSPIRE. As in §2.9, "not found" means that, and anything not read in full is marked UNVERIFIED.
+
+**What would anticipate it.**
+- With T = ½JΩ, W/M ≡ χ²/(2Ī · T/W) and T/M ≡ χ²/(2Ī) (§2.9). A relation among {Ī, χ, Q̄, T/W} is therefore the candidate in whatever energy variable it is written: T/|W|, W/M, or Sun et al.'s |E_g|/M = W/M − χ²/(2Ī).
+- 𝒟 = 1/(2πĪ) or MΩ = χ/Ī may stand in for Ī.
+- **Yes:** the same four observables. **Partly:** a three-input relation for rotating stars, or two of the four triples. **No:** neither.
+
+**Searches run:**
+- INSPIRE citations of:
+  - Papigkiotis & Pappas 2023 (14), Papigkiotis et al. 2025 (4), Krüger & Celato (3), Hu–Gao–Shao (2), Jiang et al. (23) and Sun et al. (21);
+  - since 2022, Pappas & Apostolatos 2014 (64) and Chakrabarti et al. 2014 (54).
+- INSPIRE full text:
+  - "kinetic to gravitational" + "quadrupole", with "universal" in the title (8 hits);
+  - "gravitational binding energy" + "rapidly rotating", with "universal" in the title (8);
+  - "binding energy" + "universal" in the title (2).
+- arXiv abstracts: universal relation + binding energy + rotating (7); multivariate, multi-parameter or three-parameter universal relations (3).
+- Grep of about 30 full texts for T/W, binding, multivariate, three-parameter and hypersurface.
+
+**Q1: published relations, and whether they anticipate the candidate.**
+
+| Paper | What it shows | Anticipates? |
+|---|---|---|
+| **Papigkiotis, Vardakas & Stergioulas 2025** (arXiv:2508.05850v2, PRD 113, 023018) | **Data.** MLP "hypersurfaces" with up to four inputs; 70 CompOSE EOSs, 1.1 × 10⁶ RNS models, χ = 0.14–0.78; the test set is 25 % of each EOS's stars. All 13 relations are listed in Table 13. **The relevant ones:** 𝒟(χ, log Q̄), Eq. (14), max 2.70 %; **𝒟(C, χ, log Q̄), Eq. (15), max 2.35 %**, with the share of test stars above 1 % going from 1.34 % to 0.31 %; Q̄(C, χ, 𝒟), Eq. (17), 2.32 %; S̄₃(χ, 𝒟, log Q̄), Eq. (19), 3.32 %, against 6.64 % for S̄₃(log Q̄); R̄(M̄, χ, Q̄, S̄₃), Eq. (25), 3.81 %. Since 𝒟 = MΩ/(2πχ) = 1/(2πĪ), Eq. (15) is Ī(C, χ, Q̄), a four-observable relation. **MAPE** is printed as 2.62, 2.62 and 1.92 under a "× 10⁻³ (%)" header for Eqs. (13)–(15). Read as a fraction, that is 0.26 % → 0.19 % (my reading of the header, UNVERIFIED). **T/\|W\|** is defined (Sec. II) but enters none of the 13 relations. No closed forms are given. | **Partly; the closest.** Four-observable relations among rotating-star quantities that include Ī, χ and Q̄ are published. Their fourth member is C (or S̄₃), it gains ≲ 1.4× in typical error and 1.15× in max error, and no energy appears. |
+| **Papigkiotis & Pappas 2023** (arXiv:2303.04273v1, PRD 107, 103050) | **T/\|W\| = ℰ(χ, ln Q̄)**, an order-5 bivariate polynomial (Eq. 14), max ≲ 2.8 %, on 7046 RNS models with 0.23 ≲ f ≲ 1.75 kHz and T/\|W\| = 0.012–0.102. **Ī(ℰ, Q̄)** (Eq. 21) holds to ≲ 5.6 %. Also Ī(σ, Q̄) (Eq. 20) and Ī(R_eq f̃, Q̄) (Eq. 22). They use W = M_p c² + T − Mc², as RNS does. Every fit has two inputs. | **Partly.** Two of the four triples, χ(T/W, Q̄) and Ī(T/W, Q̄), are published at the percent level. There is no four-observable form. |
+| Krüger & Völkel 2023 (arXiv:2309.05643v2, PRD 108, 124056) | (T/W)_K C_⋆⁻⁴ against Ī_⋆ = I_⋆/M_⋆³ of the non-rotating star with the same ε_c (Eq. 6), then T/W = (T/W)_K f(Ω/Ω_K) (Eq. 5). Max error < 4.3 %, on 31 EOSs. W, T, J and M_p are derived from it. W > 0, following Friedman, Ipser & Parker 1986 and Cook, Shapiro & Teukolsky 1992. | No. The three inputs (M_⋆, R_⋆, I_⋆), plus Ω/Ω_K, belong to the static star, and there is no Q̄. |
+| Krüger & Celato 2025 (arXiv:2509.11882v3, MNRAS) | W and T/W along constant-ε_c sequences from (M_⋆, R_⋆, I_⋆) and Ω/Ω_K (Table 11): W has P99 1.58 % and max 4.4 %; T/W has P99 4.6 % and max 10.6 %. Kepler values: W_K C_⋆⁻³ against I_⋆C_⋆⁻⁴ (Table 13). Their Eq. (43) is our identity: W^(C) := T/(T/W), with T = ½IΩ². | No, for the same reason. Cite it for the identity and for the W normalisation. |
+| Sun, Wen & Wang 2020; Jiang, Wen & Chen 2019 | See §2.9: log₁₀[(\|E_g\|/M)⁻²] against the dimensional M³/J, and the static Ī(\|E_g\|/M). Here \|E_g\| = M_p − M = W − T. | No. At most three observables: the parent W/M(Ī, χ) of §2.9. |
+| Breu & Rezzolla 2016; Cipolletta et al. 2015; Becerra et al. 2024 (arXiv:2410.06316v1, PRD 110, 103004) | BE/M(C, j) with BE = M_b − M (BR16, Eqs. 21–23); M_b(M, j) (Cipolletta); BE(C) for slowly rotating anisotropic stars (Becerra, Eq. 63, < 1 %). | No. This is the total binding energy M_b − M, not W, and at most three observables. |
+| Pappas & Apostolatos 2014, Eq. (8); Chakrabarti et al. 2014, Eq. (6); Doneva et al. 2014, Eqs. (6)–(7) | Ī(Q̄, χ) to about 1 % (PA14, Chakrabarti), and its breaking at fixed f (Doneva); see §2.5. | No. These are the parent triple Ī(Q̄, χ). |
+| Yagi et al. 2014; Stein, Yagi & Yunes 2014; Majumder, Yagi & Yunes 2015 | Three-hair relations: S̄₃ and M̄₄ as one-input functions of Q̄ (or Ī). Majumder et al. pick the normalisation of the moments that minimises the EOS dependence at slow rotation. | No. Multipoles only, one input. |
+| Aranguren, Font, Sanchis-Gual & Vera 2024 (arXiv:2407.20151v1, PRD 110, 084027); Aranguren 2026 (arXiv:2601.07734v2, PRD 113, 104076) | I-Love-Q plus a fourth, energy-like member, δM̄ = (M_S − M₀)/(Ω²M₀³Ī²) (2024, Eq. 8): the mass gained by rotation at fixed central pressure. Hartle–Thorne; the relations δM̄(λ̄), δM̄(Ī) and δM̄(Q̄) each have one input (App. A) and are used to recover M₀. | No. Slow rotation, a chain of one-dimensional relations, and δM is not W. |
+| Krüger & Völkel 2026 (arXiv:2601.03945v2, PRD 113, L121506) | Static stars: R = R(M, f, p₁) (Eq. 1), found by ranking all 602 data/target assignments of six quantities with NPE. They note that substituting the published f(M, R) into it would lose accuracy, i.e. the four-quantity relation is tighter than the triple it contains. | Partly, in concept only: static stars, other observables. |
+| Manoharan & Kokkotas 2024 (arXiv:2307.13063v2, PRD 109, 103033) | Static PCA "multivariate universal relations". log λ̄ against F̂(M, R, C) (Eqs. 30–31) has mean relative error 2.3 %, "approximately the same" as the bivariate fit. A multivariate f-mode relation has mean error 0.010, against 0.015 for the bivariate one (abstract). | Partly, in concept: static stars, gains ≤ 1.5×. |
+| Roy & Chaudhuri 2025 (arXiv:2503.19362v1, Astropart. Phys. 170, 103108); Roy 2025 (arXiv:2507.03664v3, JCAP 11, 052) | Ī–C, Q̄–C and Ī–Q̄ fits at fixed χ, to O(10 %). | No. |
+| Also opened, nothing relevant | Yeasin et al. 2025 and Tsiopelas et al. 2026 use T/W only as a plot axis against f_Kep. Others: Tang, Huang & Fan 2025 (E_rot at a given period); Williams & Dietrich 2026 (C_Q(Λ, χ)); Konstantinou & Morsink 2022; Gao, Shao & Steinhoff 2023; Wu & Wen 2025 (static X(M, R) surfaces); Bozzola et al. 2019. | No. |
+
+**Q2: has anyone argued that the EOS deviation is effectively one-dimensional?**
+- **Hu, Gao & Shao 2026** (arXiv:2505.13110v2, PRD 113, 044056).
+  - **What it does:** the linear deviation DĨ = δĨ − K δC, and its I-Love analogue (Eq. 57; Eq. 70 writes it as the derivative at fixed Λ̃), as a kernel integrated against δρ(p). Static or slowly rotating stars, two 1-D curves.
+  - **What it lacks:** nothing on the dimension of the deviations, on their correlation between relations, or on adding an observable.
+  - **Partly:** the formalism is our normal component; the one-dimensional claim is absent.
+- **Kamata, Minamiguchi & Minato 2026** (arXiv:2608.19939v1, preprint).
+  - **What it does:** splits a change of the EOS parameters into tangential and transverse parts (Sec. IV.1, Fig. 2, Eqs. 70–72), as we do. For piecewise polytropes, the transverse displacement of I-Love-Q is set at leading order by two of the three surviving parameters, γ and Σ_r (Eq. 76). The third, Σ_p, only slides stars along the curve.
+  - **Partly; the closest for Q2:** the deviation space is low-dimensional, but with two parameters, not one. Slow rotation only, and no proposal to measure the deviation with another observable.
+- **Chan, Chan & Leung 2016.** I-Love is stationary under EOS changes. This explains why the deviations are small, not their dimension. **No.**
+- **Krüger & Völkel 2026** (above). The four-quantity relation beats the triple it contains, but there is no argument about dimension. **Partly.**
+- **Papigkiotis et al. 2025.** SHAP attributions and the gain from C; no argument about dimension. **No.**
+- **Not found:** that the EOS deviations of rapidly rotating stars from I-Q-type surfaces span effectively one direction, or that one more star observable (Q̄) measures it. Our evidence is the normal-plane singular-value ratio of 0.14–0.17 and the table of fourth members (PHASE7 §20.1).
+
+**Q3: is W/M used under another name?**
+- **W itself** is the standard RNS and CST quantity W = M_p + T − M > 0.
+  - It is called the gravitational binding energy (Krüger & Völkel 2023, following Friedman, Ipser & Parker and Cook, Shapiro & Teukolsky) or the gravitational energy (Papigkiotis & Pappas 2023).
+  - In the universal-relation literature it appears almost only through **T/\|W\|**: Papigkiotis & Pappas, the definitions of Papigkiotis et al. 2025, Krüger & Völkel, Krüger & Celato, Yeasin et al., Tsiopelas et al.
+- **W fitted directly:** only Krüger & Celato, along sequences and as W_K C_⋆⁻³ at Kepler. Their W is in units c = G = M☉ = 1, not W/M.
+- **\|E_g\|/M**, "gravitational binding energy" over mass: Jiang et al. 2019 for static stars, where \|E_g\| = W. Sun et al. 2020 for rotating stars, where \|E_g\| = M_p − M = W − T, so \|E_g\|/M = W/M − χ²/(2Ī).
+- **BE/M with BE = M_b − M** (BR16; Lattimer & Prakash 2001; Cipolletta et al.; Becerra et al.) is the total binding energy, which includes the nuclear part. It is not W.
+- **Not found:** W/M (or \|W\|/M) of rapidly rotating stars as a variable in any universal relation. On first use, call it "W/M, the gravitational binding energy per unit mass (RNS's W = M_p + T − M)" and give the identity with T/W.
+
+**Verdict.**
+- **Not found anywhere:**
+  - a relation among Ī, χ, Q̄ and an energy (T/W, W/M or \|E_g\|/M);
+  - any three-input relation for rapidly rotating stars that gains about an order of magnitude over its triples.
+- **Published:**
+  - the three-observable members of the set: W/M(Ī, χ) in the static and one-variable forms (Jiang et al., Sun et al.; §2.9); χ(T/\|W\|, Q̄) and Ī(T/\|W\|, Q̄) at 2.8 % and 5.6 % max (Papigkiotis & Pappas 2023); Ī(Q̄, χ) (PA14, Chakrabarti et al.);
+  - four-observable relations for rotating stars whose fourth member is C or S̄₃: neural-network fits that gain at most about 1.4× (Papigkiotis, Vardakas & Stergioulas 2025).
+- **The candidate is new as a relation and as a finding:** Q̄ removes nearly all the EOS scatter left in W/M(Ī, χ), while C, M₀/M, R_p/R_e and C_TOV do not.
+- **It is not new as a form.** "Add a fourth observable to an I-Q relation" comes from Papigkiotis, Vardakas & Stergioulas 2025, which must be cited, together with Papigkiotis & Pappas 2023 for the T/\|W\|(χ, Q̄) triple.
+- **The one-dimensional reading of the EOS deviation is new.** Hu–Gao–Shao (the normal-component deviation) and Kamata et al. (two transverse parameters at slow rotation) are its formal precursors.
+- **State it on our populations:** 2000 pQCD EOSs, χ ≳ 0.3 up to mass shedding. It is only as strong as the RNS resolution check still open in PHASE7 §20.1.
+
+**Before writing it up:**
+1. **Like-for-like comparison.** Fit Papigkiotis et al.'s Ī(C, χ, Q̄) (their Eq. 15) and Q̄(C, χ, Ī) (Eq. 17) on our stars, and report robust σ, P99 and max. This shows whether T/W, rather than any fourth member, gives the 8×. Our C row in §20.1 is χ(Ī, T/W, C), a different set.
+2. **Published baseline for the triple.** Evaluate Papigkiotis & Pappas's ℰ(χ, ln Q̄) (Eq. 14; the Table VI coefficients are in the shared lit-review notes) on our stars, as the baseline for χ(T/W, Q̄).
+3. **Same accuracy measure.** When comparing with published maximum errors, quote max and P99 next to the robust σ: 0.24 % max in χ, 0.42 % in W/M.
+
+**Search gaps:**
+- **Not read, UNVERIFIED:**
+  - Reina, Sanchis-Gual, Vera & Font 2017 (MNRAS 470, L54), the original I-Love-Q-δM paper.
+  - Li, Wang & Wu 2022 (CQG 39) and Yang, Wen & Wang 2022 (PRD 105). Neither has an arXiv version; their titles suggest static binding-energy relations.
+- **Not read:** the Stergioulas Living Review, and the bivariate post-merger relations (an analogy only).
+- **Limits of the full-text search:** the only full-text sources were INSPIRE's full-text index and arXiv abstracts. A relation buried in a paper indexed by neither would be missed.
 
 ---
 
