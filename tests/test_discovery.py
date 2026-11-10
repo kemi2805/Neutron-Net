@@ -952,6 +952,21 @@ def test_shape_relations_published_forms_and_flattening_measures(tmp_path):
     cut = json.loads((tmp_path / "c" / "shape_relations.json").read_text())["rows"]
     assert all(r["range"]["C"][0] >= 0.09 for r in cut if "C" in r["range"]) and cut[0]["n_test"] < two["n_test"]
     assert "C ≥ 0.09" in (tmp_path / "c" / "shape_relations.md").read_text().splitlines()[0]
+    # one fit for every family scored on E1, and the same relation in the resolution check, with coordinate radii
+    assert shape_main(["transfer", "--frames", str(f), "--aux", str(aux), "--rel", "rr:Ci,Ibar,chi@4",
+                       "--rel", "Rp_Re:C,Ibar,chi,WM@3", "--pair", "ALL:E1", "--out", str(tmp_path / "t")]) == 0
+    tr = [r for r in json.loads((tmp_path / "t" / "transfer.json").read_text())["rows"] if r]
+    assert len(tr) == 4 and {tuple(r["inputs"]) for r in tr} == {("Ci", "Ibar", "chi"), ("C", "Ibar", "chi", "WM")}
+    assert all(r["eval_family"] == "E1" and "inside" in r for r in tr)
+    from src.discovery.resolution_check import main as res_main
+    v, auxv = tmp_path / "v.h5", tmp_path / "auxv.h5"
+    _variant_of(f, v, "E1_")
+    assert shape_main(["aux", "--frames", str(v), "--run", str(run), "--out", str(auxv)]) == 0     # bare ids
+    assert res_main(["--frames", str(f), "--variant", f"same={v}:E1_", "--aux", f"{f}={aux}", "--aux", f"{v}={auxv}",
+                     "--rel", "rr:C,Ibar,chi@3", "--rel", "Rp_Re:C,Ibar,chi,WM@3", "--out", str(tmp_path / "r")]) == 0
+    rr = json.loads((tmp_path / "r" / "resolution_check.json").read_text())
+    assert [r["dep"] for r in rr["variants"]["same"]] == ["rr", "Rp_Re"] and "rr" in rr["channels"]["same"]
+    assert all(r["delta"]["max"] < 1e-6 for r in rr["variants"]["same"])
     m = measures("Rp_Re", np.full(200, 0.8), np.full(200, 0.808))
     assert abs(m["max"] - 0.01) < 1e-12 and abs(m["flat_max"] - 0.04) < 1e-12
     m = measures("g", np.ones(200), np.full(200, 1.01), rr_true=np.full(200, 0.8))    # d ln r = -e^2/(1+e^2) d ln e

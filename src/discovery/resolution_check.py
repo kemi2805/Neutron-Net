@@ -20,9 +20,10 @@ d ln e_c = d ln e_TOV; its effect on r, (dr / d ln x) d ln e_TOV, is estimated a
 
     python -m src.discovery.resolution_check --frames PROD.h5 \
         --variant r201=A.h5:pqcd_v1_,B.h5:pqcd_v2_ --variant r101=C.h5:pqcd_v1_,D.h5:pqcd_v2_ \
-        [--sequence r101:101 r201:201 --mid 151] --out DIR
+        [--sequence r101:101 r201:201 --mid 151] [--aux FRAMES.h5=AUX.h5 ...] --out DIR
 
 PREFIX + the variant's EOS id must be the production id (frames of one family carry bare ids).
+--aux: coordinate radii of a frames file (shape_relations aux), for relations with rr = r_p/r_e or Ci = M/r_e.
 """
 from __future__ import annotations
 
@@ -44,9 +45,18 @@ RELATIONS = [("chi", ("Ibar", "TW", "Qbar"), 10), ("WM", ("Ibar", "chi", "Qbar")
              ("Ibar", ("chi", "TW", "Qbar"), 10),
              ("chi", ("Ibar", "TW"), 12), ("WM", ("Ibar", "chi"), 12), ("Ibar", ("Qbar", "chi"), 12),
              ("chi", ("TW", "Qbar"), 12), ("WMQ", ("Ibar", "chi"), 5), ("WMQ", ("Ibar", "chi"), 6)]
-OBS = ("M", "R", "chi", "Ibar", "TW", "Qbar", "WM", "WMQ")
+OBS = ("M", "R", "chi", "Ibar", "TW", "Qbar", "WM", "WMQ", "C", "Rp_Re", "rr")
 U_BANDS = ((0.45, 0.6), (0.6, 0.8), (0.8, 0.95), (0.95, 1.01))
 MIN_EOS_PER_NODE = 5
+
+
+def load_logs(path, u_min, aux=None, **kw):
+    """quad_scan.load, plus the coordinate-radius logs when the frames file has an aux file."""
+    d, l, b = load(path, u_min, **kw)
+    if aux and str(path) in aux:
+        from src.discovery.shape_relations import add_coordinate_logs
+        add_coordinate_logs(l, d, aux[str(path)])
+    return d, l, b
 
 
 def ln_etov(data):
@@ -64,13 +74,13 @@ def parse_variant(text):
     return name, out
 
 
-def assemble(prod, specs, u_min):
+def assemble(prod, specs, u_min, aux=None):
     """Production and variant log observables on the variant's EOSs, aligned EOS by EOS."""
     pdata, plny, pbase = prod
     pid = {str(e): i for i, e in enumerate(pdata.eos_ids)}
     kp, ids, parts = [], [], []
     for path, prefix in specs:
-        d, l, b = load(path, u_min, require_train=False)
+        d, l, b = load_logs(path, u_min, aux, require_train=False)
         if d.x.shape != pdata.x.shape or not (np.allclose(d.x, pdata.x) and np.allclose(d.u, pdata.u)):
             raise ValueError(f"{path}: grid differs from the production frames")
         these = [prefix + str(e) for e in d.eos_ids]
@@ -304,8 +314,8 @@ def report(res) -> str:
     return "\n".join(L) + "\n"
 
 
-def run(frames, variants, u_min=0.45, seq=None, mid=151, max_train=400_000, relations=RELATIONS):
-    prod = load(frames, u_min)
+def run(frames, variants, u_min=0.45, seq=None, mid=151, max_train=400_000, relations=RELATIONS, aux=None):
+    prod = load_logs(frames, u_min, aux)
     data, lny, base = prod
     rng = np.random.default_rng(0)
     fits = {}
@@ -319,7 +329,7 @@ def run(frames, variants, u_min=0.45, seq=None, mid=151, max_train=400_000, rela
     ks = {n: 1.0 / (1.0 - mid ** 2 / v ** 2) for n, v in seq} if seq else {}
     fields = {}
     for name, specs in variants:
-        A = assemble(prod, specs, u_min)
+        A = assemble(prod, specs, u_min, aux)
         k = ks.get(name)
         fields[name] = {}
         res["variants"][name] = compare(A, fits, np.log(data.x), data.u, k, keep=fields[name])
@@ -343,6 +353,8 @@ def main(argv=None) -> int:
     ap.add_argument("--mid", type=int, default=151, help="MDIV of the production run")
     ap.add_argument("--rel", action="append", default=None, metavar="DEP:IN,IN[,IN][@DEG]",
                     help="relations to check instead of the default list (repeatable); default degree 8")
+    ap.add_argument("--aux", action="append", default=[], metavar="FRAMES.h5=AUX.h5",
+                    help="coordinate radii of a frames file, production or variant (repeatable)")
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
     seq = None
@@ -355,7 +367,8 @@ def main(argv=None) -> int:
             body, _, d = r.partition("@")
             dep, ins = body.split(":")
             rels.append((dep, tuple(ins.split(",")), int(d) if d else 8))
-    res = run(a.frames, [parse_variant(v) for v in a.variant], a.u_min, seq, a.mid, relations=rels)
+    res = run(a.frames, [parse_variant(v) for v in a.variant], a.u_min, seq, a.mid, relations=rels,
+              aux=dict(x.split("=", 1) for x in a.aux))
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out / "resolution_check.json").write_text(json.dumps(res, indent=1))
     md = report(res)

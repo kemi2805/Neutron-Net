@@ -20,6 +20,11 @@ RNS tables of the run directories:
 
     python -m src.discovery.shape_relations aux --frames FRAMES.h5 --run [TAG=]RUN_DIR ... --out AUX.h5
     python -m src.discovery.shape_relations fit --frames FRAMES.h5 [--aux AUX.h5] [--u-min 0.45] --out DIR
+    python -m src.discovery.shape_relations transfer --frames FRAMES.h5 [--aux AUX.h5] --rel rr:C,Ibar,chi@8 ... \
+        --pair ALL:eos106 eos106:pqcd ... --out DIR
+
+transfer: a relation fitted on the train EOSs of one family (ALL = every family) and scored on the test EOSs of
+another, inside the fitted range (quad_scan.score), next to that family's own fit.
 """
 from __future__ import annotations
 
@@ -31,7 +36,7 @@ import h5py
 import numpy as np
 
 from src.discovery.baseline import Polynomial, lstsq
-from src.discovery.quad_scan import load, robust, stars
+from src.discovery.quad_scan import load, report as scan_report, report_transfer, robust, score, stars
 
 FORMS = {
     # Papigkiotis et al. 2025, Eq. (25): inputs (C, sigma), 15 coefficients
@@ -214,6 +219,14 @@ def main(argv=None) -> int:
     f_.add_argument("--deg2", type=int, default=12, help="two inputs")
     f_.add_argument("--deg4", type=int, nargs="+", default=[6, 8], help="four inputs, and the candidate at the same degree")
     f_.add_argument("--out", type=Path, required=True)
+    t_ = sub.add_parser("transfer")
+    t_.add_argument("--frames", required=True)
+    t_.add_argument("--aux", default=None)
+    t_.add_argument("--u-min", type=float, default=0.45)
+    t_.add_argument("--c-min", type=float, default=None)
+    t_.add_argument("--rel", action="append", required=True, metavar="DEP:IN,IN[,IN...][@DEG]", help="default degree 8")
+    t_.add_argument("--pair", nargs="+", required=True, metavar="FIT:EVAL", help="family prefixes; ALL = every family")
+    t_.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
     if a.cmd == "aux":
         print(json.dumps(build_aux(a.frames, a.run, a.out), indent=1))
@@ -224,6 +237,26 @@ def main(argv=None) -> int:
     if a.c_min:
         with np.errstate(invalid="ignore"):
             base = base & (lny["C"] >= np.log(a.c_min))
+    if a.cmd == "transfer":
+        rows = []
+        for rel in a.rel:
+            body, _, d = rel.partition("@")
+            dep, ins = body.split(":")[0], tuple(body.split(":")[1].split(","))
+            for pair in a.pair:
+                f, e = (None if x == "ALL" else x for x in pair.split(":"))
+                rows += [score(data, lny, base, dep, ins, int(d) if d else 8, fit_family=f, eval_family=e),
+                         score(data, lny, base, dep, ins, int(d) if d else 8, fit_family=e, eval_family=e)]
+                print(report_transfer(rows[-2:]).split("\n", 2)[2], flush=True)
+        a.out.mkdir(parents=True, exist_ok=True)
+        (a.out / "transfer.json").write_text(json.dumps({"frames": a.frames, "aux": a.aux, "u_min": a.u_min,
+                                                         "c_min": a.c_min, "rows": rows}, indent=1))
+        md = (f"# Shape relations between families: `{Path(a.frames).name}`, u ≥ {a.u_min}"
+              + (f", C ≥ {a.c_min}" if a.c_min else "") + "\n\nEach pair: the fit of the first family scored on the second, "
+              "then the second family's own fit. Relative error of the dependent member, %.\n\n" + report_transfer(rows)
+              + "\n" + scan_report(rows))
+        (a.out / "transfer.md").write_text(md)
+        print(md)
+        return 0
     rows = []
     for dep, ins, model, where in todo(lny, a.deg, a.deg2, a.deg4):
         r = fit(data, lny, base, dep, ins, model, where)
