@@ -600,6 +600,11 @@ def test_resolution_check_separates_a_common_offset_from_an_eos_dependent_change
     fake = {"c": [dict(row["eos"]["Ibar"])], "f": [dict(row["eos"]["Ibar"])]}
     fake["c"][0]["delta_eos"] = {"robust": 2.84e-4}
     fake["f"][0]["delta_eos"] = {"robust": 1e-4}
+    res2 = run(str(f), [("eos", [(str(tmp_path / "eos.h5"), "E4_")])], relations=rels[:1],
+               seq=(("eos", 101), ("eos", 201)))
+    r2 = res2["variants"]["eos"][0]
+    assert r2["r_converged"]["robust"] > r2["r_at_variant"]["robust"] > r2["r_prod_eos_nodes"]["robust"] * 0.5
+    assert abs(r2["k_rich"] - 2.296) < 1e-3 and "converged" in report(res2)
     s = sequence(fake, "c", "f", 101, 151, 201)[0]
     assert abs(s["expected"] - 2.84) < 0.01 and abs(s["ratio"] - 2.84) < 1e-9
     assert abs(s["prod_error_eos_robust"] - 2.296e-4) < 1e-6

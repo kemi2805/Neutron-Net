@@ -116,8 +116,11 @@ def eos_dependent(D):
     return D - med[None]
 
 
-def compare(A, fits, ln_x, u):
-    """Residuals of every fitted relation in the production run and the variant, on the same stars."""
+def compare(A, fits, ln_x, u, k_rich=None):
+    """Residuals of every fitted relation in the production run and the variant, on the same stars.
+    k_rich (fine variant of a sequence): also the scatter with the EOS-dependent change extrapolated to
+    infinite resolution, r_prod + k Delta_EOS, and at the variant's resolution, r_prod + Delta_EOS (both
+    without the common change, which a refit at that resolution absorbs)."""
     U = np.broadcast_to(u[None, None, :], A["bP"].shape)
     out = []
     for (dep, ins, deg), P in fits.items():
@@ -128,6 +131,7 @@ def compare(A, fits, ln_x, u):
         D = np.where(m, rv - rp, np.nan)
         De = eos_dependent(D)
         row = {"dep": dep, "inputs": list(ins), "deg": deg, "n_stars": int(m.sum()),
+               "r_prod_eos_nodes": summary(rp[m & np.isfinite(De)]),
                "n_eos": int(m.any((1, 2)).sum()), "r_prod": summary(rp[m]), "r_var": summary(rv[m]),
                "delta": summary(D[m]), "delta_eos": summary(De[m]),
                "corr": float(np.corrcoef(rp[m], rv[m])[0, 1]) if m.sum() > 2 else None,
@@ -135,6 +139,11 @@ def compare(A, fits, ln_x, u):
         for lo, hi in ((0.45, 0.7), (0.7, 1.01)):
             b = m & (U >= lo - 1e-9) & (U < hi)
             row["by_u"][f"{lo}-{min(hi, 1.0)}"] = {"r_prod_robust": robust(rp[b]), "delta_eos_robust": robust(De[b])}
+        if k_rich is not None:
+            e = m & np.isfinite(De)
+            row["r_at_variant"] = summary((rp + De)[e])
+            row["r_converged"] = summary((rp + k_rich * De)[e])
+            row["k_rich"] = k_rich
         if A["d_ln_etov"] is not None:     # the node's star moves along its family by d ln e_TOV
             g = np.gradient(np.where(m, rp, np.nan), ln_x, axis=1)
             shift = g * A["d_ln_etov"][:, None, None]
@@ -210,6 +219,16 @@ def report(res) -> str:
                      f"**{pct(r['delta_eos']['robust'])}** | {pct(r['delta_eos']['p99'])} | {pct(r['delta_eos']['max'])} | "
                      f"{r['delta_eos']['robust'] / r['r_prod']['robust']:.3f} | {r['corr']:.4f} | {pct(ns)} |")
         L.append("")
+        if rows and "r_converged" in rows[0]:
+            L += [f"Scatter without the common change (robust σ, p99, max; stars at nodes with ≥ {MIN_EOS_PER_NODE} EOSs): "
+                  f"production; at {v}'s resolution (r_prod + Δ_EOS); extrapolated to infinite resolution "
+                  f"(r_prod + {rows[0]['k_rich']:.2f} Δ_EOS, second order).", "",
+                  "| relation | production | at this resolution | converged |", "|---|---|---|---|"]
+            for r in rows:
+                f3 = lambda q: f"{pct(q['robust'])} / {pct(q['p99'], '.3f')} / {pct(q['max'], '.3f')}"
+                L.append(f"| {label(r['dep'], r['inputs'])} | {f3(r['r_prod_eos_nodes'])} | {f3(r['r_at_variant'])} | "
+                         f"**{f3(r['r_converged'])}** |")
+            L.append("")
     if res.get("sequence"):
         s0 = res["sequence_spec"]
         L += [f"## Convergence ({s0['coarse']} → {s0['mid']} → {s0['fine']})", "",
@@ -255,9 +274,14 @@ def run(frames, variants, u_min=0.45, seq=None, mid=151, max_train=400_000, rela
         tr, _, _ = stars(data, lny, base, names, "train", None, max_train, rng)
         fits[(dep, tuple(ins), deg)] = Polynomial(deg).fit(np.column_stack([tr[n] for n in ins]), tr[dep])
     res = {"frames": str(frames), "u_min": u_min, "variants": {}, "channels": {}}
+    k_fine = None
+    if seq:
+        (_, c), (f_name, f) = seq
+        k_fine = (f_name, 1.0 / (1.0 - mid ** 2 / f ** 2))
     for name, specs in variants:
         A = assemble(prod, specs, u_min)
-        res["variants"][name] = compare(A, fits, np.log(data.x), data.u)
+        k = k_fine[1] if k_fine and name == k_fine[0] else None
+        res["variants"][name] = compare(A, fits, np.log(data.x), data.u, k)
         res["channels"][name] = channel_diffs(A, data.u)
         res.setdefault("specs", {})[name] = [list(s) for s in specs]
     if seq:
