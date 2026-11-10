@@ -311,6 +311,80 @@ def kappa_scan(data, lny, base, c, families=(), slow=None, max_train=400_000, se
     return out
 
 
+CHARTS = {   # inputs of the kappa = 1 triple ln(W/M / Qbar) = P(a, b), from (ln Ibar, chi^2)
+    "(ln Ī, χ²)": lambda lnI, X: np.column_stack([lnI, X]),
+    "(ln Ī, ln χ)": lambda lnI, X: np.column_stack([lnI, 0.5 * np.log(X)]),
+    "(ln Ī, χ)": lambda lnI, X: np.column_stack([lnI, np.sqrt(X)]),
+    "(Ī^-1/2, χ²)": lambda lnI, X: np.column_stack([np.exp(-0.5 * lnI), X]),
+    "(Ī^-1, χ²)": lambda lnI, X: np.column_stack([np.exp(-lnI), X]),
+    "(ln Ī, χ²/Ī)": lambda lnI, X: np.column_stack([lnI, X * np.exp(-lnI)]),
+}
+
+
+def triple_charts(tr, te, c, slow=None, degrees=(3, 4, 5, 6, 7, 8), fam_tr=None, fam_te=None):
+    """ln(W/M) - ln Qbar = P_d(chart(Ibar, chi)): which chart is most compact?"""
+    from src.discovery.baseline import Polynomial
+    out = []
+    for name, ch in CHARTS.items():
+        for d in degrees:
+            P = Polynomial(d).fit(ch(tr["Ibar"], np.exp(2 * tr["chi"])), tr["WM"] - tr["Qbar"])
+
+            def pred(W, P=P, ch=ch):               # W = (L, X, Q) of `variables`
+                return P.predict(ch(W[:, 0] + np.log(c["I0"]), W[:, 1] + c["X0"])) + W[:, 2] + np.log(c["Q0"])
+            row = {"chart": name, "deg": d, "n_coef": (d + 1) * (d + 2) // 2, **score_form("pure", pred, te, c)}
+            if slow is not None:
+                row["slow"] = score_form("pure", pred, slow, c)
+            row["transfer"] = []
+            for f in (fam_tr or {}):
+                for e in (fam_te or {}):
+                    if f != e:
+                        Pf = Polynomial(d).fit(ch(fam_tr[f]["Ibar"], np.exp(2 * fam_tr[f]["chi"])),
+                                               fam_tr[f]["WM"] - fam_tr[f]["Qbar"])
+                        r = (fam_te[e]["WM"] - fam_te[e]["Qbar"]) - Pf.predict(ch(fam_te[e]["Ibar"], np.exp(2 * fam_te[e]["chi"])))
+                        row["transfer"].append({"fit": f, "eval": e, "robust": robust(r), "bias": float(np.median(r)),
+                                                "max": float(np.abs(r).max())})
+            out.append(row)
+            print(name, d, round(row["wm"]["robust"] * 100, 4), round(row["wm"]["max"] * 100, 3), flush=True)
+    return out
+
+
+def monomial_form(tr, te, c, d, slow=None):
+    """The kappa = 1 triple in plain monomials of L = ln(Ibar/I0), X = chi^2: coefficients to print."""
+    terms = [e for e in exponents(3, d) if e[2] == 0]
+    Vtr, Vte = variables(tr, c), variables(te, c)
+    coef = lstsq(design(Vtr, terms), tr["WM"] - Vtr[:, 2])
+
+    def pred(W):
+        return design(W, terms) @ coef + W[:, 2]
+    out = {"deg": d, "centring": c, "terms": [label(e) for e in terms], "coef": [float(v) for v in coef],
+           **score_form("pure", pred, te, c)}
+    if slow is not None:
+        out["slow"] = score_form("pure", pred, slow, c)
+    r = te["WM"] - pred(Vte)
+    out["train_robust"] = robust(tr["WM"] - pred(Vtr))
+    return out
+
+
+def report_charts(rows, mono) -> str:
+    L = ["## The κ = 1 triple ln(W/M) − ln Q̄ = P_d(chart): charts and degrees", "",
+         "| chart | degree | coefficients | W/M robust / p99 / max | χ robust / p99 / max | v1 → v2 | v2 → v1 | slow rows, χ |",
+         "|---" * 8 + "|"]
+    f3 = lambda m: f"{pct(m['robust'])} / {pct(m['p99'], '.3f')} / {pct(m['max'], '.3f')}"
+    for r in rows:
+        tr = {(t["fit"], t["eval"]): t for t in r["transfer"]}
+        ft = lambda t: f"{pct(t['robust'])}, {pct(t['bias'], '+.4f')}" if t else "—"
+        L.append(f"| {r['chart']} | {r['deg']} | {r['n_coef']} | {f3(r['wm'])} | {f3(r['chi'])} | "
+                 f"{ft(tr.get(('pqcd_v1', 'pqcd_v2')))} | {ft(tr.get(('pqcd_v2', 'pqcd_v1')))} | "
+                 f"{f3(r['slow']['chi']) if 'slow' in r else '—'} |")
+    for m in mono:
+        c = m["centring"]
+        L += ["", f"### ln(W/M) − ln Q̄ = Σ a_ij L^i X^j, L = ln(Ī/{c['I0']:g}), X = χ², degree {m['deg']}", "",
+              f"Test: W/M {f3(m['wm'])} %, χ {f3(m['chi'])} %" + (f"; slow rows χ {f3(m['slow']['chi'])} %" if "slow" in m else "") + ".", "",
+              "| term | a |", "|---|---|"]
+        L += [f"| {t} | {v:+.8e} |" for t, v in zip(m["terms"], m["coef"])]
+    return "\n".join(L) + "\n"
+
+
 def report_kappa(rows) -> str:
     L = ["## κ forms: W/M ÷ Q̄^κ as a function of (Ī, χ), and the graded expansion in the I–Q deviation", "",
          "Robust / p99 / max in %; W/M error and the χ error solved from it (χ forms: χ directly); transfer = robust, bias "
@@ -380,9 +454,30 @@ def main(argv=None) -> int:
     ap.add_argument("--families", nargs="*", default=[])
     ap.add_argument("--tol", type=float, default=1.15)
     ap.add_argument("--kappa", action="store_true", help="only the kappa forms (W/M / Qbar^kappa, graded, chi)")
+    ap.add_argument("--charts", action="store_true", help="only the kappa = 1 triple: charts, degrees, monomial coefficients")
+    ap.add_argument("--mono-deg", type=int, nargs="*", default=[5, 6])
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
     a.out.mkdir(parents=True, exist_ok=True)
+    if a.charts:
+        data, lny, base = load(a.frames, a.u_min)
+        rng = np.random.default_rng(0)
+        tr, _, _ = stars(data, lny, base, NAMES, "train", None, 400_000, rng)
+        te, _, _ = stars(data, lny, base, NAMES, "test", None, 0, rng)
+        c = {"I0": round2(float(np.exp(np.median(tr["Ibar"])))), "X0": 0.0, "Q0": round2(float(np.exp(np.median(tr["Qbar"]))))}
+        slow = None
+        if a.u_min > 0.2 + 1e-9:
+            d2, l2, b2 = load(a.frames, 0.2)
+            slow, _, _ = stars(d2, l2, b2 & (d2.u[None, None, :] < a.u_min - 1e-9), NAMES, "test", None, 0, rng)
+        fam_tr = {f: stars(data, lny, base, NAMES, "train", f, 400_000, rng)[0] for f in a.families}
+        fam_te = {f: stars(data, lny, base, NAMES, "test", f, 0, rng)[0] for f in a.families}
+        rows = triple_charts(tr, te, c, slow, fam_tr=fam_tr, fam_te=fam_te)
+        mono = [monomial_form(tr, te, c, d, slow) for d in a.mono_deg]
+        (a.out / "kappa1_charts.json").write_text(json.dumps({"frames": a.frames, "u_min": a.u_min, "rows": rows, "mono": mono}, indent=1))
+        md = f"# (W/M)/Q̄ as a function of (Ī, χ): `{Path(a.frames).name}`, u ≥ {a.u_min}\n\n" + report_charts(rows, mono)
+        (a.out / "kappa1_charts.md").write_text(md)
+        print(md)
+        return 0
     if a.kappa:
         data, lny, base = load(a.frames, a.u_min)
         tr, _, _ = stars(data, lny, base, NAMES, "train", None, 400_000, np.random.default_rng(0))

@@ -683,3 +683,21 @@ def test_kappa_forms_recover_an_exact_power_of_qbar(tmp_path):
     assert score_form("graded", pg, te, c)["wm"]["max"] < 1e-8
     pc, _, ic = make_form("chi", tr, c, d=3)
     assert set(NAMES) <= set(t) and variables(te, c).shape == (1000, 3)
+
+
+def test_kappa1_triple_charts_and_monomial_form():
+    """W/M = F(Ibar, chi) Qbar exactly: every chart fits it at modest degree, the monomial form is exact."""
+    from src.discovery.closed_form_quad import monomial_form, report_charts, triple_charts
+    rng = np.random.default_rng(2)
+    n = 3000
+    lnI, chi = rng.uniform(1.5, 3.5, n), rng.uniform(0.3, 0.7, n)
+    lnQ = 0.8 * lnI + 0.1 * chi ** 2 - 0.5 + 0.05 * rng.standard_normal(n)
+    lnWM = -1.2 + 0.5 * chi ** 2 - 0.6 * lnI + lnQ
+    t = {"WM": lnWM, "Ibar": lnI, "chi": np.log(chi), "Qbar": lnQ, "TW": 2 * np.log(chi) - np.log(2.0) - lnI - lnWM}
+    tr, te = ({k: v[:2000] for k, v in t.items()}, {k: v[2000:] for k, v in t.items()})
+    c = {"I0": 10.0, "X0": 0.0, "Q0": 3.0}
+    rows = triple_charts(tr, te, c, degrees=(2,))
+    assert next(r for r in rows if r["chart"] == "(ln Ī, χ²)")["wm"]["max"] < 1e-9
+    m = monomial_form(tr, te, c, 2)
+    assert m["wm"]["max"] < 1e-9 and m["chi"]["max"] < 1e-7 and len(m["coef"]) == 6
+    assert "Σ a_ij" in report_charts(rows, [m])
