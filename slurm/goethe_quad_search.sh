@@ -31,13 +31,13 @@ case $STEP in
   latent)
     for s in M_z16_ms4 M_z16_s1_ms4 M_z16_s2_ms4; do
       python -u -m src.discovery.quad_search latent "$RUNS/$s" --frames "$FRAMES" --u-min "$U_MIN" --device cpu \
-          --out "$N/$POP/$s" 2>&1 | grep -v "(null): No such file"
+          --out "$N/$POP/$s" 2>&1 | grep --line-buffered -v "(null): No such file"
     done ;;
   measure)
     python -u -m src.discovery.quad_search measure --frames "$FRAMES" --u-min "$U_MIN" --deg "${DEG:-8}" \
-        --out "$N/$POP" 2>&1 | grep -v "(null): No such file" ;;
+        --out "$N/$POP" 2>&1 | grep --line-buffered -v "(null): No such file" ;;
   compare)
     python -u -m src.discovery.quad_search compare --measured "$N/$POP/measured.json" \
-        --latent "$N/$POP"/M_z16*_ms4/latent.json --out "$N/$POP" 2>&1 | grep -v "(null): No such file" ;;
+        --latent "$N/$POP"/M_z16*_ms4/latent.json --out "$N/$POP" 2>&1 | grep --line-buffered -v "(null): No such file" ;;
 esac
 echo "exit=$? $(date +%T)"
