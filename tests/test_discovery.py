@@ -524,3 +524,15 @@ def test_composition_latent_identity_and_normal_plane():
     L1 = {n: np.concatenate([L[n][:, :2], v[:, i]], 1) for i, n in enumerate(OBS)}
     r1 = compose_latent(L1, np.eye(d))
     assert r1["normal_plane_sqrt_l2_l1"] < 1e-6
+
+
+def test_quad_scan_runs_on_frames_and_scores_transfer(tmp_path):
+    import json
+    from src.discovery.quad_scan import main as quad_main
+    f = tmp_path / "q.h5"
+    _write_family(f, 60, (0.0, 1.0), seed=4, qbar_noise=0.0)
+    assert quad_main(["--frames", str(f), "--deg", "4", "--out", str(tmp_path / "o")]) == 0
+    rows = [r for r in json.loads((tmp_path / "o" / "quad_scan.json").read_text())["rows"] if r]
+    labels = {(r["dep"], tuple(r["inputs"])) for r in rows}
+    assert ("chi", ("Ibar", "TW", "Qbar")) in labels and ("chi", ("Ibar", "TW", "lnCTOV")) in labels
+    assert all(np.isfinite(r["robust"]) and r["n_test"] > 100 for r in rows)
