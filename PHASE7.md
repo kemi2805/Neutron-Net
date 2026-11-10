@@ -720,7 +720,7 @@ Scatter of the dependent member at fixed other two, %, seeds 0 / 1 / 2 (model-fr
 So W/M(Ī, χ, Q̄) at 0.03 % may be stated for these development sets (2000 pQCD EOSs). Before it is a result:
 - ~~**RNS precision.** 0.018 % is 1.8 × 10⁻⁴. A resolution check (pQCD EOSs at RNS 201 × 401) must show that the scatter is the EOS, not the grid.~~ Done (§20.2): the scatter is the EOS; RNS's resolution noise is ≤ 17 % of its variance at 151 × 301.
 - ~~**Prior art.** It is not checked; `docs/literature.md` §2.9 lists no relation of this kind.~~ Done (§20.2; `docs/literature.md` §2.10 on branch `claude/cool-lederberg-2541f9`, not merged): not found; the closest is Papigkiotis et al. 2025 with C as the fourth member, and T/W beats C 3×.
-- **A closed form.** The fit has 286 coefficients; a closed form with few coefficients is still missing (PySR).
+- ~~**A closed form.** The fit has 286 coefficients; a closed form with few coefficients is still missing (PySR).~~ Done (§20.3): (W/M)/Q̄ = P₅(ln Ī, χ²), 21 coefficients, 0.077 % in W/M; the remaining factor ~2 to the full fit needs an exponent of Q̄ that varies with (Ī, χ).
 - **Another population.** EOS/106 has no Q̄ (rerun "not now"), so the relation is tested on pQCD only. The ≥ 5 × 10⁴-EOS production run repeats it.
 
 ### 20.2 RNS resolution, the fourth member, and prior art (2026-11-10)
@@ -783,7 +783,76 @@ So W/M(Ī, χ, Q̄) at 0.03 % may be stated for these development sets (2000 pQC
 - **Published and to be cited:** the triples χ(T/\|W\|, Q̄) and Ī(T/\|W\|, Q̄) (Papigkiotis & Pappas 2023), Ī(Q̄, χ) (Pappas & Apostolatos 2014; Chakrabarti et al. 2014), W/M(Ī, χ)-type relations (Jiang et al. 2019, Sun et al. 2020; §2.9), and the form "a fourth observable added to I–Q" (Papigkiotis, Vardakas & Stergioulas 2025, with C or S̄₃).
 - **Formal precursors of the one-dimensional reading** (slow rotation): Hu, Gao & Shao 2026 (the normal-component deviation), Kamata et al. 2026 (two transverse EOS directions for I-Love-Q).
 
-**Status.** The resolution check and prior art are done. Open: a closed form (PySR) and a second population with Q̄ (the production run).
+**Status.** The resolution check and prior art are done; the closed form is §20.3. Open: a second population with Q̄ (the production run).
+
+### 20.3 A compact closed form: (W/M)/Q̄ is a function of (Ī, χ) (2026-11-10)
+
+The full four-observable fit has 286 coefficients (degree 10). `src/discovery/closed_form_quad.py`, reports in `reports/phase7/round3/closed_form_quad/`; pQCD train EOSs (both families), scored on the test EOSs, u ≥ 0.45 unless stated.
+
+**Plain monomials do not give a compact form.** Exact forward stepwise selection over the monomials of L = ln(Ī/7.6), X = χ² and Q = ln(Q̄/2.3) up to degree 6:
+- it needs 37 terms to come within 15 % of the full degree-6 fit (0.037 % against 0.032 % in W/M), with coefficients up to ±9;
+- at 10 / 20 / 30 terms it reaches 0.13 / 0.072 / 0.042 %;
+- the reason: on the stars' surface ln Ī, χ² and ln Q̄ are strongly collinear (Q̄ ≈ Q̄(Ī, χ) to 0.3 %).
+
+**The structure that works.** Fit the two triples separately, the binding-energy relation W/M(Ī, χ) and the I–Q relation Q̄(Ī, χ). Their residuals at the same star correlate at +0.975 (train, degree 6), with slope κ = 1.05. So a star that lies above W/M(Ī, χ) lies above I–Q by the same relative amount: **(W/M)/Q̄ depends on (Ī, χ) alone.**
+
+| relation | coefficients | κ | W/M robust / p99 / max | χ robust / p99 / max | pqcd_v1 → v2, v2 → v1 (robust, bias) | slow rows 0.2 ≤ u < 0.45 (χ) |
+|---|---|---|---|---|---|---|
+| W/M(Ī, χ), the binding-energy triple (§13) | 28 | — | 0.278 / 1.10 / — | 0.140 / 0.54 / 0.89 | | |
+| Q̄(Ī, χ), the I–Q triple | 91 | — | 0.277 / 0.92 / 1.67 (in Q̄) | | | |
+| **(W/M)/Q̄ = P₅(ln Ī, χ²)** | **21** | **1** | **0.077 / 0.33 / 1.04** | **0.048 / 0.19 / 0.56** | 0.074, +0.010; 0.080, −0.004 | 0.10 / 0.62 / 1.31 |
+| (W/M)/Q̄^κ = P₅(ln Ī, χ²), κ fitted | 22 | 1.011 | 0.077 / 0.32 / 1.03 | 0.049 / 0.19 / 0.55 | 0.076, +0.013; 0.080, −0.004 | 0.11 / 0.63 / 1.33 |
+| (W/M)/Q̄ = P₅(ln Ī, T/M) (χ²/Ī = 2T/M) | 21 | 1 | 0.066 / 0.29 / 0.74 | 0.042 / 0.16 / 0.38 | 0.068, +0.009; 0.065, −0.006 | 0.15 / 0.68 / 1.35 |
+| (W/M)/Q̄ = P₆(ln Ī, χ²) | 28 | 1 | 0.058 / 0.28 / 0.68 | 0.037 / 0.16 / 0.37 | 0.060, +0.009; 0.057, −0.003 | 0.14 / 0.75 / 1.27 |
+| (W/M)/Q̄ = P₄ / P₃(ln Ī, χ²) | 15 / 10 | 1 | 0.19 / 0.82 / 3.8, 0.62 / 2.6 / 16 | 0.12, 0.39 | | |
+| the full four-observable polynomial (§20.1) | 286 | | 0.029 / 0.17 / 0.42 | 0.018 / 0.10 / 0.24 | | |
+
+- **κ = 1 is chosen by the data.** Fitted freely, κ = 1.011 at degree 5 (1.05 at degrees 6–8, 0.35 / 0.72 at the under-resolved degrees 3 / 4), and κ = 1 is as good. W/M and Q̄ enter only as their ratio.
+- **In moments:** (W/M)/Q̄ = W J² / (M² |M₂|), using Q̄ = −M₂/(M³χ²) and χ = J/M². That is the binding energy W = M_p + T − M times J², over the mass squared times the quadrupole moment. With χ²/Ī = 2T/M (T = JΩ/2), (Ī, T/M) is an equivalent chart and slightly more compact.
+- **Equivalently, an I–Q relation corrected by the binding energy:** Q̄ = (W/M)/F(Ī, χ) holds to 0.077 %, against 0.277 % for Q̄(Ī, χ). Alternatively, W/M(Ī, χ) improves 3.6× once it is divided by Q̄.
+- **It is the cleanest part of the four-observable relation.** One combination carries a 3.6× gain (0.278 → 0.077 %) out of the four-observable fit's 9.6× (→ 0.029 %).
+  - The κ = 1 triple levels off at about 0.056 % (degree 7–8, every chart tried).
+  - The rest needs an exponent that varies slowly with (Ī, χ): ln W/M = H(L, X) + K(L, X)·ΔQ, with ΔQ = ln Q̄ − ln Q̄_IQ(Ī, χ). That reaches 0.038 % with 66 coefficients (H of degree 6, K of degree 3), or 0.034 % with 83.
+- **Transfers and extends.** Fitted on one pQCD family and scored on the other: 0.074–0.080 % (bias ≤ 0.013 %). At 0.2 ≤ u < 0.45, outside the fitted range, the error is 0.10 % in χ. Refitted on all u ≥ 0.2 it is 0.095 % in W/M; the p99 there is 0.73 %, from RNS's Q̄ noise at the slowest rows (§20.2).
+- **RNS resolution** (the 20 EOSs of §20.2, which include the worst ones). On those 20 EOSs the scatter is 0.102 % (degree 5) and 0.066 % (degree 6). The EOS-dependent change from 151 × 301 to 201 × 401 is 0.0055 %, i.e. 5 % / 8 % of that scatter; towards 101 × 201 it is 0.014 %; for denser tables 0.0012 %. The scatter at 201 × 401 is the same (0.102 %). RNS's errors in W/M and Q̄ cancel in the ratio, although Q̄ alone changes by up to 0.05 % at the same node.
+
+**The closed form** (degree 5, L = ln(Ī/7.6), X = χ²; valid for 0.26 ≤ χ ≤ 0.79, 4.6 ≤ Ī ≤ 450, 1.3 ≤ Q̄ ≤ 91, u ≥ 0.45; pQCD EOSs):
+
+  ln[(W/M)/Q̄] = Σ_{i+j≤5} a_ij L^i X^j
+
+| term | a |
+|---|---|
+| 1 | -2.50777882e+00 |
+| L | -2.43591341e+00 |
+| X | +9.62703403e-01 |
+| L^2 | +5.90863114e-01 |
+| LX | +1.07907988e+00 |
+| X^2 | -9.51590224e-01 |
+| L^3 | -1.53758958e-01 |
+| L^2X | -1.30374638e+00 |
+| LX^2 | -8.03415976e-02 |
+| X^3 | +1.06131080e+00 |
+| L^4 | +1.90089283e-02 |
+| L^3X | +4.51984649e-01 |
+| L^2X^2 | +7.37513945e-01 |
+| LX^3 | -7.63513067e-01 |
+| X^4 | -7.92753484e-01 |
+| L^5 | -5.82091775e-04 |
+| L^4X | -5.00215259e-02 |
+| L^3X^2 | -1.76041391e-01 |
+| L^2X^3 | -1.81597119e-01 |
+| LX^4 | +7.13691011e-01 |
+| X^5 | +2.07012915e-01 |
+
+(`reports/phase7/round3/closed_form_quad/kappa1_charts_u045.md` also has degree 6. The constant is for ln(W/M) − ln Q̄ itself: the first report printed it with ln(Q̄/2.3) and was corrected by −ln 2.3.)
+
+**Status (triple check).**
+- **Check 1, model-free:** passed.
+- **Check 2, second sample and resolution:** passed.
+- **Check 3, latent:** not run for this combination separately. It is a re-expression of the four-observable relation, whose latent normal plane is nearly one-dimensional (§20.1). The direction κ = 1 could still be compared with the latent's.
+- **Open:**
+  - PySR, for a closed form shorter than 21 terms or for the meaning of W J²/(M²|M₂|);
+  - a population with Q̄ other than pQCD (EOS/106 has none; the production run).
 
 ## 21. The remaining Phase 7 controls (2026-11-09)
 

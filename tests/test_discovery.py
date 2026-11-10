@@ -700,4 +700,5 @@ def test_kappa1_triple_charts_and_monomial_form():
     assert next(r for r in rows if r["chart"] == "(ln Ī, χ²)")["wm"]["max"] < 1e-9
     m = monomial_form(tr, te, c, 2)
     assert m["wm"]["max"] < 1e-9 and m["chi"]["max"] < 1e-7 and len(m["coef"]) == 6
+    assert abs(m["coef"][0] - (-1.2 - 0.6 * np.log(10.0))) < 1e-9        # ln(W/M) - ln Qbar itself: no ln Q0
     assert "Σ a_ij" in report_charts(rows, [m])

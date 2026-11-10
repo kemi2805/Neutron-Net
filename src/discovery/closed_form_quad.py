@@ -352,10 +352,10 @@ def monomial_form(tr, te, c, d, slow=None):
     """The kappa = 1 triple in plain monomials of L = ln(Ibar/I0), X = chi^2: coefficients to print."""
     terms = [e for e in exponents(3, d) if e[2] == 0]
     Vtr, Vte = variables(tr, c), variables(te, c)
-    coef = lstsq(design(Vtr, terms), tr["WM"] - Vtr[:, 2])
+    coef = lstsq(design(Vtr, terms), tr["WM"] - tr["Qbar"])    # ln(W/M) - ln Qbar itself (no Q0 in the constant)
 
     def pred(W):
-        return design(W, terms) @ coef + W[:, 2]
+        return design(W, terms) @ coef + W[:, 2] + np.log(c["Q0"])
     out = {"deg": d, "centring": c, "terms": [label(e) for e in terms], "coef": [float(v) for v in coef],
            **score_form("pure", pred, te, c)}
     if slow is not None:
