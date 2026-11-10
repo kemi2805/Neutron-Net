@@ -559,6 +559,8 @@ All coefficients below were transcribed from each paper's full text (arXiv HTML,
 | Eccentricity, slow rotation | e^(0)/χ = A₀ + A₁C + A₂C², with e = √(R_eq²/R_pol² − 1) | A₀ = 0.997, A₁ = 3.47, A₂ = −9.97 | ~1 % for NSs, ~10 % off for quark stars | Yagi et al. 2014, Eq. (109) |
 | Coordinate axis ratio along a constant-ε_c sequence | see §2.3, row 𝔯 | | | Krüger & Celato 2025 |
 
+More shape relations, with their radius definitions and quoted accuracies, are in §2.11: the fast-rotation e(χ, Ī) fit of Gao, Shao & Steinhoff, the shape functions of Morsink et al. and Silva et al., and their 2026 assessment by Ngo, Amason & Morsink.
+
 ### 2.3 Along constant-ε_c sequences (the frames' columns)
 
 Krüger & Celato (2025), Eqs. (33)–(35). Here Q_n := (Q − Q_*)/(Q_K − Q_*) and Ω_n := Ω/Ω_K. The subscript * is the static star at the same ε_c (the frames' u = 0 node), and K is the Kepler model (the u = 1 node). Most quantities use f(Ω_n) = Σ_{k=1}^{4} c_{2k} Ω_n^{2k}; R_e and 𝔯 = r_p/r_e (coordinate radii) use f = 1 − (1 − Ω_n^ν)^{1/ν} + Σ c_{2k} Ω_n^{2k}. Units: c = G = M☉ = 1.
@@ -755,7 +757,7 @@ Checked on 2026-11-08: full texts on arXiv (HTML), and journal references from t
 
   Frame the result as "the binding-energy–Ī relation, made scale-free with χ, holds to 0.1–0.2 % up to mass shedding" (if χ is needed).
 - **Candidate 2** is a known relation family; quote accuracies in BE/M.
-- **Candidate 3** looks new in this form, but it sits next to Gao et al. and Papigkiotis et al.
+- **Candidate 3** looks new in this form, but it sits next to Gao et al. and Papigkiotis et al. Its four-observable successor R_p/R_e(C, Ī, T/W) is checked in §2.11.
 - **Candidate 4** is a control.
 
 **Search gaps:**
@@ -888,6 +890,159 @@ Checked on 2026-11-10: full texts on arXiv (HTML, versions given below), journal
   - Li, Wang & Wu 2022 (CQG 39) and Yang, Wen & Wang 2022 (PRD 105). Neither has an arXiv version; their titles suggest static binding-energy relations.
 - **Not read:** the Stergioulas Living Review, and the bivariate post-merger relations (an analogy only).
 - **Limits of the full-text search:** the only full-text sources were INSPIRE's full-text index and arXiv abstracts. A relation buried in a paper indexed by neither would be missed.
+
+### 2.11 Prior art for the axis-ratio relation R_p/R_e(C, Ī, T/W) (PHASE7 §20.4–20.5)
+
+Checked on 2026-11-10: full texts on arXiv (HTML, versions given below), journal references from INSPIRE.
+- **Read in full:** Gao, Shao & Steinhoff 2023.
+- **The other papers in the table:** I read the sections that define the shape or deformation relation, the radii, the data set and the accuracy, and searched the rest of each text for T/W, kinetic, moment of inertia, eccentricity, axis ratio and polar radius.
+- **The "also opened" row:** searched in that way only.
+- As in §2.9, "not found" means that, and anything not opened is marked UNVERIFIED. The accuracy numbers below were copied from the texts on that day; the few taken over from §2.2–2.3 point there.
+
+**The candidate.** R_p/R_e (proper polar over proper equatorial radius) as a function of C = M/R_e (circumferential R_e), Ī = I/M³ and T/W (RNS: T = ½JΩ, W = M_p + T − M). Robust σ 0.010–0.013 %, P99 0.075–0.088 %, max 0.16–0.18 %, for u ≥ 0.45 up to just below mass shedding. One fit covers EOS/106, pqcd_v1 and pqcd_v2 at 0.013–0.014 %.
+
+**What would anticipate it.**
+- **Identities** for uniform rotation (G = c = 1). Let σ := Ω²R_e³/M, the spin parameter of the shape literature (written ε, Ω̄² or σ there).
+  - (MΩ)² = σC³, χ = Ī·MΩ = Ī(σC³)^½, and (R_eΩ)² = σC.
+  - T/W = ½Ī(MΩ)²/(W/M) = ĪσC³/(2·W/M).
+- **Consequences.**
+  - (C, Ī, χ), (C, Ī, σ), (C, Ī, MΩ) and (R_eΩ, χ, Ī) are one input set. "The published (C, σ) form plus Ī" is therefore the relation R_p/R_e(C, Ī, χ) of our own search.
+  - Our (C, Ī, T/W) is that set with σ replaced by σ/(W/M). The two differ by W/M, the gravitational binding energy per unit mass of §2.9–2.10, a quantity of the interior.
+- **Yes:** an axis ratio or eccentricity of rapidly rotating stars from these three inputs, or from an equivalent set (two of them and an energy).
+- **Partly:** (i) the two-input form in (C, spin); (ii) a structural variable (Ī or Q̄) added to (C, spin); (iii) T/|W| as the spin variable of a shape or deformation relation.
+- **No:** none of these.
+
+**Why a relation of this kind is expected.** This is my reading; I did not find it argued in this form.
+- For a rigidly rotating barotropic star the surface is a level surface of u^t (stated, for example, by Jakab & Morsink 2025, Sec. II).
+- That level surface follows from the metric at the surface, Ω and R_e, and the vacuum metric outside is fixed by its multipole moments.
+- At second order in the spin this is exact with M, J and Q alone: Bauböck et al.'s Eq. (20) below.
+- So the natural inputs are (C, spin, Ī, Q̄), or (C, spin, Ī) once an Ī–Q̄ relation is used.
+- The argument covers radii defined on the surface (coordinate or circumferential-type). A proper polar radius is an integral through the interior, so it is not covered directly.
+
+**Searches run:**
+- INSPIRE citations, 621 entries, screened by title, and every paper on shapes or on rotating-star relations opened:
+  - Gao, Shao & Steinhoff 2023 (9), Papigkiotis et al. 2025 (13), Krüger & Celato 2025 (3), Silva et al. 2021 (29), Musolino et al. 2023 (45);
+  - AlGendy & Morsink 2014 (101), Bauböck et al. 2013 (103), Morsink et al. 2007 (149), Frieben & Rezzolla 2012 (169).
+- INSPIRE titles: oblateness (4 hits); eccentricity + universal (1); "axis ratio" (0); Maclaurin + relativistic, neutron, post-Newtonian or compact (4); shape + "rotating neutron" (4); flattening (3); ellipticity + rotating + universal (0).
+- INSPIRE full text:
+  - with "universal" in the title: "axis ratio" + "T/|W|" (4); "Maclaurin" (1); "polar to equatorial" (3); "oblateness" + rotating (7); "eccentricity" + "kinetic" + rotating (2); "polar radius" + "moment of inertia" (4); "T/W" + "eccentricity" (4);
+  - "Maclaurin" + "T/|W|" + "eccentricity", rotating neutron stars in the title (5); "T/|W|" + "axis ratio" + "quasi-universal" (5).
+- arXiv abstracts: oblateness + universal + neutron (6); "axis ratio" + universal + "neutron star" (0); "polar radius" + universal (3); eccentricity + "universal relation" + rotating (6); oblate + quasi-universal + rotating (2); shape + "universal relation" + "rotating neutron" (2); "T/|W|" + universal + neutron (3); kinetic + oblateness + "neutron star" (0).
+- Two web searches; they returned only papers already found.
+- Grep of 33 newly opened full texts and of 8 held from §2.9–2.10.
+
+**Q1: published shape relations, and whether they anticipate the candidate.**
+
+| Paper | What it shows | Anticipates? |
+|---|---|---|
+| **Gao, Shao & Steinhoff 2023** (arXiv:2303.14130v2, ApJ 954, 16) | **Slow rotation** (Hartle–Thorne): e_*/(RΩ) = Σ a_k(ln Ī)ᵏ (Eq. 6; §2.9), max about 1 % for neutron stars and 0.1 % for quark stars; M and R of the static background. **Fast rotation** (RNS): e_i/(R_eq^i Ω) = Σ_{i,j ≤ 3} 𝒜_ij χⁱ logʲ Ī (Eq. 12, Table 2). Quoted: maximum relative errors of order 1 % for neutron stars and 0.3 % for quark stars, and about 0.3 % at fixed χ = 0.6. Range 0.2 ≤ χ ≤ 0.6 (quark stars to 0.8). Eight EOSs are listed for the slow-rotation fit; the fast-rotation set is not restated. **Definitions:** e = √((R_eq/R_p)² − 1) from **quasi-isotropic coordinate radii** (e_i); M is the rotating star's mass. The relation also holds for e_c from the circumferential-type radius r_c = e^{−ν}Br, but as a different function (Fig. 5, no fit). At fixed spin frequency it breaks. **In our variables:** R_eq^i Ω = χ/(Ī C_i) with C_i = M/r_e, so Eq. (12) is a relation among {e_i, C_i, χ, Ī} of the restricted form e_i = χ/(Ī C_i) · F(χ, Ī). The authors note that their relation adds the moment of inertia to the (compactness, spin) parametrisation of the shape functions. | **Partly; the closest.** A shape relation for rapidly rotating stars with three inputs, one of them Ī, is published at about 1 % max. Its observable set is that of our R_p/R_e(C, Ī, χ). It has χ, not T/W; coordinate radii; χ ≤ 0.6, not up to mass shedding; a restricted functional form. |
+| **Bauböck, Berti, Psaltis & Özel 2013** (arXiv:1306.0569v2, ApJ 777, 68) | Hartle–Thorne, second order. With ε₀ = f/f₀, f₀ = √(GM₀/R₀³), a = ε₀a*, q = ε₀²q* and e_s = ε₀e_s*, their Eq. (20) is an **analytic** e_s*(ζ, a*, q*) for the eccentricity e_s = √((R_eq/R_p)² − 1) of the surface embedded in flat space. Eq. (22) is the ellipticity 1 − R_p/R_eq in Hartle–Thorne coordinates. In their notation Ī is a*ζ^{−3/2}, up to their frequency convention (their Eq. 25 uses this combination), so a* stands for the moment of inertia. The structural inputs are then removed with fits: a*(ζ) (Eq. 15, residuals < 4 %) and q from Ī–Q̄. The usable formula has inputs (ζ, ε₀) only. Quoted: within a few percent (abstract); about 1 % from Morsink et al. for a 1.4 M☉, 10 km star. Four EOSs. | **Partly; the theory behind it.** At O(Ω²) the surface shape is an exact function of (C, spin, J, Q), i.e. of (C, σ, Ī, Q̄). Slow rotation only, and the paper then reduces it to (C, spin). |
+| **Morsink, Leahy, Cadeau & Braga 2007** (arXiv:astro-ph/0703123v2, ApJ 663, 1244) | R(θ)/R_eq = 1 + Σ_{n=0}^{2} a_2n(ζ, ε) P_2n(cos θ) (Eq. 8), ζ = GM/(R_eq c²), ε = Ω²R_eq³/(GM). Each a_2n = c₁ε + c₂ζε + c₃ε² (Table 1), one set for neutron and hybrid stars and one for CFL quark stars. At the pole, for the neutron-star set: R_p/R_eq = 1 − 0.53ε + 0.37ζε + 0.15ε² (my sum of the three rows). Quoted: errors below 1 %; the formula does not return exactly R_eq at the equator. R(θ) is in the Schwarzschild radial coordinate; how the RNS surface is mapped to it is not stated here (UNVERIFIED; AlGendy & Morsink give the circumferential definition). EOSs: Arnett–Bowers A, B, C, F, G, L, N, O, APR, hybrid and hyperon tables. | **Partly:** the (C, σ) form, with the statement that the scaled shape is EOS-independent within a family. |
+| **AlGendy & Morsink 2014** (arXiv:1404.0609v1, ApJ 791, 78) | R(θ) = R_e(1 + o₂cos²θ), R_p/R_e = 1 + o₂, o₂ = Ω̄²(o₂₀ + o₂₁x), o₂₀ = −0.788 ± 0.2 %, o₂₁ = 1.030 ± 0.5 %, fit σ = 0.001 (Eqs. 20–21, Table 1; §2.2). Fitted only for Ω̄² ≤ 0.1 (about 5,000 of 39,000 models, 7 EOSs). R_e in the Schwarzschild-like (circumferential) coordinate. Secs. I and III state the two-parameter universality as the working assumption: the secondary properties, oblateness among them, depend only on x = M/R_e and Ω̄, with a weak EOS dependence. | **Partly:** (C, σ), slow rotation. The form used by NICER. |
+| **Silva, Pappas, Yunes & Yagi 2021** (arXiv:2008.05565v2, PRD 103, 063038) | Circumferential R(μ) = r_s e^{(γ_s − ρ_s)/2} (Eq. 2), 𝔯 = R_pol/R_eq, e = √(1 − 𝔯²). Six EOSs, 1188 stars up to the Kepler limit. Refits of the two formulas above, and a new elliptical formula (Eq. 16) with e(κ, σ) from Eq. (19) and Table 3. Slow fit (σ ≤ 0.25): e = 1.089σ^½ + 0.168σ − 0.685σκ − 0.802σ². Fast fit (σ ≥ 0.2): e = 0.251 + 0.935σ + 0.709κ + 0.030σκ − 0.472σ² − 2.427κ². **No ensemble-wide percentage** for e(κ, σ) was found in the text. The comparison is on one SLy4 sequence: residuals in R(μ) below 0.1 km at 414 Hz for all formulas, and below 0.5 km at 1046 Hz for the two older ones. Their refit of AlGendy & Morsink over all spins gives (−0.533, +0.203) instead of (−0.788, +1.030). RNS error on R at 1201 × 601: order 10⁻⁵. | **Partly:** (C, σ). The coefficients of the two-input form depend on the spin range fitted. |
+| **Papigkiotis, Vardakas, Likas & Stergioulas 2025** (arXiv:2501.18544v1, PRD 111, 083056) | ℛ(C, σ), Eq. (25): **max 2.79 %**; 0.96 % for σ ≤ 0.25; 0.24 % at σ = 0. The 2222 models above 1 % are mainly hyperonic and hybrid EOSs, σ ∈ [0.284, 0.873]. e(C, σ), Eq. (26): max 4.57 %. A network for R(μ) with inputs (\|μ\|, C, σ, e) and both radii: max 0.25 %, given the true polar radius. 70 EOSs, about 4 × 10⁴ rotating models, circumferential R(μ). | **Partly:** (C, σ). The published accuracy benchmark up to σ = 0.96. |
+| **Ngo, Amason & Morsink 2026** (arXiv:2608.27744v2, preprint) | Tests the five shape functions above against RNS surfaces for 7 EOSs; all take (θ, ζ, ε). On the Papigkiotis et al. data set, maximum errors in R(μ): their network with the RNS polar radius 0.25 %, with its own polynomial R_pole(ζ, ε) 2.77 %; Silva et al.'s slow fit 5.12 % (1.12 % for ε ≤ 0.1); AlGendy & Morsink 44.11 % (0.56 % for ε ≤ 0.1). **Conclusions:** the model of the polar radius from (R_eq, spin, compactness) is what limits the accuracy; better polar-radius predictions are a stated recommendation. After a polynomial correction in (μ, ζ, ε) the 5th–95th percentile of the errors lies within about ±0.5 %, with a few rapidly rotating models near ±4 %. They leave open whether this is a floor of quasi-universality in (ζ, ε). No new shape function, and no third variable is considered. | **No** as a relation. It states the open problem that our relation answers. Must be cited. |
+| Mauviard et al. 2026 (arXiv:2609.00172v1, preprint) | Refit of the oblateness for one pulsar: (R_polar − R_eq)/R_eq = Ω̄²(a₀ + a₁C + a₂/C² + a₃/C⁴), with (0.615, −2.0, −0.0539, 0.00079) (Eq. 1, Table 2). Symbolic regression on 1000 EOSs (CUTER), LORENE/nrotstar, at the spin frequency of PSR J1614−2230 and masses within ±5σ. Residual standard deviation **2 % of the oblateness**; AlGendy & Morsink's formula is off by about 10 % (up to 15 %) on these stars. With a polar flattening of 1–4 %, 2 % of it is 0.02–0.08 % of R_p/R_e (my conversion). Radius type not stated (UNVERIFIED). | **Partly:** (C, Ω̄) at one spin frequency and slow rotation. Shows that errors relative to the flattening must be quoted too. |
+| Krüger & Celato 2025 (arXiv:2509.11882v3, MNRAS, doi:10.1093/mnras/stag1522) | Coordinate 𝔯 = r_p/r_e along constant-ε_c sequences against Ω/Ω_K: P99 1.39 %, max 2.35 % (§2.3). Kepler value: 𝔯_K C_⋆^{−5/2} against I_⋆R_⋆^{−3}C_⋆² (Table 13): mean 0.34 %, P95 0.84 %, P99 1.40 %, max 4.1 %. Inputs: the non-rotating star's (M_⋆, R_⋆, I_⋆) and Ω/Ω_K. | **Partly:** a moment of inertia enters, but that of the static star; percent level. |
+| Musolino, Ecker & Rezzolla 2023 (arXiv:2307.03225v1, ApJ 962, 61) | R_p/R_e = 1 − b₂(j/j_Kep)², **proper radii**, along the critical line (§2.2, §2.8). | No: one input, a 1-D set. The only other fit in proper radii. |
+| Yagi et al. 2014; Koliogiannis & Moustakidis 2020 (arXiv:1907.13375v2, PRC 101, 015805); Konno, Obata & Kojima 2000 (arXiv:astro-ph/0001397v1, A&A 356, 234) | Yagi et al.: e^(0)/χ as a function of C, about 1 % for neutron stars (§2.2). Koliogiannis & Moustakidis: ε_max = 0.799 + 0.01 M_max/M☉ for √(1 − (r_pol/r_eq)²) at the maximum-mass Kepler model (Eq. 24). Konno et al.: slow-rotation ellipticity normalised by R³Ω²/M and plotted against M/R (Fig. 1; text searched only). | No, or (C, spin) at slow rotation. |
+| **Pili, Bucciantini & Del Zanna 2017** (arXiv:1705.03795v1, MNRAS 470, 2469) | Rotating magnetised stars in the conformally flat approximation; one n = 1 polytrope, M = 1.40–1.65 M☉. For unmagnetised rotators the mean (quadrupolar) deformation ē is linear in T/W almost up to the fastest rotators, and T/W, unlike Ω² or T/M, absorbs the mass dependence: ē ≃ 3.2 T/W (Eq. 66; the full fit with its magnetic term holds to < 5 %). The surface ellipticity e_s is fitted in Ω² only (Eq. 60), with a mass-dependent coefficient (Table 3). | **Partly:** T/W as the mass-independent spin variable of a deformation relation in GR. Not the surface shape, one EOS, 5 %. |
+| Frieben & Rezzolla 2012 (arXiv:1207.4035v2, MNRAS 427, 3406) | ε_s = r_e/r_p − 1 (coordinate radii) and the quadrupole distortion ε. **Newtonian:** ε = −a_B ℳ/\|W\| + a_Ω T/\|W\| with a_B = a_Ω = 3.750 (their Eq. 72, after Wentzel 1960 and Ostriker & Gunn 1969; incompressible). **Relativistic:** ε_s = −b_B⟨B²₁₅⟩ + b_Ω Ω² (Eq. 73), with dimensional coefficients per EOS at M = 1.4 M☉ (Table 5), b_Ω ∝ R_circ³; ≲ 8 % for one polytrope up to Ω = 2 × 10³ s⁻¹. T/\|W\| only labels the models. Eight EOSs. | No for the relativistic relation. The Newtonian T/\|W\| form is the Maclaurin limit. |
+| Lai & Shapiro 1995 (arXiv:astro-ph/9408053v1, ApJ 442, 259) | Newtonian compressible ellipsoids: along the axisymmetric sequence T/\|W\| = 3/(2e²)·[1 − e(1 − e²)^½/sin⁻¹e] − 1 (their Eq. 2.1), the Maclaurin formula, valid for any polytropic index within the ellipsoidal approximation of Lai, Rasio & Shapiro 1993 (not read). | **Partly (Newtonian):** an EOS-independent relation between eccentricity and T/\|W\|, in an approximation. The C → 0 limit of ours. |
+| Gondek-Rosińska & Gourgoulhon 2002 (arXiv:gr-qc/0205102v1, PRD 66, 044021); Shapiro & Zane 1998 (arXiv:gr-qc/9711050v1, ApJS 117, 531); Zhou, Tsokaros, Rezzolla, Xu & Uryū 2018 (arXiv:1711.00198v2, PRD 97, 023013); Chen & Lin 2023 (arXiv:2307.01598v2, PRD 108, 064007) | T/\|W\| and the eccentricity as the two indicators of the Jacobi-like bifurcation. **Gondek-Rosińska & Gourgoulhon** (homogeneous bodies, M/R ≤ 0.275): (T/\|W\|)_crit is 30 % above the Newtonian value at M/R = 0.275, the coordinate eccentricity only 2 %; Ω² against e and against T/\|W\| for sequences of fixed compaction (Figs. 3–4). Their T/\|W\| uses the baryon mass in place of M_p (Eq. 34). **Shapiro & Zane** (post-Newtonian): a figure of T/\|W\| against eccentricity next to the Maclaurin curve (captions read only). **Zhou et al.:** T/\|W\| against the eccentricity **in proper length** for quark-star sequences at C = 0.1, 0.15, 0.2 (Figs. 4–5), no fit. Zhou et al. (Eq. 30) and Chen & Lin (Eq. 29) quote (T/\|W\|)_crit = 0.1375 + 0.126 C(1 + C), good to 3 % for two quark-star EOSs (Zhou et al.) and to 4 % in Chen & Lin's simulations; I did not find this formula in the Gondek-Rosińska & Gourgoulhon text (source UNVERIFIED). | **Partly, as evidence:** at a fixed shape T/\|W\| depends on the compactness, which is why C must be an input. Homogeneous or self-bound stars, no fit of e(T/\|W\|, C), nothing across neutron-star EOSs. |
+| Jakab & Morsink 2025 (arXiv:2507.02234v3, ApJ 994, 163); Konstantinou & Morsink 2022 (arXiv:2206.12515v2, ApJ 934, 139) | Jakab & Morsink: a universal fit of the redshift; the shape is taken from AlGendy & Morsink. Konstantinou & Morsink: along constant-ε_c sequences R_p shrinks at about the rate at which R_e grows (asymmetry (2R_⋆ − R_e − R_p)/(2R_⋆) small, Fig. 7, Schwarzschild-like coordinate); no fit and no accuracy for it. | No. |
+| Also opened, nothing relevant | Axis ratio or T/W only as a sequence parameter, a table column or a network input: Krüger & Völkel 2023; Papigkiotis, Vardakas & Stergioulas 2025 (no shape relation among its 13); Bozzola, Stergioulas & Bauswein 2018; Iosif & Stergioulas 2021; Cassing & Rezzolla 2024; Ray 2026 (arXiv:2611.05790); Liu, Wang & Zhu 2026 (arXiv:2604.05428). Eccentricity plotted, not fitted: Cipolletta et al. 2015; Gao, Lai, Shao & Xu 2021 (slow rotation). No shape content: Konstantinou 2026; Riahi et al. 2019; Lenka, Char & Banik 2017; Salinas & Piekarewicz 2024; Nam et al. 2026; Yeasin et al. 2025; Nättilä & Pihajoki 2018; Cadeau et al. 2007; Yang, Zhao & Xu 2026 (arXiv:2610.02653). | No. |
+
+**Q2: T/|W| as the spin variable, and a structural variable added to (C, spin).**
+- **T/|W| for a surface-shape relation of relativistic stars across EOSs: not found.**
+  - Closest in GR: Pili et al., ē ≃ 3.2 T/W for the quadrupolar deformation of one polytrope. Their surface ellipticity is fitted in Ω².
+  - Newtonian: the Maclaurin relation (Lai & Shapiro's Eq. 2.1, independent of the polytropic index in their approximation) and ε = 3.75 T/|W| for the distortion (Frieben & Rezzolla's Eq. 72).
+  - Homogeneous and quark stars: plots of T/|W| against eccentricity at fixed compactness, for the bar-mode bifurcation, without fits (Gondek-Rosińska & Gourgoulhon; Shapiro & Zane; Zhou et al.).
+  - Among the universal-relation papers T/|W| is fitted as an output (Papigkiotis & Pappas 2023; Krüger & Völkel; Krüger & Celato; §2.10), or used as an input for Ī (Papigkiotis & Pappas, Eq. 21). It is never the input of a shape relation.
+- **Definitions of T/|W| differ.** RNS: W = M_p + T − M. Frieben & Rezzolla subtract the magnetic energy as well. Gondek-Rosińska & Gourgoulhon use the baryon mass in place of M_p.
+- **A structural variable added to (C, spin): found once for rapidly rotating stars.**
+  - Gao, Shao & Steinhoff: Ī, with χ and R_eqΩ.
+  - Bauböck et al.: J and Q, exact at O(Ω²), then removed by fits.
+  - Krüger & Celato: the static star's I_⋆, for the Kepler axis ratio.
+  - All five shape functions used for pulse profiles, and the 2026 assessment of them, stay with (C, σ).
+
+**Q3: which radii.** The three axis ratios are different functions (Gao et al., Fig. 5).
+
+| Radii | Used by |
+|---|---|
+| Proper polar and equatorial | Musolino et al. (how they are computed is not stated, §2.8); Zhou et al. (eccentricity in proper length, plots only). **No other fit.** |
+| Circumferential-type, R(μ) = r_s e^{(γ_s − ρ_s)/2} | Morsink et al. (as the Schwarzschild coordinate); AlGendy & Morsink; Silva et al.; Papigkiotis et al.; Ngo et al.; Konstantinou & Morsink |
+| Coordinate (quasi-isotropic) | Gao et al. (the fitted e_i); Krüger & Celato; Frieben & Rezzolla; Pili et al.; Gondek-Rosińska & Gourgoulhon; Chen & Lin; Koliogiannis & Moustakidis (RNS r_pol/r_eq, presumably coordinate, UNVERIFIED) |
+| Hartle–Thorne coordinate or flat-space embedding | Bauböck et al.; Gao et al. (slow rotation); Yagi et al. |
+
+- Ours: proper R_p over proper R_e for the ratio, circumferential R_e in C. No published fit can be compared with it number for number.
+- For the pulse-profile community the relevant ratio is the circumferential-type one, R(μ = 1)/R(μ = 0).
+
+**What our fits already say about the published input sets.** From `reports/phase7/round3/quad_search/{eos106,pqcd}/measured.json` (degree 8, triples degree 12, u ≥ 0.45, test EOSs, proper R_p/R_e); robust σ / P99 / max in %:
+
+| Inputs | EOS/106 | pQCD |
+|---|---|---|
+| (C, Ī, T/W), the candidate | 0.010 / 0.075 / 0.16 | 0.013 / 0.088 / 0.18 |
+| (C, T/W, Q̄) | — | 0.014 / 0.104 / 0.30 |
+| (C, χ, Q̄) | — | 0.028 / 0.19 / 0.30 |
+| (C, Ī, χ) ≡ (C, Ī, σ), the observable set of Gao et al. | 0.036 / 0.28 / 0.58 | 0.050 / 0.34 / 0.66 |
+| (C, T/W) | 0.59 / 3.8 / 20 | 0.71 / 4.1 / 8.0 |
+| (C, χ) | 0.62 / 4.7 / 7.4 | 0.78 / 5.1 / 8.6 |
+
+- **The structural variable does most of the work, with either spin variable.** Adding Ī to (C, χ) gains 16–17×; adding it to (C, T/W) gains 56–58×. The first is the published idea (Gao et al.; exact at O(Ω²) in Bauböck et al.).
+- **T/W in place of χ gains a further 3.5–3.9× with Ī, and 2× with Q̄.** This part has no published counterpart.
+- **R_p/R_e(C, σ) itself was never fitted on our stars.** It is the form of all five shape functions, but it is not one of our triples, because σ = (χ/Ī)²/C³ needs Ī.
+
+**Verdict: partly anticipated.**
+- **Not found anywhere:**
+  - R_p/R_e(C, Ī, T/W), or any equivalent set with an energy;
+  - T/|W| (or W/M) as the spin variable of a surface-shape relation for relativistic stars across EOSs;
+  - a shape relation for rapidly rotating stars quoted below the percent level: the best published are about 1 % max for χ ≤ 0.6 (Gao et al.) and 2.79 % max up to σ = 0.96 (Papigkiotis et al.);
+  - a fit in proper radii over the two-dimensional domain (Musolino et al. fit one input on the critical line).
+- **Published:**
+  - the shape from (C, σ), the standard since Morsink et al. 2007, at the percent level, with five competing fits;
+  - a fast-rotation shape relation with Ī as a third input (Gao et al., Eq. 12), whose observable set is that of our R_p/R_e(C, Ī, χ);
+  - the exact second-order result that the shape is fixed by (C, spin, J, Q) (Bauböck et al., Eq. 20);
+  - T/W as the spin variable of the quadrupolar deformation of one polytrope (Pili et al.), and the Newtonian relation between eccentricity and T/|W|.
+- **The relation is not new as a form.** "Add Ī to the (C, spin) shape relation" is Gao, Shao & Steinhoff's, and must be cited as such.
+- **What is new:**
+  - T/W as the spin variable, 3.5–3.9× tighter than χ on the same stars;
+  - the accuracy, 0.010–0.013 % against a published 1–3 %;
+  - the range, up to mass shedding;
+  - one fit for three EOS families;
+  - proper radii.
+- **A defensible claim:** the axis ratio of a uniformly rotating neutron star is fixed to 0.01 % by (C, Ī, T/W), a relativistic and compressible form of the Maclaurin relation between shape and T/|W|.
+- **It bears on the question Ngo, Amason & Morsink leave open.** On our stars two inputs (C with χ or with T/W) leave 0.6–0.8 % of EOS scatter, and one structural variable removes it. Whether (C, σ) itself has the same floor is item 1 below; until then this is not shown.
+- **A limit on its use.** Ī and T/W are not sampled in a pulse-profile fit, which has (M, R_e, ν). The relation is not a drop-in replacement for a shape function.
+- **State it on our populations:** 3000 EOSs in three families, u ≥ 0.45 (u ≥ 0.2 holds too, PHASE7 §20.5), RNS at 151 × 301, with the absolute level known to about its own scatter (PHASE7 §20.5).
+
+**What must be cited:**
+- the (C, σ) shape functions and their accuracy: Morsink et al. 2007; AlGendy & Morsink 2014; Silva et al. 2021; Papigkiotis et al. 2025 (2.79 % max);
+- the open problem: Ngo, Amason & Morsink 2026;
+- the closest relation: Gao, Shao & Steinhoff 2023;
+- the second-order result: Bauböck et al. 2013;
+- the other proper-radius relation: Musolino et al. 2023; the coordinate axis ratio along sequences: Krüger & Celato 2025;
+- T/W and deformation: Pili et al. 2017; Frieben & Rezzolla 2012; and a source for the Maclaurin relation (Chandrasekhar's *Ellipsoidal Figures of Equilibrium*, or Lai, Rasio & Shapiro 1993; neither read here, Lai & Shapiro 1995 was);
+- optional: Gondek-Rosińska & Gourgoulhon 2002 and Zhou et al. 2018 for the compactness dependence of T/|W| at fixed eccentricity; Mauviard et al. 2026.
+
+**Before writing it up:**
+1. **The published two-input form on our stars.** Fit R_p/R_e(C, σ), with Papigkiotis et al.'s Eq. (25) (order 4 in C and σ; coefficients in the shared lit-review notes) and with our own polynomial; report robust σ, P99 and max. This is the floor that Ngo et al. ask about.
+2. **Gao et al.'s form on our stars.** Fit e_i/(r_eΩ) against (χ, ln Ī) with coordinate radii, for 0.2 ≤ χ ≤ 0.6 and for the full range, then with T/W in place of χ. This shows whether the gain of T/W survives in their variables, and whether their 1 % comes from the form, the range or the EOS set.
+3. **The three radius definitions.** Repeat the candidate with the coordinate ratio (RNS's `r_ratio`) and with the circumferential-type ratio R(μ = 1)/R(μ = 0), if the frames keep γ and ρ at the pole. Every published number is in one of these two.
+4. **The same accuracy measures.** Quote max and P99 next to the robust σ, and the errors relative to the flattening 1 − R_p/R_e, as Mauviard et al. do.
+5. **Why T/W beats χ.** The two input sets differ by W/M only. A fit R_p/R_e(C, Ī, χ, W/M) shows whether W/M is the whole difference.
+6. **The limits.** Compare the slow rows (u ≥ 0.2, pQCD, where Q̄ exists) with Bauböck et al.'s Eq. (20), and the low-C end with the Maclaurin relation.
+
+**Search gaps:**
+- **Not read, UNVERIFIED:**
+  - Wu, Bao, Ju, Hu et al. 2026, *Symmetry energy effect on rotating neutron stars* (A&A 706, A132). It cites Gao et al.; no arXiv version was found on INSPIRE.
+  - Lai, Rasio & Shapiro 1993 (cited by Lai & Shapiro as their Paper I; reference not checked) and Chandrasekhar's book, the sources of the Maclaurin relation and of its compressible form.
+  - Relativistic and post-Newtonian figures of homogeneous bodies, found by the INSPIRE title search: Bardeen 1971 (ApJ 167, 425); Abramowicz & Miller 1990; Petroff 2003 (arXiv:gr-qc/0309017, PRD 68, 104029); Meinel 2009 (arXiv:0911.4939). Each has one EOS (constant density), and may contain e(T/|W|, M/R) in closed or tabulated form.
+  - Friedman, Ipser & Parker 1986 and Cook, Shapiro & Teukolsky 1994. From memory, their tables list T/W next to the axis ratio; they contain no fit that I know of.
+  - The Stergioulas Living Review (its arXiv HTML did not load).
+- **Title screening only.** The 621 citing papers were screened by title. A shape relation inside a paper with an unrelated title would be missed. This holds most for the magnetised-star literature (169 papers citing Frieben & Rezzolla), of which only Pili et al. was opened; fits of a deformation against T/W for other EOSs may exist there.
+- **Limits of the full-text search:** INSPIRE's full-text index and arXiv abstracts, as in §2.10.
+- **Reading depth:** as stated at the top. Only Gao et al. was read from the first line to the last.
 
 ---
 
