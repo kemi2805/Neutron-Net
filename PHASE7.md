@@ -718,10 +718,71 @@ Scatter of the dependent member at fixed other two, %, seeds 0 / 1 / 2 (model-fr
 - **Check 3, latent:** the normal plane is nearly one-dimensional in all three decoders; passed qualitatively, its magnitude limited by the decoder floor.
 
 So W/M(Ī, χ, Q̄) at 0.03 % may be stated for these development sets (2000 pQCD EOSs). Before it is a result:
-- **RNS precision.** 0.018 % is 1.8 × 10⁻⁴. A resolution check (pQCD EOSs at RNS 201 × 401) must show that the scatter is the EOS, not the grid.
-- **Prior art.** It is not checked; `docs/literature.md` §2.9 lists no relation of this kind.
+- ~~**RNS precision.** 0.018 % is 1.8 × 10⁻⁴. A resolution check (pQCD EOSs at RNS 201 × 401) must show that the scatter is the EOS, not the grid.~~ Done (§20.2): the scatter is the EOS; RNS's resolution noise is ≤ 17 % of its variance at 151 × 301.
+- ~~**Prior art.** It is not checked; `docs/literature.md` §2.9 lists no relation of this kind.~~ Done (§20.2; `docs/literature.md` §2.10 on branch `claude/cool-lederberg-2541f9`, not merged): not found; the closest is Papigkiotis et al. 2025 with C as the fourth member, and T/W beats C 3×.
 - **A closed form.** The fit has 286 coefficients; a closed form with few coefficients is still missing (PySR).
 - **Another population.** EOS/106 has no Q̄ (rerun "not now"), so the relation is tested on pQCD only. The ≥ 5 × 10⁴-EOS production run repeats it.
+
+### 20.2 RNS resolution, the fourth member, and prior art (2026-11-10)
+
+**Is the 0.02 % the EOS or RNS?** 20 pQCD test EOSs were rerun with the production RNS source (SHA 2f1979b9…, checkout `Something_with_rns-prod` at 75bc402, `-O3 -march=broadwell` on iboga, same 64 × 32 grid, finalize and frames builder):
+- the EOSs: 10 per family, the worst of χ(Ī, T/W, Q̄) (pqcd_v1 SMP00877, 00926, 00860; pqcd_v2 SMP00969, 00973, 00612, 00992) and evenly spaced test EOSs;
+- three variants: RNS at 101 × 201 and at 201 × 401 (production 151 × 301), and 151 × 301 with 3000-row instead of 1500-row tables;
+- every relation fitted once on the production train EOSs and evaluated on the same stars of each run (`src/discovery/resolution_check.py`; `reports/phase7/round3/resolution_check/`).
+
+Δ is the change of a star's residual between runs. It splits into a common change (its median over the 20 EOSs at each node, which a fit absorbs) and an EOS-dependent part Δ_EOS, the only part that can change the scatter. Robust σ in %, u ≥ 0.45, 21,600 stars:
+
+| | χ(Ī, T/W, Q̄) | W/M(Ī, χ, Q̄) | Ī(χ, T/W, Q̄) | χ(Ī, T/W) | Ī(Q̄, χ) |
+|---|---|---|---|---|---|
+| scatter at 101 × 201 (common change removed) | 0.0248 | 0.0399 | 0.0392 | 0.148 | 0.261 |
+| **scatter at 151 × 301 (production)** | **0.0199** | **0.0319** | **0.0331** | 0.149 | 0.260 |
+| **scatter at 201 × 401** (common change removed) | **0.0208** | **0.0336** | **0.0339** | 0.149 | 0.261 |
+| Δ_EOS, 151 → 201 | 0.0035 | 0.0059 | 0.0053 | 0.0010 | 0.0049 |
+| Δ_EOS, 151 → 101 | 0.0091 | 0.0153 | 0.0126 | 0.0027 | 0.0119 |
+| Δ_EOS, 1500 → 3000 table rows | 0.0008 | 0.0012 | 0.0012 | 0.0005 | 0.0001 |
+| common change, 151 → 201 (median) | +0.0098 | +0.0160 | +0.0153 | +0.0021 | +0.0096 |
+| star by star: corr(Δ_EOS 101, Δ_EOS 201); slope (second order: −2.84) | −0.23; −0.98 | −0.30; −0.99 | +0.02; 0.12 | −0.24; −0.58 | −0.04; −0.12 |
+
+- **The scatter is the EOS.** It does not shrink with resolution: 0.020 % at 151 × 301, 0.021 % at 201 × 401, 0.025 % at 101 × 201 (W/M form 0.032 / 0.034 / 0.040 %). The per-EOS maxima keep their size too (SMP00926 0.24 → 0.27 %, SMP00860 0.21 → 0.24 %), while Δ_EOS is at most 0.074 %: the tail is physical.
+- **The numerical part is noise, not a smooth truncation error.** In size Δ_EOS scales almost as second order (101 / 201 ratio 2.58 against 2.84). Star by star it does not: the changes towards 101 and towards 201 are nearly uncorrelated (corr −0.23, slope −1 instead of −2.84), so the error pattern changes with the grid. This fits the non-smooth quadrature error of Q̄ and of the surface integrals (`Something_with_rns/VERIFICATION.md` §4). It is twice as large at u < 0.7 (0.0064 %, 36 % of the scatter there) as at u ≥ 0.7 (0.0029 %, 14 %).
+- **So Richardson extrapolation does not apply per star.** Extrapolated from either side the scatter comes out at 0.025 %, but the two per-star estimates are uncorrelated (their difference is as large as the correction): noise amplified, not a converged value. Withdrawn.
+- **Size of the numerical part at 151 × 301:** between ≈ 0.003 % (independent noise, Δ_EOS(151 → 201)/1.15) and 0.008 % (smooth error, 2.3 Δ_EOS). That is ≤ 40 % of the scatter in σ and, if independent of the EOS signal, ≤ 17 % of its variance. The EOS scatter of these 20 EOSs is therefore 0.018–0.021 % in χ.
+- **Everything else is clean.** Denser tables change nothing (4 % of the scatter). The ε_TOV jitter between builds moves the stars at the nodes by ≤ 0.3 % in ln ε_c, which changes residuals by ≤ 0.001 % (p99). The triples and I–Q are insensitive: Δ_EOS is 0.7–1.9 % of their scatter. The four-observable relation is the first case in this project where RNS's precision matters, and only because it is so tight.
+- **The common change** (+0.010 % from 151 to 201, −0.024 % to 101) is the same for every EOS and is absorbed by any fit. It limits the absolute accuracy of a relation fitted at 151 × 301 to about 0.02 %, about its own scatter. That matters when a fit is compared with another code or published coefficients, not for universality.
+- **For the ≥ 5 × 10⁴-EOS production run.** At 201 × 401 the noise share drops (about 0.56× if it scales as h²). The 201 × 401 runs took 1.6–1.7 h per EOS-core against 0.9 h at 151 × 301 (1.9×): about 6.5 × 10⁴ instead of 3.4 × 10⁴ core-h. Only needed if the four-observable relation is a headline result. Not decided.
+
+**Is it T/W, or would any fourth member do? (like for like with Papigkiotis et al. 2025.)** Their four-observable fits add C to I–Q. Fitted on our pQCD train EOSs, scored on the test EOSs, u ≥ 0.45, degree 10 (parents 12); robust σ / p99 / max, %:
+
+| dependent | I–Q parent | + C (Papigkiotis et al., Eqs. 15, 17) | + T/W |
+|---|---|---|---|
+| Ī | Ī(χ, Q̄) 0.239 / 0.79 / 1.30 | Ī(C, χ, Q̄) 0.093 / 0.39 / 0.67 | Ī(χ, T/W, Q̄) **0.030** / 0.13 / 0.79 |
+| Q̄ | Q̄(χ, Ī) 0.277 / 0.92 / 1.67 | Q̄(C, χ, Ī) 0.100 / 0.42 / 0.82 | Q̄(χ, Ī, T/W) **0.028** / 0.14 / 0.32 |
+| χ | χ(Ī, Q̄) 0.840 / 4.98 / 10.1 | χ(C, Ī, Q̄) 0.301 / 2.14 / 6.73 | χ(Ī, T/W, Q̄) **0.018** / 0.10 / 0.24 |
+
+- **C helps (2.6–2.8× for Ī and Q̄), T/W helps 3× more than C** for every dependent member. MAPE for Ī: 0.205 → 0.090 (C) → 0.029 % (T/W); Papigkiotis et al. report 0.26 → 0.19 % for their neural fits on 70 EOSs (our reading of their table header, see the lit review).
+- **Same at u ≥ 0.2**: Ī 0.253 → 0.105 → 0.040 %, Q̄ 0.304 → 0.122 → 0.041 %, χ 1.42 → 1.04 → 0.023 %.
+- Given χ and Ī, adding T/W is adding W/M = χ²/(2Ī · T/W), the gravitational binding energy per unit mass (RNS's W = M_p + T − M). The fourth member that removes the EOS dependence of I–Q is this energy, not a compactness.
+- `reports/phase7/round3/composition/like4like/`.
+
+**Published closed forms on our stars** (Papigkiotis & Pappas 2023, their coefficients, pQCD test EOSs, u ≥ 0.45; relative error pred/true − 1, %):
+
+| form | stars | robust | bias | MAPE | p99 | max |
+|---|---|---|---|---|---|---|
+| T/\|W\| = E(χ, ln Q̄), Eq. 14 | their χ, C range | 1.62 | +0.36 | 2.30 | 9.0 | 12.5 |
+| | and their T/\|W\| ≤ 0.102 | 0.80 | −0.49 | 0.62 | 1.9 | 3.6 |
+| Ī(χ, Q̄), Eq. 16 | their χ, C range | 1.43 | −0.97 | 0.99 | 2.0 | 2.6 |
+| Ī = 1/(2π D(χ, ln Q̄)), Eq. 15 | their χ, C range | 1.09 | −0.62 | 0.79 | 2.7 | 4.6 |
+
+- Inside their range they hold at the percent level they quote (≲ 2.8 % and ≲ 5.2 % max). E(χ, ln Q̄) fails above T/|W| = 0.102, where they had no models (half of our u ≥ 0.45 stars).
+- Our refit of the same triple, T/W(χ, Q̄), has MAPE 0.23 % (max 1.7 %) on all stars: 3× tighter than theirs inside its range. The four-observable form is another order of magnitude.
+- `reports/phase7/round3/composition/like4like/published_u045.md`.
+
+**Prior art** (prior-art session, `docs/literature.md` §2.10 on branch `claude/cool-lederberg-2541f9`, not merged):
+- **Not found:** a relation among Ī, χ, Q̄ and an energy (T/W, W/M or \|E_g\|/M), or any three-input relation for rapidly rotating stars that gains about an order of magnitude over its triples; nor the claim that the EOS deviation from I–Q-type surfaces is effectively one-dimensional.
+- **Published and to be cited:** the triples χ(T/\|W\|, Q̄) and Ī(T/\|W\|, Q̄) (Papigkiotis & Pappas 2023), Ī(Q̄, χ) (Pappas & Apostolatos 2014; Chakrabarti et al. 2014), W/M(Ī, χ)-type relations (Jiang et al. 2019, Sun et al. 2020; §2.9), and the form "a fourth observable added to I–Q" (Papigkiotis, Vardakas & Stergioulas 2025, with C or S̄₃).
+- **Formal precursors of the one-dimensional reading** (slow rotation): Hu, Gao & Shao 2026 (the normal-component deviation), Kamata et al. 2026 (two transverse EOS directions for I-Love-Q).
+
+**Status.** The resolution check and prior art are done. Open: a closed form (PySR) and a second population with Q̄ (the production run).
 
 ## 21. The remaining Phase 7 controls (2026-11-09)
 
