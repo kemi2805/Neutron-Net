@@ -10,6 +10,12 @@ This scan asks what that means:
     correction in C_TOV").
   * the same relation written for W/M = chi^2/(2 Ibar T/W), the binding-energy-like quantity: W/M(Ibar, chi)
     is the top triple, W/M(Ibar, chi, Qbar) the four-observable form, W/M(Ibar, Qbar) its two-input part.
+  * like for like with Papigkiotis, Vardakas & Stergioulas 2025 (PRD 113, 023018), whose four-observable
+    fits add C to I-Q: Ibar(C, chi, Qbar) (their Eq. 15, D = 1/(2 pi Ibar)) and Qbar(C, chi, Ibar) (Eq. 17),
+    against their parents Ibar(chi, Qbar), Qbar(chi, Ibar) and against T/W as the fourth member.
+  * --published: Papigkiotis & Pappas 2023 (PRD 107, 103050) closed forms with their coefficients on our
+    stars: T/|W| = E(chi, ln Qbar) (Eq. 14, Table VI), Ibar(chi, Qbar) (Eq. 16, Table X) and
+    D(chi, ln Qbar) (Eq. 15, Table VIII), on all test stars and inside their fit range.
 Relations are fitted on the train EOSs of FIT_FAMILY and scored on the test EOSs of EVAL_FAMILY
 (prefixes; None = all), on stable rotating stars with u >= U_MIN (0.45 by default, where RNS resolves Qbar).
 
@@ -31,7 +37,39 @@ DEFAULT = [("chi", ("Ibar", "TW")), ("chi", ("TW", "Qbar")), ("Ibar", ("TW", "Qb
            ("chi", ("Ibar", "TW", "Qbar")), ("Ibar", ("chi", "TW", "Qbar")),
            ("chi", ("Ibar", "TW", "C")), ("chi", ("Ibar", "TW", "M0_M")), ("chi", ("Ibar", "TW", "Rp_Re")),
            ("chi", ("Ibar", "TW", "M")), ("chi", ("Ibar", "TW", "R")), ("chi", ("Ibar", "TW", "lnCTOV")),
-           ("WM", ("Ibar", "chi")), ("WM", ("Ibar", "Qbar")), ("WM", ("Ibar", "chi", "Qbar"))]
+           ("WM", ("Ibar", "chi")), ("WM", ("Ibar", "Qbar")), ("WM", ("Ibar", "chi", "Qbar")),
+           ("Ibar", ("chi", "Qbar")), ("Qbar", ("chi", "Ibar")),                     # the I-Q parents
+           ("Ibar", ("C", "chi", "Qbar")), ("Qbar", ("C", "chi", "Ibar")),           # Papigkiotis et al. 2025
+           ("Qbar", ("chi", "Ibar", "TW"))]                                          # ... with T/W instead of C
+
+# Papigkiotis & Pappas 2023, coefficients a_nm of sum_{n+m<=k} a_nm chi^n y^m (rows n = 0, 1, ...;
+# transcribed from arXiv:2303.04273v1, docs/literature.md §2): their Q_bar = -M2/(M^3 chi^2) with the
+# Geroch-Hansen M2 (as ours), E = T/|W| with RNS's W (as ours), D = M f/chi = 1/(2 pi Ibar).
+PP23 = {
+    "TW": ("lnQ", [[-6.9786155e-3, -9.5138577e-3, -5.6766317e-4, 3.8583851e-3, -2.7620777e-3, 5.1787682e-4],
+                   [1.2959001e-1, 1.1731501e-1, -4.9604453e-2, 2.8783020e-2, -4.3501526e-3],
+                   [-7.0668356e-1, -1.4800551e-1, -1.1282566e-1, 5.3987682e-3],
+                   [2.8942703, 4.2370939e-1, 8.3353042e-2],
+                   [-4.1338397, -4.4797049e-1],
+                   [2.3560209]]),
+    "Ibar": ("Q", [[2.0783240, 2.1236130, -1.1322365e-1, 1.4017422e-2, -4.7146766e-4],
+                   [-1.0681569, 3.6822470e-1, -6.4286919e-2, 3.2317173e-3],
+                   [2.7069932e-1, 2.5042417, -9.8870123e-3],
+                   [-5.9022158, -1.9102353e-1],
+                   [4.1281492]]),
+    "D": ("lnQ", [[4.0303260e-2, -2.19273872e-2, 5.0581320e-3, -1.5218766e-3, 3.2231043e-4],
+                  [2.5119111e-3, -1.2777319e-2, 1.1903211e-2, -2.6225836e-3],
+                  [-2.7619227e-3, -1.7579355e-2, 3.4932330e-3],
+                  [1.4039214e-2, 7.5211686e-3],
+                  [-1.4772850e-2]]),
+}
+PP23_RANGE = {"chi": (0.227, 0.799), "C": (0.085, 0.313)}
+
+
+def pp23(name, chi, qbar):
+    var, a = PP23[name]
+    y = np.log(qbar) if var == "lnQ" else qbar
+    return sum(c * chi ** n * y ** m for n, row in enumerate(a) for m, c in enumerate(row))
 
 
 def robust(r):
@@ -85,7 +123,7 @@ def score(data, lny, base, dep, ins, deg, fit_family=None, eval_family=None, max
     a = np.abs(r)
     return {"dep": dep, "inputs": list(ins), "deg": deg, "fit_family": fit_family, "eval_family": eval_family,
             "n_train": int(len(r_tr)), "n_test": int(len(r)), "n_test_eos": int(len(ue)),
-            "train_robust": robust(r_tr), "robust": robust(r), "bias": float(np.median(r)),
+            "train_robust": robust(r_tr), "robust": robust(r), "bias": float(np.median(r)), "mape": float(a.mean()),
             "rms": float(np.sqrt(np.mean(r ** 2))), "p99": float(np.quantile(a, 0.99)), "max": float(a.max()),
             "robust_u_lt_0.7": robust(r[u < 0.7]), "robust_u_ge_0.7": robust(r[u >= 0.7]),
             "p99_u_ge_0.95": float(np.quantile(a[u >= 0.95], 0.99)) if (u >= 0.95).sum() > 100 else None,
@@ -93,19 +131,54 @@ def score(data, lny, base, dep, ins, deg, fit_family=None, eval_family=None, max
             "worst_eos": [[str(data.eos_ids[ue[j]]), float(per_eos[j])] for j in worst]}
 
 
+def published(data, lny, base, family=None):
+    """Papigkiotis & Pappas 2023 closed forms, their coefficients, on the test stars: all, and inside their range."""
+    names = ("chi", "Qbar", "TW", "Ibar", "C")
+    if any(n not in lny for n in names):
+        return []
+    te, _, u = stars(data, lny, base, names, "test", family, 0, np.random.default_rng(0))
+    chi, q, c = np.exp(te["chi"]), np.exp(te["Qbar"]), np.exp(te["C"])
+    inside = ((chi >= PP23_RANGE["chi"][0]) & (chi <= PP23_RANGE["chi"][1])
+              & (c >= PP23_RANGE["C"][0]) & (c <= PP23_RANGE["C"][1]))
+    out = []
+    for form, true, pred in (("T/|W| = E(chi, ln Qbar), Eq. 14", np.exp(te["TW"]), pp23("TW", chi, q)),
+                             ("Ibar(chi, Qbar), Eq. 16", np.exp(te["Ibar"]), pp23("Ibar", chi, q)),
+                             ("Ibar = 1/(2 pi D(chi, ln Qbar)), Eq. 15", np.exp(te["Ibar"]),
+                              1.0 / (2 * np.pi * pp23("D", chi, q)))):
+        r = pred / true - 1.0
+        for region, sel in (("all", np.ones_like(inside)), ("their range", inside)):
+            a = np.abs(r[sel])
+            if len(a) < 10:
+                continue
+            out.append({"form": form, "family": family, "region": region, "n": int(sel.sum()),
+                        "robust": robust(r[sel]), "bias": float(np.median(r[sel])), "mape": float(a.mean()),
+                        "p99": float(np.quantile(a, 0.99)), "max": float(a.max())})
+    return out
+
+
+def report_published(rows) -> str:
+    L = ["| published form (Papigkiotis & Pappas 2023) | family | stars | n | robust | bias | MAPE | p99 | max |",
+         "|---" * 9 + "|"]
+    for r in rows:
+        L.append(f"| {r['form']} | {r['family'] or 'all'} | {r['region']} | {r['n']} | {r['robust']*100:.2f} | "
+                 f"{r['bias']*100:+.2f} | {r['mape']*100:.2f} | {r['p99']*100:.2f} | {r['max']*100:.2f} |")
+    return "\n".join(L) + "\n"
+
+
 def label(dep, ins):
     return f"{dep}({', '.join(ins)})"
 
 
 def report(rows) -> str:
-    L = ["| relation | fit → scored | deg | train robust | robust | bias | RMS | p99 | max | u < 0.7 | u ≥ 0.7 | "
-         "per-EOS max (median) | worst EOS |", "|---" * 13 + "|"]
+    L = ["| relation | fit → scored | deg | train robust | robust | bias | MAPE | RMS | p99 | max | u < 0.7 | u ≥ 0.7 | "
+         "per-EOS max (median) | worst EOS |", "|---" * 14 + "|"]
     for r in rows:
         if r is None:
             continue
         w = r["worst_eos"][0]
         L.append(f"| {label(r['dep'], r['inputs'])} | {r['fit_family'] or 'all'} → {r['eval_family'] or 'all'} | {r['deg']} | "
-                 f"{r['train_robust']*100:.3f} | **{r['robust']*100:.3f}** | {r['bias']*100:+.3f} | {r['rms']*100:.3f} | "
+                 f"{r['train_robust']*100:.3f} | **{r['robust']*100:.3f}** | {r['bias']*100:+.3f} | {r.get('mape', np.nan)*100:.3f} | "
+                 f"{r['rms']*100:.3f} | "
                  f"{r['p99']*100:.3f} | {r['max']*100:.2f} | {r['robust_u_lt_0.7']*100:.3f} | {r['robust_u_ge_0.7']*100:.3f} | "
                  f"{r['per_eos_max_median']*100:.3f} | {w[0]} {w[1]*100:.2f} |")
     return "\n".join(L) + "\n"
@@ -118,10 +191,15 @@ def main(argv=None) -> int:
     ap.add_argument("--deg", type=int, nargs="+", default=[8, 10])
     ap.add_argument("--transfer", nargs="*", default=[], help="FIT:EVAL family pairs for the Qbar relations")
     ap.add_argument("--no-qbar", action="store_true", help="skip relations with Qbar (frames without it)")
+    ap.add_argument("--rel", action="append", default=None, metavar="DEP:IN,IN[,IN]",
+                    help="only these relations (repeatable), e.g. Ibar:C,chi,Qbar")
+    ap.add_argument("--published", nargs="*", default=None, metavar="FAMILY",
+                    help="also score Papigkiotis & Pappas 2023's closed forms (all test EOSs, and each FAMILY)")
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
     data, lny, base = load(a.frames, a.u_min)
-    rels = [(d, i) for d, i in DEFAULT if d in lny and all(n in lny for n in i)]
+    todo = DEFAULT if a.rel is None else [(r.split(":")[0], tuple(r.split(":")[1].split(","))) for r in a.rel]
+    rels = [(d, i) for d, i in todo if d in lny and all(n in lny for n in i)]
     if a.no_qbar:
         rels = [(d, i) for d, i in rels if "Qbar" not in (d,) + tuple(i)]
     rows = []
@@ -138,9 +216,16 @@ def main(argv=None) -> int:
                 rows.append(score(data, lny, base, dep, ins, deg, fit_family=f, eval_family=e))
                 rows.append(score(data, lny, base, dep, ins, deg, fit_family=e, eval_family=e))
                 print("\n".join(report(rows[-2:]).splitlines()[-2:]), flush=True)
+    pub = []
+    if a.published is not None:
+        for fam in [None] + list(a.published):
+            pub += published(data, lny, base, fam)
     a.out.mkdir(parents=True, exist_ok=True)
-    (a.out / "quad_scan.json").write_text(json.dumps({"frames": a.frames, "u_min": a.u_min, "rows": rows}, indent=1))
+    (a.out / "quad_scan.json").write_text(json.dumps({"frames": a.frames, "u_min": a.u_min, "rows": rows,
+                                                      "published": pub}, indent=1))
     md = f"# Four-observable relations: `{Path(a.frames).name}`, u ≥ {a.u_min}\n\nRelative error of the dependent member, %.\n\n" + report(rows)
+    if pub:
+        md += "\nPublished closed forms with their own coefficients, relative error (pred/true − 1), %:\n\n" + report_published(pub)
     (a.out / "quad_scan.md").write_text(md)
     print(md)
     return 0

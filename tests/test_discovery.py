@@ -603,3 +603,21 @@ def test_resolution_check_separates_a_common_offset_from_an_eos_dependent_change
     s = sequence(fake, "c", "f", 101, 151, 201)[0]
     assert abs(s["expected"] - 2.84) < 0.01 and abs(s["ratio"] - 2.84) < 1e-9
     assert abs(s["prod_error_eos_robust"] - 2.296e-4) < 1e-6
+
+
+def test_quad_scan_rel_option_and_published_closed_forms(tmp_path):
+    """Papigkiotis & Pappas 2023's tables as transcribed reproduce the lit review's checks (Ibar(0.5, 4) = 11.29;
+    D = 1/(2 pi Ibar) consistent; T/|W| plausible), and --rel / --published run on frames."""
+    import json
+    from src.discovery.quad_scan import main as quad_main, pp23
+    assert abs(pp23("Ibar", 0.5, 4.0) - 11.29) < 0.01
+    assert abs(1 / (2 * np.pi * pp23("D", 0.5, 4.0)) - pp23("Ibar", 0.5, 4.0)) < 0.1
+    assert 0.02 < pp23("TW", 0.5, 3.0) < 0.09
+    f = tmp_path / "q.h5"
+    _write_family(f, 60, (0.0, 1.0), seed=4, qbar_noise=0.0)
+    assert quad_main(["--frames", str(f), "--deg", "4", "--rel", "Ibar:C,chi,Qbar", "--rel", "Ibar:chi,Qbar",
+                      "--published", "--out", str(tmp_path / "o")]) == 0
+    res = json.loads((tmp_path / "o" / "quad_scan.json").read_text())
+    assert {(r["dep"], tuple(r["inputs"])) for r in res["rows"] if r} == {("Ibar", ("C", "chi", "Qbar")), ("Ibar", ("chi", "Qbar"))}
+    assert len(res["published"]) >= 3 and all(np.isfinite(p["max"]) for p in res["published"])
+    assert "Papigkiotis & Pappas" in (tmp_path / "o" / "quad_scan.md").read_text()
