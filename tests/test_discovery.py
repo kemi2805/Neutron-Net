@@ -657,3 +657,29 @@ def test_closed_form_quad_finds_the_exact_sparse_form(tmp_path):
     assert res["charts"]["X = chi^2"]["pick_k"] <= 3
     assert all(s["max"] < 1e-5 for s in res["structured"].values())
     assert "Forward selection" in report(res)
+
+
+def test_kappa_forms_recover_an_exact_power_of_qbar(tmp_path):
+    """W/M = F(Ibar, chi) Qbar^0.7 exactly (toy with Q_bar noise per EOS): the kappa form with kappa fitted finds
+    0.7 and zero error, kappa = 1 does not; the chi solve and the graded form are exact too."""
+    from src.discovery.closed_form_quad import NAMES, make_form, score_form, variables
+    rng = np.random.default_rng(0)
+    n = 4000
+    lnI, chi = rng.uniform(1.5, 3.5, n), rng.uniform(0.3, 0.7, n)
+    lnQ = 0.8 * lnI + 0.1 * chi ** 2 - 0.5 + 0.05 * rng.standard_normal(n)      # an "EOS" deviation from I-Q
+    lnWM = -1.2 + 0.5 * chi ** 2 - 0.6 * lnI + 0.7 * lnQ
+    lnTW = 2 * np.log(chi) - np.log(2.0) - lnI - lnWM                             # W/M = chi^2 / (2 Ibar T/W)
+    t = {"WM": lnWM, "Ibar": lnI, "chi": np.log(chi), "Qbar": lnQ, "TW": lnTW}
+    tr = {k: v[:3000] for k, v in t.items()}
+    te = {k: v[3000:] for k, v in t.items()}
+    c = {"I0": 10.0, "X0": 0.0, "Q0": 3.0}
+    pred, ncoef, info = make_form("pure", tr, c, d=3)
+    assert abs(info["kappa"] - 0.7) < 1e-8 and ncoef == 11
+    m = score_form("pure", pred, te, c)
+    assert m["wm"]["max"] < 1e-9 and m["chi"]["max"] < 1e-7
+    p1, _, _ = make_form("pure", tr, c, d=3, kappa=1.0)
+    assert score_form("pure", p1, te, c)["wm"]["robust"] > 1e-3
+    pg, _, _ = make_form("graded", tr, c, dH=3, dK=0, dM=None, dG=3)
+    assert score_form("graded", pg, te, c)["wm"]["max"] < 1e-8
+    pc, _, ic = make_form("chi", tr, c, d=3)
+    assert set(NAMES) <= set(t) and variables(te, c).shape == (1000, 3)

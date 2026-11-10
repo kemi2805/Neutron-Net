@@ -11,6 +11,10 @@ with W/M = chi^2 / (2 Ibar T/W) (RNS: T = J Omega / 2, W = M_p - M + T).
   * Structured form "two triples and one number": ln W/M = F(L, X) + kappa (ln Qbar - G(L, X)), with F the
     binding-energy triple W/M(Ibar, chi) and G the I-Q triple Qbar(Ibar, chi): the star's deviation from I-Q,
     times kappa, is its deviation from W/M(Ibar, chi). Kappa constant, or linear in (L, X).
+  * kappa forms (--kappa): the structured form showed corr(r_F, r_G) = +0.975 and kappa ~ 1, i.e. W/M / Qbar^kappa
+    nearly a function of (Ibar, chi) alone. Scanned directly: ln W/M - kappa ln Qbar = P_d(L, X) with kappa = 1
+    or fitted (a triple in a new combination); graded forms ln W/M = H(L, X) + K(L, X) dQ + M(L, X) dQ^2 with
+    dQ = ln Qbar - G(L, X) the star's deviation from I-Q; and ln chi - kappa ln Qbar = P_d(ln Ibar, ln T/W).
   * The chosen sparse form is checked for transfer between families (fit on one, score on the other) and
     outside its u range (0.2 <= u < 0.45, where RNS resolves Qbar to ~1 % only). Its error is also given in
     chi, solving W/M_fit(Ibar, chi, Qbar) = chi^2 / (2 Ibar T/W) for chi at the star's (Ibar, T/W, Qbar).
@@ -26,7 +30,7 @@ from pathlib import Path
 
 import numpy as np
 
-from src.discovery.baseline import exponents, lstsq
+from src.discovery.baseline import cheb_features, exponents, lstsq
 from src.discovery.quad_scan import load, robust, stars
 
 NAMES = ("WM", "Ibar", "chi", "Qbar", "TW")
@@ -198,6 +202,133 @@ def run(frames, u_min=0.45, deg=6, kmax=40, families=(), tol=1.15, max_train=400
     return res
 
 
+class Cheb:
+    """Chebyshev features of total degree <= deg, inputs mapped to [-1, 1] on the training range."""
+
+    def __init__(self, Ztr, deg):
+        self.lo, hi = Ztr.min(0), Ztr.max(0)
+        self.span = np.where(hi > self.lo, hi - self.lo, 1.0)
+        self.deg = deg
+
+    def __call__(self, Z):
+        return cheb_features(2.0 * (Z - self.lo) / self.span - 1.0, self.deg)
+
+
+def chi_error_generic(pred, te, c, steps=4, h=1e-6):
+    """chi solved from pred(L, X, Q) = ln W/M = 2 ln chi - ln 2 - ln Ibar - ln T/W (numerical derivative)."""
+    s = te["chi"].copy()
+    V = variables(te, c)
+
+    def g(sv):
+        W = V.copy()
+        W[:, 1] = np.exp(2 * sv) - c["X0"]
+        return pred(W) - (2 * sv - np.log(2.0) - te["Ibar"] - te["TW"])
+    for _ in range(steps):
+        g0 = g(s)
+        s = s - g0 / ((g(s + h) - g0) / h)
+    return s - te["chi"]
+
+
+def make_form(kind, tr, c, d=None, kappa=None, dH=None, dK=None, dM=None, dG=6):
+    """Fit a kappa form on the star table tr. Returns (predict(V) -> ln W/M or ln chi, n_coef, info)."""
+    V = variables(tr, c)
+    LX = V[:, :2]
+    if kind == "pure":                          # ln W/M - kappa Q = P_d(L, X)
+        H = Cheb(LX, d)
+        if kappa is None:
+            A = np.column_stack([H(LX), V[:, 2]])
+            coef = lstsq(A, tr["WM"])
+            k = float(coef[-1])
+            return (lambda W: np.column_stack([H(W[:, :2]), W[:, 2]]) @ coef), A.shape[1], {"kappa": k}
+        coef = lstsq(H(LX), tr["WM"] - kappa * V[:, 2])
+        return (lambda W: H(W[:, :2]) @ coef + kappa * W[:, 2]), len(coef), {"kappa": kappa}
+    if kind == "graded":                        # H(L, X) + K(L, X) dQ + M(L, X) dQ^2, dQ = Q - G(L, X)
+        G = Cheb(LX, dG)
+        cG = lstsq(G(LX), V[:, 2])
+        H, K = Cheb(LX, dH), Cheb(LX, dK)
+        M = Cheb(LX, dM) if dM is not None else None
+
+        def feats(W):
+            dq = W[:, 2] - G(W[:, :2]) @ cG
+            cols = [H(W[:, :2]), K(W[:, :2]) * dq[:, None]]
+            if M is not None:
+                cols.append(M(W[:, :2]) * (dq ** 2)[:, None])
+            return np.column_stack(cols)
+        coef = lstsq(feats(V), tr["WM"])
+        return (lambda W: feats(W) @ coef), len(coef) + len(cG), {"n_G": len(cG)}
+    if kind == "chi":                           # ln chi - kappa ln Qbar = P_d(ln Ibar, ln T/W): chi directly
+        Z = np.column_stack([tr["Ibar"], tr["TW"]])
+        H = Cheb(Z, d)
+        A = np.column_stack([H(Z), tr["Qbar"]])
+        coef = lstsq(A, tr["chi"])
+        return (lambda t: np.column_stack([H(np.column_stack([t["Ibar"], t["TW"]])), t["Qbar"]]) @ coef), A.shape[1], \
+            {"kappa": float(coef[-1])}
+    raise ValueError(kind)
+
+
+def score_form(kind, pred, te, c):
+    if kind == "chi":
+        r = te["chi"] - pred(te)
+        return {"chi": metrics(r)}
+    r = te["WM"] - pred(variables(te, c))
+    return {"wm": metrics(r), "chi": metrics(chi_error_generic(pred, te, c))}
+
+
+def kappa_scan(data, lny, base, c, families=(), slow=None, max_train=400_000, seed=1):
+    rng = np.random.default_rng(seed)
+    tr, _, _ = stars(data, lny, base, NAMES, "train", None, max_train, rng)
+    te, _, _ = stars(data, lny, base, NAMES, "test", None, 0, rng)
+    fam_tr = {f: stars(data, lny, base, NAMES, "train", f, max_train, rng)[0] for f in families}
+    fam_te = {f: stars(data, lny, base, NAMES, "test", f, 0, rng)[0] for f in families}
+    specs = []
+    for d in (3, 4, 5, 6, 8):
+        specs.append((f"ln W/M − ln Q̄ = P{d}(L, X)", "pure", {"d": d, "kappa": 1.0}))
+        specs.append((f"ln W/M − κ ln Q̄ = P{d}(L, X)", "pure", {"d": d}))
+        specs.append((f"ln χ − κ ln Q̄ = P{d}(ln Ī, ln T/W)", "chi", {"d": d}))
+    for dH in (4, 6, 8):
+        for dK in (0, 1, 2, 3):
+            for dM in (None, 0, 1):
+                specs.append((f"H{dH} + K{dK}·ΔQ" + (f" + M{dM}·ΔQ²" if dM is not None else ""), "graded",
+                              {"dH": dH, "dK": dK, "dM": dM}))
+    out = []
+    for name, kind, kw in specs:
+        pred, n, info = make_form(kind, tr, c, **kw)
+        row = {"form": name, "kind": kind, **kw, "n_coef": n, **info, **score_form(kind, pred, te, c)}
+        if slow is not None:
+            row["slow"] = score_form(kind, pred, slow, c)
+        row["transfer"] = []
+        for f in families:
+            for e in families:
+                if f != e:
+                    pf, _, _ = make_form(kind, fam_tr[f], c, **kw)
+                    m = score_form(kind, pf, fam_te[e], c)
+                    key = "chi" if kind == "chi" else "wm"
+                    row["transfer"].append({"fit": f, "eval": e, "robust": m[key]["robust"], "bias": m[key]["bias"],
+                                            "max": m[key]["max"]})
+        out.append(row)
+        print(name, n, {k: round(v * 100, 4) for k, v in (row.get("wm") or row["chi"]).items() if k in ("robust", "p99", "max")},
+              flush=True)
+    return out
+
+
+def report_kappa(rows) -> str:
+    L = ["## κ forms: W/M ÷ Q̄^κ as a function of (Ī, χ), and the graded expansion in the I–Q deviation", "",
+         "Robust / p99 / max in %; W/M error and the χ error solved from it (χ forms: χ directly); transfer = robust, bias "
+         "of a fit on one family scored on the other; slow = 0.2 ≤ u < 0.45 (outside the fitted range).", "",
+         "| form | coefficients | κ | W/M | χ | v1 → v2 | v2 → v1 | slow rows (χ) |", "|---" * 8 + "|"]
+    for r in rows:
+        w = r.get("wm")
+        f3 = lambda m: f"{pct(m['robust'])} / {pct(m['p99'], '.3f')} / {pct(m['max'], '.3f')}"
+        tr = {(t["fit"], t["eval"]): t for t in r["transfer"]}
+        t12 = tr.get(("pqcd_v1", "pqcd_v2"))
+        t21 = tr.get(("pqcd_v2", "pqcd_v1"))
+        ft = lambda t: f"{pct(t['robust'])}, {pct(t['bias'], '+.4f')}" if t else "—"
+        k = f"{r['kappa']:.4f}" if "kappa" in r else "—"
+        sl = f3(r["slow"]["chi"]) if "slow" in r else "—"
+        L.append(f"| {r['form']} | {r['n_coef']} | {k} | {f3(w) if w else '—'} | {f3(r['chi'])} | {ft(t12)} | {ft(t21)} | {sl} |")
+    return "\n".join(L) + "\n"
+
+
 def pct(v, f=".4f"):
     return "—" if v is None else format(100 * v, f)
 
@@ -248,10 +379,27 @@ def main(argv=None) -> int:
     ap.add_argument("--kmax", type=int, default=40)
     ap.add_argument("--families", nargs="*", default=[])
     ap.add_argument("--tol", type=float, default=1.15)
+    ap.add_argument("--kappa", action="store_true", help="only the kappa forms (W/M / Qbar^kappa, graded, chi)")
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
-    res = run(a.frames, a.u_min, a.deg, a.kmax, a.families, a.tol)
     a.out.mkdir(parents=True, exist_ok=True)
+    if a.kappa:
+        data, lny, base = load(a.frames, a.u_min)
+        tr, _, _ = stars(data, lny, base, NAMES, "train", None, 400_000, np.random.default_rng(0))
+        c = {"I0": round2(float(np.exp(np.median(tr["Ibar"])))), "X0": 0.0, "Q0": round2(float(np.exp(np.median(tr["Qbar"]))))}
+        slow = None
+        if a.u_min > 0.2 + 1e-9:
+            d2, l2, b2 = load(a.frames, 0.2)
+            slow, _, _ = stars(d2, l2, b2 & (d2.u[None, None, :] < a.u_min - 1e-9), NAMES, "test", None, 0,
+                               np.random.default_rng(0))
+        rows = kappa_scan(data, lny, base, c, a.families, slow)
+        (a.out / "kappa_forms.json").write_text(json.dumps({"frames": a.frames, "u_min": a.u_min, "centring": c, "rows": rows}, indent=1))
+        md = (f"# κ forms for W/M(Ī, χ, Q̄): `{Path(a.frames).name}`, u ≥ {a.u_min}; L = ln(Ī/{c['I0']:g}), X = χ², "
+              f"Q = ln(Q̄/{c['Q0']:g})\n\n" + report_kappa(rows))
+        (a.out / "kappa_forms.md").write_text(md)
+        print(md)
+        return 0
+    res = run(a.frames, a.u_min, a.deg, a.kmax, a.families, a.tol)
     (a.out / "closed_form_quad.json").write_text(json.dumps(res, indent=1))
     md = report(res)
     (a.out / "closed_form_quad.md").write_text(md)
