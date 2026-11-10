@@ -702,3 +702,98 @@ def test_kappa1_triple_charts_and_monomial_form():
     assert m["wm"]["max"] < 1e-9 and m["chi"]["max"] < 1e-7 and len(m["coef"]) == 6
     assert abs(m["coef"][0] - (-1.2 - 0.6 * np.log(10.0))) < 1e-9        # ln(W/M) - ln Qbar itself: no ln Q0
     assert "Σ a_ij" in report_charts(rows, [m])
+
+
+def _quad_field(z, s, u, eps=0.0, du=1.0):
+    """Four observables: y3 = G(y1, y2) e^{0.7 d}, y4 = H(y1, y2) e^{d + eps z1}, with the EOS deviation
+    d = 0.05 z0 + 0.03 z1 (1 + du u). For eps = 0, ln y3 - 0.7 ln y4 is a function of (y1, y2): the quadruple
+    is exactly universal although no triple with y3 or y4 is."""
+    y1 = torch.exp(0.5 * s + 0.3 * z[:, 0] + 0.2 * u * (1 + 0.5 * z[:, 1]))
+    y2 = torch.exp(0.8 * u + 0.4 * z[:, 1] - 0.1 * s * (1 + z[:, 0]))
+    d = 0.05 * z[:, 0] + 0.03 * z[:, 1] * (1 + du * u)
+    G = y1**0.7 * y2**-0.4 * torch.exp(0.1 * torch.log(y1) * torch.log(y2))
+    H = y1**-0.3 * y2**0.9
+    return torch.stack([y1, y2, G * torch.exp(0.7 * d), H * torch.exp(d + eps * z[:, 1])], 1)
+
+
+def _quad_jac(z, s, u, eps=0.0, du=1.0):
+    z = torch.as_tensor(z, dtype=torch.float64).requires_grad_(True)
+    s = torch.as_tensor(s, dtype=torch.float64).requires_grad_(True)
+    u = torch.as_tensor(u, dtype=torch.float64).requires_grad_(True)
+    y = torch.log(_quad_field(z, s, u, eps, du))
+    J = []
+    for c in range(4):
+        gz, gs, gu = torch.autograd.grad(y[:, c].sum(), (z, s, u), retain_graph=True)
+        J.append(torch.cat([gs[:, None], gu[:, None], gz], 1).numpy())
+    return J
+
+
+def test_quad_score_finds_a_relation_that_no_triple_has():
+    from src.discovery.quad_search import quad_score
+    rng = np.random.default_rng(0)
+    P = 300
+    z = rng.normal(0, [0.5, 0.3], size=(P, 2))
+    s, u = rng.uniform(-1, 0.2, P), rng.uniform(0.2, 1, P)
+    Sh = sqrtm_psd(np.diag([0.5**2, 0.3**2]))
+    J = _quad_jac(z, s, u)
+    q = quad_score(J, Sh)
+    # d independent of (s, u): the triple's scatter of y3 is the population spread of 0.7 d
+    expect = 0.7 * np.sqrt((0.05 * 0.5) ** 2 + (0.03 * 0.3) ** 2)
+    assert np.allclose(triple_score(_quad_jac(z, s, u, du=0.0)[:3], Sh)["scatter"][:, 2], expect, rtol=1e-8)
+    assert np.nanmedian(triple_score(J[:3], Sh)["scatter"][:, 2]) > 0.5 * expect   # not universal with du = 1 either
+    assert np.nanmax(q["scatter"][:, 2]) < 1e-5 * expect                    # the quadruple is, exactly (floor 1e-6)
+    assert np.nanmax(q["lam_ratio"]) < 1e-5                                 # the EOS moves stars along one normal
+    assert np.nanmedian(q["resolv"][:, 2]) > 0.1
+    # near miss: the covector (.., 1, -0.7) leaves 0.7 eps z1, and the optimum can only be tighter
+    eps = 0.01
+    qn = quad_score(_quad_jac(z, s, u, eps), Sh)
+    assert np.all(qn["scatter"][:, 2] <= 0.7 * eps * 0.3 * (1 + 1e-9)) and np.nanmedian(qn["scatter"][:, 2]) > 1e-4
+    # the closed form against a brute-force scan of the normal plane at one star
+    Jn = np.stack(_quad_jac(z, s, u, eps), 1)[7]                            # (4, 2 + d)
+    U = np.linalg.svd(Jn[:, :2], full_matrices=True)[0][:, 2:]
+    D = U.T @ Jn[:, 2:] @ Sh
+    best = np.inf
+    for th in np.linspace(0, np.pi, 20001):
+        a = np.array([np.cos(th), np.sin(th)])
+        w = U @ a
+        if abs(w[2]) > 1e-6:
+            best = min(best, np.linalg.norm(a @ D) / abs(w[2]))
+    assert qn["scatter"][7, 2] == pytest.approx(best, rel=1e-4)
+    # non-finite stars stay NaN
+    Jb = [j.copy() for j in J]
+    Jb[1][3] = np.nan
+    assert np.isnan(quad_score(Jb, Sh)["scatter"][3]).all() and np.isfinite(quad_score(Jb, Sh)["scatter"][4]).all()
+
+
+def test_quad_search_latent_measure_compare(tmp_path):
+    """End to end on toy frames with a PCA 'decoder': W/M(I_bar, chi) and Q_bar(I_bar, chi) are exact there, so
+    quadruples that contain chi, I_bar and T/W or Q_bar are tight in the prediction and in the measurement."""
+    import json
+    from types import SimpleNamespace
+    from src.data.frames import ChannelNormalizer, load_frames
+    from src.discovery.quad_search import add_focus_gains, compare, latent, main as qmain, measure, report
+    from src.discovery.representations import PCARep
+    f = tmp_path / "q.h5"
+    _write_family(f, 60, (0.0, 1.0), seed=4, qbar_noise=0.0)
+    data = load_frames(f)
+    norm = ChannelNormalizer.fit(data, "train")
+    ids = list(data.eos_ids)
+    ref = SimpleNamespace(data=data, channel_names=list(data.channel_names), mean=norm.mean, std=norm.std,
+                          train_ids=[ids[i] for i in data.indices("train")], test_ids=[ids[i] for i in data.indices("test")])
+    rep = PCARep(ref, 3)
+    rep.label = "pca3"
+    lat = latent(rep, str(f), u_min=0.45)
+    assert len(lat["quads"]) == 4 * 126 and len(lat["triples"]) == 3 * 84 and len(lat["focus"]) == 3 * 3
+    assert {"OmK", "eta", "lnCTOV"} == set(lat["extras"])
+    mea = measure(str(f), u_min=0.45, deg=3, deg_triple=3, log=lambda s: None)
+    assert len(mea["quads"]) == 4 * 126 and mea["focus"][0]["subset"][-1] == "OmK"
+    c = compare(lat, mea)
+    add_focus_gains(c, lat, mea)
+    assert c["n_pairs"] > 50 and np.isfinite(c["spearman_all"])
+    md = report([c], mea)
+    assert "Which fourth member tightens chi(Ibar, TW)" in md and "latent rank" in md
+    (tmp_path / "l").mkdir()
+    (tmp_path / "l" / "latent.json").write_text(json.dumps(lat))
+    (tmp_path / "m.json").write_text(json.dumps(mea))
+    assert qmain(["compare", "--measured", str(tmp_path / "m.json"), "--latent", str(tmp_path / "l" / "latent.json"),
+                  "--out", str(tmp_path / "c")]) == 0

@@ -41,6 +41,11 @@ OBSERVABLES = {
     "sigma": ({"chi": 2, "I_bar": -2, "M_over_MTOV": -3, "R_e_over_RTOV": 3}, -3),
     "Qbar": ({"Q_bar": 1}, 0),
 }
+# Not in the search (see above), but usable as an extra member where a test asks for it (quad_search.py):
+EXTRA = {
+    "OmK": ({"Omega_over_OmegaK": 1}, 0),
+    "eta": ({"eta": 1}, 0),
+}
 # observables that are undefined or identically 0 / 1 on the static row (u = 0)
 NOT_STATIC = {"Rp_Re", "chi", "Ibar", "TW", "MOmega", "sigma", "Qbar"}
 # the smallest u at which an observable is usable (RNS precision)
@@ -53,7 +58,7 @@ EXACT = [{"chi", "Ibar", "MOmega"}, {"MOmega", "sigma", "C"}]
 
 def exponents(name: str, channel_names) -> tuple[list[float], float]:
     """Exponent vector over the frame's channels and the C_TOV exponent of one observable."""
-    a, b = OBSERVABLES[name]
+    a, b = OBSERVABLES[name] if name in OBSERVABLES else EXTRA[name]
     return [float(a.get(c, 0)) for c in channel_names], float(b)
 
 
