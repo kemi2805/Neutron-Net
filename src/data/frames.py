@@ -21,7 +21,11 @@ from pathlib import Path
 
 import h5py
 import numpy as np
-import torch
+
+try:                      # the network-free analyses (src/discovery: fits on the RNS frames) run without PyTorch
+    import torch
+except ImportError:       # e.g. the rns-qur environment on iota / iboga
+    torch = None
 
 SPLITS = ("train", "val", "test")
 

@@ -797,3 +797,24 @@ def test_quad_search_latent_measure_compare(tmp_path):
     (tmp_path / "m.json").write_text(json.dumps(mea))
     assert qmain(["compare", "--measured", str(tmp_path / "m.json"), "--latent", str(tmp_path / "l" / "latent.json"),
                   "--out", str(tmp_path / "c")]) == 0
+
+
+def test_network_free_analyses_run_without_pytorch(tmp_path):
+    """The fits on the RNS frames must run where PyTorch is not installed (the rns-qur environment on iboga):
+    with `import torch` failing, quad_scan, resolution_check, closed_form_quad and quad_search's measure and
+    compare steps still import and quad_scan runs on frames."""
+    import subprocess
+    import sys
+    f = tmp_path / "q.h5"
+    _write_family(f, 60, (0.0, 1.0), seed=4, qbar_noise=0.0)
+    code = (
+        "import sys; sys.modules['torch'] = None\n"
+        "import src.discovery.quad_scan as qs, src.discovery.resolution_check, src.discovery.closed_form_quad\n"
+        "import src.discovery.quad_search as q, src.discovery.closed_forms, src.discovery.baseline\n"
+        f"assert qs.main(['--frames', r'{f}', '--deg', '3', '--rel', 'chi:Ibar,TW,Qbar', '--out', r'{tmp_path / 'o'}']) == 0\n"
+        f"m = q.measure(r'{f}', deg=2, deg_triple=2, names=('chi', 'Ibar', 'TW', 'Qbar'), extras=(), log=lambda s: None)\n"
+        "assert len(m['quads']) == 4 and 'torch' not in [k for k, v in sys.modules.items() if v is not None]\n"
+        "print('ok')\n")
+    from pathlib import Path
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=str(Path(__file__).resolve().parents[1]))
+    assert r.returncode == 0 and r.stdout.strip().endswith("ok"), r.stderr[-2000:]

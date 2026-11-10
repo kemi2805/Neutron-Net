@@ -17,7 +17,11 @@ quote. It is independent of the metric chosen in observable space and of reparam
 from __future__ import annotations
 
 import numpy as np
-import torch
+
+try:                      # only decoder_log_jacobians needs PyTorch
+    import torch
+except ImportError:
+    torch = None
 
 from src.discovery.observables import OBSERVABLES, exponents
 

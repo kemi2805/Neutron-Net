@@ -31,7 +31,6 @@ from src.discovery.baseline import fit_relation
 from src.discovery.observables import U_MIN, available, candidate_subsets, static_names, u_min
 from src.discovery.score import (decoder_log_jacobians, observable_logs, pair_score_row, sqrtm_psd,
                                  triple_score)
-from src.train import load_model, pick_device
 
 U_FIRST, U_LAST = 0.2, 0.9956            # first rotating row; last node below the Kepler row
 N_MIN = 0.1        # a member is "resolvable" at a star if its normal component |n_i| >= N_MIN: there it is
@@ -294,6 +293,7 @@ def main(argv=None) -> int:
         frames = a.frames or PhysRep.default_frames()
         rep = PhysRep(a.run, _lf(frames), a.device)
     else:
+        from src.train import load_model
         ck = load_model(a.run / "last.pt")[1]
         frames = a.frames or ck["config"]["data"]["path"]
         rep = DecoderRep(a.run, _lf(frames), a.device)
