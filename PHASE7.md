@@ -854,6 +854,64 @@ The full four-observable fit has 286 coefficients (degree 10). `src/discovery/cl
   - PySR, for a closed form shorter than 21 terms or for the meaning of W J²/(M²|M₂|);
   - a population with Q̄ other than pQCD (EOS/106 has none; the production run).
 
+### 20.4 Does the latent predict the tightest sets of four observables? (2026-11-10)
+
+So far the four-observable relation came from network-free fits, and the latent only confirmed it. This is the test of the method itself.
+
+**Test** (`src/discovery/quad_search.py`; `reports/phase7/round3/quad_search/`).
+- **Sets:** every set of four of the nine observables M/M_TOV, R_e/R_TOV, R_p/R_e, χ, Ī, T/W, M₀/M, C, Q̄, each with every member as the dependent one: 126 sets on pQCD, 70 on EOS/106 (no Q̄).
+- **Latent step:** for each, the tightest scatter the decoder allows (codimension-2 score: the best covector in the 2-D normal plane, from the decoder's Jacobians and the code covariance; nothing is fitted). Six decoders: three trained on pQCD and three on EOS/106 (z = 16, restart codes), test EOSs, stable stars with u ≥ 0.45.
+- **Blind:** the rankings were committed (dc11285, b2c1879) before the same relations were fitted on the RNS frames (degree 8; triples degree 12; train EOSs fit, test EOSs score). Twelve of the 504 pQCD relations had been fitted earlier the same day (the controls of §20.1–20.2). The rest had not, nor had Ω/Ω_K and η as fourth members.
+
+| latent against measured | EOS/106, three decoders | pQCD, three decoders |
+|---|---|---|
+| relations compared (resolvable on at least half of the stars) | 244 | 430–437 |
+| rank correlation, all relations | 0.966–0.969 | 0.949–0.955 |
+| the same, sets without C / with C | 0.97 / 0.96 | 0.98 / 0.94–0.95 |
+| the same, only relations measured below 0.1 % (28 / 61) | 0.42–0.68 | 0.25–0.36 |
+| rank correlation of the gain over the best triple | 0.68–0.69 | 0.76–0.79 |
+| latent / measured scatter, median | 1.36–1.40 | 1.50–1.56 |
+| the latent's 10 tightest sets among the 15 tightest measured | 10 | 5 |
+
+**What the latent got right, before any fit.**
+- **The overall order**, over two decades of scatter (0.01 % to several %), as for triples (§2).
+- **The Q̄ set near the top.** {χ, Ī, T/W, Q̄} is 4th, 5th and 6th of 126 sets in the three pQCD decoders; it is 5th measured.
+- **A family nobody had fitted:** R_p/R_e, T/W and M₀/M plus a fourth member. The latent put it first in all six decoders, and it is real: M₀/M(R_p/R_e, Ī, T/W) is 0.039–0.042 % latent and 0.021–0.022 % measured (12–14× its best triple); M₀/M(R_p/R_e, T/W, Q̄) 0.035 % latent, 0.019 % measured (16×).
+- **Which fourth member helps, and by how much** (gain over the triple, latent / measured; pQCD decoder seed 0, EOS/106 in brackets):
+
+| added to | Q̄ or T/W | M₀/M | Ω/Ω_K | C | R_p/R_e | η | R_e/R_TOV | ln C_TOV | M/M_TOV |
+|---|---|---|---|---|---|---|---|---|---|
+| χ(Ī, T/W) | Q̄: 3.5 / 7.4 | 2.4 / 2.5 (2.5 / 2.6) | 2.3 / 2.4 (2.4 / 2.3) | 2.2 / 2.3 (2.2 / 2.2) | 2.2 / 2.2 (2.2 / 2.1) | 2.2 / 2.2 (2.2 / 2.2) | 1.9 / 1.5 (1.7 / 1.6) | 1.3 / 1.1 (1.2 / 1.0) | 1.2 / 1.1 (1.2 / 1.0) |
+| Ī(χ, Q̄) | T/W: 3.5 / 7.7 | 2.5 / 2.9 | 2.3 / 2.7 | 2.0 / 2.6 | 2.0 / 2.4 | 2.2 / 2.6 | 1.7 / 1.5 | 1.2 / 1.1 | 1.2 / 1.1 |
+| Q̄(χ, Ī) | T/W: 4.1 / 9.4 | 2.7 / 3.1 | 2.3 / 2.7 | 2.2 / 2.8 | 2.0 / 2.4 | 2.2 / 2.6 | 1.7 / 1.5 | 1.3 / 1.1 | 1.2 / 1.0 |
+
+  The order is right in every row, including the two members never fitted before (Ω/Ω_K, η) and the EOS constant C_TOV last. The gains agree to about 10 %, except for the largest one, which the latent halves.
+
+**What it got wrong.**
+- **It cannot order the tight end.** Among relations measured below 0.1 % the rank correlation is only 0.25–0.68. The latent's numbers stop near 0.035–0.07 % (the decoder's own error of χ is 0.014–0.027 %, of T/W 0.04–0.11 %), while the fits go down to 0.010 %.
+- **It misses compactness relations at that level.** The tightest measured relations contain C (below). The latent ranks the tightest one 15th on EOS/106 (0.13 %) and 64th on pQCD (0.35 %). In the latent, C comes from a head ln C_TOV(z) fitted on the codes, whose error is 0.07–0.13 % on EOS/106 and 0.47–0.80 % on pQCD. No relation with C can score below that.
+
+**New relations from the fits** (robust σ / p99 / max, %; test EOSs, u ≥ 0.45, degree 8, train equal to test):
+
+| relation | EOS/106 | pQCD | best triple, EOS/106 / pQCD | latent: scatter (rank of the set) |
+|---|---|---|---|---|
+| **R_p/R_e(C, Ī, T/W)** | **0.010** / 0.075 / 0.16 | **0.013** / 0.088 / 0.18 | R_p/R_e(T/W, M₀/M) 0.37 / 0.48; R_p/R_e(C, T/W) 0.59 / 0.71 | 0.13 (15) / 0.35 (64) |
+| R_p/R_e(C, Q̄, T/W) | — | 0.014 / 0.104 / 0.30 | | 0.37 (65) |
+| M₀/M(C, Ī, R_p/R_e) | 0.017 / 0.089 / 0.17 | 0.015 / 0.106 / 0.24 | | 0.090 (11) / 0.17 (27) |
+| M₀/M(C, Ī, T/W) | 0.018 | 0.017 | | 0.081 (9) / 0.14 (20) |
+| M₀/M(R_p/R_e, Ī, T/W) | 0.021 / 0.107 / 0.29 | 0.022 / 0.114 / 0.27 | 0.25 / 0.32 | 0.042 (1) / 0.039 (3) |
+| M₀/M(R_p/R_e, T/W, Q̄) | — | 0.019 / 0.112 / 0.26 | 0.32 | 0.035 (1) |
+| χ(Ī, T/W, Q̄) (§20.1) | — | 0.019 / 0.101 / 0.24 | 0.120 | 0.066 (4) |
+
+- **R_p/R_e(C, Ī, T/W) is the tightest relation found so far**, 0.010–0.013 % in both populations and about 50× tighter than any triple of its members. It needs no Q̄, so all three families have it. Reading: the oblateness is set by T/W (as for Maclaurin spheroids), with the relativistic and structural corrections carried by C and Ī.
+- **Not yet claims.** Open for these relations: the RNS resolution (0.01 % is RNS's own precision; the 20 reruns of §20.2 can answer it), transfer between EOS/106 and pQCD (fits were made per population), prior art (Papigkiotis et al.: R_p/R_e(C, σ) to 2.8 % max), and the latent check, which the C head blocks.
+- M₀/M only spans 1.08–1.3, so a relative scatter in M₀/M is a larger fraction of its range than the same number in χ or R_p/R_e.
+
+**What this says about the method.**
+- The latent score is a valid search instrument for sets of four observables as it was for triples: it ranks them like the fits, finds real families without a hint, and predicts the effect of adding an observable.
+- It is a coarse instrument. Below its own floor (about 0.05–0.1 %) it cannot order relations, and the tightest ones were found by the fits, not by the latent.
+- To see compactness relations in the latent, C (or ln C_TOV) has to be a decoder output or a much better head. A lower decoder floor needs more training EOSs (§15).
+
 ## 21. The remaining Phase 7 controls (2026-11-09)
 
 The plan's Phase 7 list had seven items that had not been run: the control at higher degree, the dim(z) ablation, dependence measures, the twin-star EOSs, Hu–Gao–Shao, better code inference, and a decoder on all three families. `src/discovery/extra_controls.py`, `slurm/goethe_extra_controls.sh`; reports in `reports/phase7/round3/controls/`.
