@@ -964,7 +964,7 @@ The fits of §20.4 found R_p/R_e(C, Ī, T/W) at 0.010–0.013 %. Three checks, a
 - **Check 1, model-free:** passed, in three families.
 - **Check 2, second sample and resolution:** passed. One fit covers EOS/106 and both pQCD families, and the scatter above u = 0.7 is not RNS.
 - **Check 3, latent:** passed down to the decoder's floor (§20.6). With C_TOV as a decoder output, all six decoders put the set at 0.031–0.047 %, 20–23× tighter than its best triple. They cannot confirm the 0.010–0.013 % itself.
-- **Prior art:** partly anticipated. Gao, Shao & Steinhoff 2023 add Ī to the (C, spin) shape relation with χ as the spin variable (about 1 % max for χ ≤ 0.6). T/W as the spin variable, the set (C, Ī, T/W) and any shape relation below the percent level were not found. Section §2.11 of `docs/literature.md` on branch `claude/lit-axis-ratio-prior-art` (ca677d8, not merged).
+- **Prior art:** partly anticipated. Gao, Shao & Steinhoff 2023 add Ī to the (C, spin) shape relation with χ as the spin variable (about 1 % max for χ ≤ 0.6). T/W as the spin variable, the set (C, Ī, T/W) and any shape relation below the percent level were not found. `docs/literature.md` §2.11, which also lists what to cite and six checks to run before writing it up.
 - **Open:** a closed form, and the absolute calibration, which needs RNS at 201 × 401 or an extrapolation in resolution.
 
 ### 20.6 Compactness as a decoder output (2026-11-10)
