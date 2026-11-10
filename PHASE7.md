@@ -904,13 +904,67 @@ So far the four-observable relation came from network-free fits, and the latent 
 | χ(Ī, T/W, Q̄) (§20.1) | — | 0.019 / 0.101 / 0.24 | 0.120 | 0.066 (4) |
 
 - **R_p/R_e(C, Ī, T/W) is the tightest relation found so far**, 0.010–0.013 % in both populations and about 50× tighter than any triple of its members. It needs no Q̄, so all three families have it. Reading: the oblateness is set by T/W (as for Maclaurin spheroids), with the relativistic and structural corrections carried by C and Ī.
-- **Not yet claims.** Open for these relations: the RNS resolution (0.01 % is RNS's own precision; the 20 reruns of §20.2 can answer it), transfer between EOS/106 and pQCD (fits were made per population), prior art (Papigkiotis et al.: R_p/R_e(C, σ) to 2.8 % max), and the latent check, which the C head blocks.
+- **Not yet claims.** Resolution and transfer between the families are checked in §20.5: R_p/R_e(C, Ī, T/W) passes both, the M₀/M relations are family-dependent. Still open: prior art (Papigkiotis et al.: R_p/R_e(C, σ) to 2.8 % max) and the latent check, which the C head blocks.
 - M₀/M only spans 1.08–1.3, so a relative scatter in M₀/M is a larger fraction of its range than the same number in χ or R_p/R_e.
 
 **What this says about the method.**
 - The latent score is a valid search instrument for sets of four observables as it was for triples: it ranks them like the fits, finds real families without a hint, and predicts the effect of adding an observable.
 - It is a coarse instrument. Below its own floor (about 0.05–0.1 %) it cannot order relations, and the tightest ones were found by the fits, not by the latent.
 - To see compactness relations in the latent, C (or ln C_TOV) has to be a decoder output or a much better head. A lower decoder floor needs more training EOSs (§15).
+
+### 20.5 R_p/R_e(C, Ī, T/W): convergence, transfer between families, RNS resolution (2026-11-10)
+
+The fits of §20.4 found R_p/R_e(C, Ī, T/W) at 0.010–0.013 %. Three checks, all network-free and run on iboga (`slurm/iboga_cpu.sh`; reports in `reports/phase7/round3/rpre/`). R_p/R_e is the proper axis ratio, C = M/R_e.
+
+**Degree and range** (own-family fits, robust σ in %, test EOSs):
+
+| | degree 6 / 8 / 10 | p99 / max (degree 8) | u < 0.7 / u ≥ 0.7 (degree 10) |
+|---|---|---|---|
+| pQCD, u ≥ 0.45 | 0.0153 / 0.0127 / 0.0123 | 0.088 / 0.18 | 0.0045 / 0.0198 |
+| pQCD, u ≥ 0.2 | 0.0206 / 0.0097 / 0.0078 | 0.083 / 0.33 | 0.0040 / 0.0199 |
+| EOS/106, u ≥ 0.45 | 0.0137 / 0.0102 / 0.0095 | 0.075 / 0.16 | 0.0046 / 0.0149 |
+| EOS/106, u ≥ 0.2 | 0.0169 / 0.0077 / 0.0061 | 0.071 / 0.47 | 0.0034 / 0.0150 |
+
+- Converged to about 5 % at degree 8–10 on u ≥ 0.45 (train equal to test). On u ≥ 0.2 the larger domain still gains 20 % from degree 8 to 10.
+- It holds on the slow rows too, since it needs no Q̄: 0.006–0.008 % on u ≥ 0.2.
+- The scatter grows with spin: 0.004–0.005 % below u = 0.7, 0.015–0.020 % above.
+- R_p/R_e is the natural dependent member. T/W(C, Ī, R_p/R_e) is 0.035–0.041 % on u ≥ 0.45, and not converged on u ≥ 0.2 (0.30–0.35 % at degree 10, still falling), where T/W → 0.
+
+**Transfer between families** (degree 8, u ≥ 0.45, three-family frames; scored on the test stars inside the fitted range, 99–100 % of them; robust σ about the bias, bias, in %):
+
+| relation | own fit: EOS/106, pQCD | EOS/106 fit → pQCD | pQCD fit → EOS/106 | one fit for all three: EOS/106, pqcd_v1, pqcd_v2 |
+|---|---|---|---|---|
+| **R_p/R_e(C, Ī, T/W)** | 0.010, 0.013 | 0.026, +0.013 | 0.019, −0.005 | **0.014 (−0.003), 0.014 (+0.002), 0.013 (+0.001)** |
+| M₀/M(C, Ī, R_p/R_e) | 0.017, 0.015 | 0.028, −0.074 | 0.040, +0.079 | 0.035 (+0.047), 0.023 (−0.016), 0.025 (−0.016) |
+| M₀/M(R_p/R_e, Ī, T/W) | 0.021, 0.022 | 0.042, −0.086 | 0.049, +0.081 | 0.044 (+0.046), 0.028 (−0.017), 0.029 (−0.017) |
+| χ(Ī, T/W), the reference (degree 12) | 0.105, 0.140 | 0.173, +0.057 | 0.165, −0.069 | 0.128 (−0.036), 0.140 (+0.012), 0.145 (−0.001) |
+
+- **R_p/R_e(C, Ī, T/W) is the same relation in all three families.** One fit holds to 0.013–0.014 % in each, with offsets ≤ 0.003 %; that is within 7–35 % of the families' own fits. Fitted on one population and scored on the other it is offset by 0.005–0.013 %, up to its own scatter, as for the reference triple (offset 0.06–0.07 % against a scatter of 0.10–0.14 %), but 5–10× smaller in absolute terms. Between pqcd_v1 and pqcd_v2 it transfers with no offset (0.013 % both ways).
+- **The M₀/M relations are not.** Between EOS/106 and pQCD they shift by 0.07–0.09 %, four to five times their scatter, and a joint fit is 2–2.6× wider. They are tight within a family and a different function in each. Cause not checked: M₀ needs the baryon density n(ε) of the EOS table in addition to p(ε). The crust rows of the tables agree between the families, so it is not a global normalisation.
+- **A caution for §20.1.** The M₀/M relations pass the pqcd_v1 ↔ pqcd_v2 transfer (0.015 % both ways, no offset) and still fail between EOS/106 and pQCD. The two pQCD families come from the same sampler, so that transfer is a weak test. χ(Ī, T/W, Q̄) has only had that one, because EOS/106 has no Q̄. The EOS/106 rerun with the quadrupole-fixed RNS (about 675 core-h, "not now") is the test that decides it.
+
+**RNS resolution** (the 20 pQCD EOSs of §20.2; for EOS/106 the 20 EOSs of the Phase 5 check at 201 × 401; degree 8, u ≥ 0.45; robust σ in %):
+
+| R_p/R_e(C, Ī, T/W) | pQCD | EOS/106 |
+|---|---|---|
+| scatter at 151 × 301 (these 20 EOSs) | 0.0140 | 0.0119 |
+| scatter at 201 × 401 / 101 × 201, common change removed | 0.0138 / 0.0182 | — |
+| EOS-dependent change 151 → 201: robust σ (share of the scatter), max | 0.0024 (17 %), 0.017 | 0.0017 (14 %), 0.012 |
+| EOS-dependent change 151 → 101; 1500 → 3000 table rows | 0.0059; 0.0003 | — |
+| the same by spin, 151 → 201: u < 0.7 / u ≥ 0.7, against the scatter there | 0.0024 of 0.0064 / 0.0024 of 0.021 | 0.0017 of 0.0057 / 0.0017 of 0.018 |
+| common change 151 → 201 / 151 → 101 | +0.012 / −0.030 | +0.013 / — |
+| star by star, 101 against 201: correlation, slope (second order: −2.84) | −0.80, −1.78 | — |
+
+- **Above u = 0.7 the scatter is the EOS:** the resolution changes it by about 10 %, and it is the same at 201 × 401 (0.0138 against 0.0140 % overall).
+- **Below u = 0.7 the 0.005–0.006 % is at RNS's precision.** The EOS-dependent change is 30–40 % of it, and it is a smooth truncation error here (star by star the two resolutions anticorrelate at −0.80), so the 151 × 301 values are off by roughly the scatter itself. There the number is an upper bound on the EOS scatter.
+- **The relation's absolute level moves with the resolution** by +0.012 % from 151 to 201, the same in both populations, i.e. by about its own scatter. It comes from R_p/R_e itself (the triple R_p/R_e(C, T/W) moves by the same amount). Extrapolated at second order, a fit at 151 × 301 is about 0.03 % low. Universality is not affected; coefficients quoted from 151 × 301 would be.
+- M₀/M(C, Ī, R_p/R_e) is insensitive to the resolution (EOS-dependent change 1 % of its scatter).
+
+**Status of R_p/R_e(C, Ī, T/W) (triple check).**
+- **Check 1, model-free:** passed, in three families.
+- **Check 2, second sample and resolution:** passed. One fit covers EOS/106 and both pQCD families, and the scatter above u = 0.7 is not RNS.
+- **Check 3, latent:** not possible yet; the C_TOV head blocks it (§20.4).
+- **Open:** prior art (Papigkiotis et al. 2025 give R_p/R_e(C, σ) to 2.8 % max; nothing with T/W was looked for), a closed form, and the absolute calibration, which needs RNS at 201 × 401 or an extrapolation in resolution.
 
 ## 21. The remaining Phase 7 controls (2026-11-09)
 
