@@ -947,6 +947,11 @@ def test_shape_relations_published_forms_and_flattening_measures(tmp_path):
     assert gss["n_coef"] == 16 and gss["max"] < 1e-5 and gss["ratio_max"] < 1e-5      # the exact form, float32 frames
     assert get("g", ("chi", "Ibar"), "GSS23", ["chi", 0.2, 0.6])["range"]["chi"][1] <= 0.6
     assert "implied ratio" in (tmp_path / "o" / "shape_relations.md").read_text()
+    assert shape_main(["fit", "--frames", str(f), "--c-min", "0.09", "--deg", "3", "--deg2", "4", "--deg4", "3",
+                       "--out", str(tmp_path / "c")]) == 0                             # a compactness cut on every fit
+    cut = json.loads((tmp_path / "c" / "shape_relations.json").read_text())["rows"]
+    assert all(r["range"]["C"][0] >= 0.09 for r in cut if "C" in r["range"]) and cut[0]["n_test"] < two["n_test"]
+    assert "C ≥ 0.09" in (tmp_path / "c" / "shape_relations.md").read_text().splitlines()[0]
     m = measures("Rp_Re", np.full(200, 0.8), np.full(200, 0.808))
     assert abs(m["max"] - 0.01) < 1e-12 and abs(m["flat_max"] - 0.04) < 1e-12
     m = measures("g", np.ones(200), np.full(200, 1.01), rr_true=np.full(200, 0.8))    # d ln r = -e^2/(1+e^2) d ln e

@@ -208,6 +208,8 @@ def main(argv=None) -> int:
     f_.add_argument("--frames", required=True)
     f_.add_argument("--aux", default=None)
     f_.add_argument("--u-min", type=float, default=0.45)
+    f_.add_argument("--c-min", type=float, default=None, help="only stars with C = M/R_e >= this, in fits and scores "
+                    "(the published fits start at C = 0.088; our grids reach C ~ 0.01-0.02)")
     f_.add_argument("--deg", type=int, default=8, help="three inputs")
     f_.add_argument("--deg2", type=int, default=12, help="two inputs")
     f_.add_argument("--deg4", type=int, nargs="+", default=[6, 8], help="four inputs, and the candidate at the same degree")
@@ -219,6 +221,9 @@ def main(argv=None) -> int:
     data, lny, base = load(a.frames, a.u_min)
     if a.aux:
         add_coordinate_logs(lny, data, a.aux)
+    if a.c_min:
+        with np.errstate(invalid="ignore"):
+            base = base & (lny["C"] >= np.log(a.c_min))
     rows = []
     for dep, ins, model, where in todo(lny, a.deg, a.deg2, a.deg4):
         r = fit(data, lny, base, dep, ins, model, where)
@@ -227,8 +232,10 @@ def main(argv=None) -> int:
             print(report([r], a.frames, a.u_min).splitlines()[-1], flush=True)
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out / "shape_relations.json").write_text(json.dumps({"frames": a.frames, "aux": a.aux, "u_min": a.u_min,
-                                                            "rows": rows}, indent=1))
+                                                            "c_min": a.c_min, "rows": rows}, indent=1))
     md = report(rows, a.frames, a.u_min)
+    if a.c_min:
+        md = md.replace("\n", f", C ≥ {a.c_min}\n", 1)
     (a.out / "shape_relations.md").write_text(md)
     print(md)
     return 0
