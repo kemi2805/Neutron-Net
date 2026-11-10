@@ -1191,7 +1191,25 @@ Robust σ / P99 / max of the ratio, % (number of terms):
 | C^2 L^3 | +4.301439e+01 | C^2 L X^2 | +1.638168e+01 |
 | C^3 L | +1.115745e+03 | C^3 L^2 | +1.098753e+02 |
 
-**Not done:** a search in centred or physically motivated variables (the Maclaurin limit 1 − R_p/R_e → (15/4)·T/W at C → 0 is not imposed), PySR, and coefficients at 201 × 401.
+**Centred variables and the Maclaurin prefactor do not shorten them** (`--kinds cen mac`; reports `closed_forms_mac_*`). Variables C − 0.2, L, t − 0.08, X − 0.35; "Maclaurin": 1 − ratio = f_M(s)·P(v), with f_M the flattening of the Newtonian incompressible spheroid of the same T/W (proper relations) or the same σ = Ω²R_e³/M (coordinate relation), so that P = 1 is that spheroid. Robust σ / max of the ratio, %:
+
+| relation, prefactor | 4 terms | 6 | 10 | 12 | 16 | 20 | 30 | degree 4 (35 / 70) |
+|---|---|---|---|---|---|---|---|---|
+| R_p/R_e(C, Ī, T/W), t, plain variables (above) | — | — | — | 0.137 / 2.95 | 0.054 / 1.81 | 0.031 / 0.78 | 0.019 / 0.34 | 0.027 / 1.20 |
+| the same, Maclaurin | 0.94 / 9.4 | 0.30 / 6.5 | 0.18 / 2.2 | 0.064 / 1.52 | 0.033 / 0.69 | 0.026 / 0.57 | 0.018 / 0.21 | 0.026 / 1.10 |
+| r_p/r_e(C, Ī, χ), σ, plain variables (above) | — | — | — | 0.380 / 3.76 | 0.169 / 1.90 | 0.044 / 0.82 | 0.017 / 0.19 | 0.023 / 0.25 |
+| the same, Maclaurin | 0.50 / 2.2 | 0.36 / 1.9 | 0.34 / 1.7 | 0.137 / 1.63 | 0.090 / 1.77 | 0.039 / 0.78 | 0.016 / 0.20 | 0.018 / 0.23 |
+| R_p/R_e(C, Ī, χ, W/M), Maclaurin | 0.91 / 9.4 | 0.30 / 6.6 | 0.19 / 1.6 | 0.053 / 1.23 | 0.031 / 0.92 | 0.027 / 0.68 | 0.022 / 0.53 | 0.013 / 0.31 |
+
+- **The curve of accuracy against size is the same.** Below about 0.03 % every variant needs 20 or more terms; the Maclaurin prefactor gains up to 2× between 12 and 16 terms and nothing from 20 on. The relations are smooth but not low-order in these variables.
+- **Short forms are at the level of the published two-input fits.** Six terms give 0.30 % (max 6.5 %) for the proper ratio and 0.36 % (max 1.9 %) for the coordinate one.
+- **The leading behaviour, readable now** (first-order forms, 0.9–1.0 %):
+  - 1 − R_p/R_e ≈ f_M(T/W) · [0.905 − 2.93 (C − 0.2) − 0.116 L + 0.94 (T/W − 0.08)];
+  - 1 − r_p/r_e ≈ f_M(σ) · [0.655 − 0.46 (C − 0.2) − 0.073 L + 0.19 (χ² − 0.35)].
+  At C = 0.2 and Ī = 10 the proper flattening is 0.9 of the Maclaurin spheroid's at the same T/W and falls with compactness; the coordinate one is 0.66 of the spheroid's at the same σ.
+- Centring alone removes the cancelling coefficients but makes the selection worse for the coordinate relation (20 terms: 0.73 %), so the 20-term tables above stay the quotable ones.
+
+**Not done:** PySR or rational forms, and coefficients at 201 × 401.
 
 ## 21. The remaining Phase 7 controls (2026-11-09)
 
