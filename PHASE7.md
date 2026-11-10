@@ -667,7 +667,61 @@ Scatter of the dependent member at fixed other two, %, seeds 0 / 1 / 2 (model-fr
 - **The identity holds exactly.** With Q̄ dependent, {Ī, Q̄, MΩ} and {Ī, Q̄, χ} agree to every printed digit, latent and model-free. With Ī dependent they differ (0.58 against 0.39 %) because a different quantity is held fixed; the surface is the same.
 - **Both literature results are reproduced.** At fixed χ, Ī(Q̄, χ) has a maximum of 1.2 % and p95 of 0.4–0.6 % over 200 pQCD test EOSs. Chakrabarti et al. give ~1 % maximum and ~0.3 % mean for 0.1 < χ < 0.6. At fixed f, the 600–1200 Hz bands reach 12 % maximum and 5.5 % p95; Doneva et al. give up to 15 % at 800 Hz from a fourth-order fit across six EOSs.
 - **The scored stars rotate fast** (u ≥ 0.45: f = 143–1682 Hz, median 960 Hz; χ ≥ 0.3). The slow-rotation end, where the fixed-f relation becomes universal again (Doneva: below 160 Hz), lies below the u range where RNS resolves Q̄. Only the 0–300 Hz band (315 stars) approaches it.
-- **The best Q̄ triple in the search is χ(T/W, Q̄)** (§18): 0.12 % model-free and 0.21–0.23 % latent, against 0.135 / 0.24–0.26 % for χ(Ī, T/W). That comparison is not like for like: Q̄ triples are scored on u ≥ 0.45 only. Eliminating Ī between the two universal relations W/M(Ī, χ) and Ī(Q̄, χ) gives such a relation, so it is expected. Whether it is tighter than the two composed is still open.
+- **The best Q̄ triple in the search is χ(T/W, Q̄)** (§18): 0.12 % model-free and 0.21–0.23 % latent, against 0.135 / 0.24–0.26 % for χ(Ī, T/W). That comparison is not like for like: Q̄ triples are scored on u ≥ 0.45 only. Eliminating Ī between the two universal relations W/M(Ī, χ) and Ī(Q̄, χ) gives such a relation, so it is expected. It is exactly the composition; all four observables together are 6–9× tighter (§20.1).
+
+### 20.1 χ(T/W, Q̄) is the composition, and four observables are much tighter than three (2026-11-10)
+
+`src/discovery/composition.py` and `src/discovery/quad_scan.py` (`slurm/goethe_composition.sh`), model-free on the pQCD RNS frames (200 test EOSs, 217,419 stable stars with u ≥ 0.45; Chebyshev polynomials fitted on the 1600 train EOSs as in the search), latent on the three pQCD decoders with restart codes. Reports: `reports/phase7/round3/composition/`.
+
+**Composition.** If χ(Ī, T/W) and Ī(Q̄, χ) held exactly, eliminating Ī would give χ(T/W, Q̄). Chaining the two fitted parents (Newton solve of c = h(g(ln Q̄, c), ln T/W)) predicts χ from (T/W, Q̄) at the same scatter as the direct fit, in each family:
+
+| robust σ, % | all pQCD | pqcd_v1 | pqcd_v2 |
+|---|---|---|---|
+| χ(Ī, T/W) | 0.140 | 0.137 | 0.141 |
+| Ī(Q̄, χ) | 0.239 | 0.235 | 0.241 |
+| χ(T/W, Q̄), direct | 0.120 | 0.116 | 0.122 |
+| χ(T/W, Q̄), the two parents chained | 0.120 | 0.117 | 0.122 |
+| χ(T/W, Q̄), if the parents' EOS deviations were independent | 0.144 | 0.141 | 0.145 |
+
+- **χ(T/W, Q̄) is the composition of the two parents, nothing more.** It is 1.2× tighter than independent parent errors would give because the parents' EOS deviations partly cancel (correlation of the per-EOS offsets −0.79; latent: cos(r₁, a r₂) = −0.91 … −0.94).
+- To first order this is an identity: any two of the four triples among {χ, Ī, T/W, Q̄} imply the other two (the latent check reproduces it to 2 × 10⁻¹⁵). The "independent" row is only a reference: in synthetic tests it can lie above or below the truth.
+
+**What the composition cannot see is how the EOS moves a star off the shared 2-D surface.** The four observables live on a 2-D surface in 4-D, so the EOS displacement of a star lies in a 2-D normal plane. If it is effectively one-dimensional, some combination of all four observables is much tighter than every triple. It is:
+
+| relative error of the dependent member, % (robust σ / p99 / max) | all pQCD → all pQCD | pqcd_v1 fit → pqcd_v2 (own fit) | pqcd_v2 fit → pqcd_v1 (own fit) |
+|---|---|---|---|
+| χ(Ī, T/W), the top triple (degree 12) | 0.140 / 0.54 / 0.89 | | |
+| χ(T/W, Q̄) (degree 12) | 0.120 / 0.54 / 0.85 | 0.127 (0.122), bias −0.022 | 0.114 (0.116) |
+| **χ(Ī, T/W, Q̄)** (degree 10) | **0.018 / 0.10 / 0.24** | 0.019 (0.019), bias +0.001 | 0.018 (0.018) |
+| Ī(χ, T/W, Q̄) (degree 10) | 0.030 / 0.13 / 0.79 | 0.030 (0.029) | 0.030 (0.030) |
+| W/M(Ī, χ) = χ²/(2Ī·T/W) (degree 12) | 0.274 / 1.09 / 1.76 | | |
+| W/M(Ī, Q̄) (degree 12) | 0.306 / 1.09 / 1.85 | 0.325 (0.308) | 0.298 (0.300) |
+| **W/M(Ī, χ, Q̄)** (degree 10) | **0.029 / 0.17 / 0.42** | 0.030 (0.029) | 0.029 (0.029) |
+
+- **Given (Ī, T/W, Q̄), χ is fixed to 0.018 %**: 7.8× tighter than the top triple in robust σ, 5.4× in p99. As a statement about W/M: W/M(Ī, χ, Q̄) holds to 0.029 % against 0.27 % for W/M(Ī, χ) (9.4×).
+- **It is converged and it transfers.** Degree 6 / 8 / 10 / 12: 0.020 / 0.019 / 0.018 / 0.018 %, train equal to test. Fitted on one pQCD family it scores on the other as well as that family's own fit, both ways, with no offset (≤ 0.002 %). The fitted triple χ(T/W, Q̄) shifts by −0.022 % between the families; the four-observable relation does not. It is equally tight below and above u = 0.7 (0.016 / 0.019 %), so it is not set by the slow-rotation end where RNS resolves Q̄ worst.
+- **The latent agrees: the EOS displacement is nearly one-dimensional.** In the normal plane its two singular values have the ratio 0.14–0.17 (median over stars; all three decoders, both families). The tightest χ relation the plane allows is 0.062–0.085 % latent, against 0.20–0.25 % for the triples. That is a 3× gain, limited by the decoder's own error of χ there (0.04–0.05 %, §21.6).
+
+**Is Q̄ special?** χ(Ī, T/W, X) for other fourth members (degree 10, robust σ, %):
+
+| X | Q̄ | M₀/M | C | R_p/R_e | R_e/R_TOV | M/M_TOV | ln C_TOV (an EOS constant) | none |
+|---|---|---|---|---|---|---|---|---|
+| pQCD, u ≥ 0.45 | **0.018** | 0.056 | 0.061 | 0.062 | 0.095 | 0.129 | 0.126 | 0.140 |
+| EOS/106, u ≥ 0.45 | (no Q̄) | 0.040 | 0.046 | 0.047 | 0.066 | 0.099 | 0.100 | 0.105 |
+
+- **Any EOS-sensitive star observable helps; Q̄ helps 3× more than the next.** M₀/M, C and R_p/R_e tighten χ(Ī, T/W) by 2.3–2.6× in both families (the same on u ≥ 0.2). Q̄ tightens it by 7.8×.
+- **The EOS constant C_TOV does almost nothing** (1.1×). The breaking of the top relation is not an offset set by C_TOV; it is measured by the star's own Q̄. (The breaking direction lies in a span that C_TOV largely explains, §22.2; the direction itself is a different combination within it.)
+
+**Status (triple-check rule).**
+- **Check 1, model-free on the RNS frames:** passed.
+- **Check 2, independent second sample:** pqcd_v1 and pqcd_v2 separately and in both directions of transfer; passed.
+- **Check 3, latent:** the normal plane is nearly one-dimensional in all three decoders; passed qualitatively, its magnitude limited by the decoder floor.
+
+So W/M(Ī, χ, Q̄) at 0.03 % may be stated for these development sets (2000 pQCD EOSs). Before it is a result:
+- **RNS precision.** 0.018 % is 1.8 × 10⁻⁴. A resolution check (pQCD EOSs at RNS 201 × 401) must show that the scatter is the EOS, not the grid.
+- **Prior art.** It is not checked; `docs/literature.md` §2.9 lists no relation of this kind.
+- **A closed form.** The fit has 286 coefficients; a closed form with few coefficients is still missing (PySR).
+- **Another population.** EOS/106 has no Q̄ (rerun "not now"), so the relation is tested on pQCD only. The ≥ 5 × 10⁴-EOS production run repeats it.
 
 ## 21. The remaining Phase 7 controls (2026-11-09)
 
