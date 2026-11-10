@@ -719,7 +719,7 @@ Scatter of the dependent member at fixed other two, %, seeds 0 / 1 / 2 (model-fr
 
 So W/M(Ī, χ, Q̄) at 0.03 % may be stated for these development sets (2000 pQCD EOSs). Before it is a result:
 - ~~**RNS precision.** 0.018 % is 1.8 × 10⁻⁴. A resolution check (pQCD EOSs at RNS 201 × 401) must show that the scatter is the EOS, not the grid.~~ Done (§20.2): the scatter is the EOS; RNS's resolution noise is ≤ 17 % of its variance at 151 × 301.
-- ~~**Prior art.** It is not checked; `docs/literature.md` §2.9 lists no relation of this kind.~~ Done (§20.2; `docs/literature.md` §2.10 on branch `claude/cool-lederberg-2541f9`, not merged): not found; the closest is Papigkiotis et al. 2025 with C as the fourth member, and T/W beats C 3×.
+- ~~**Prior art.** It is not checked; `docs/literature.md` §2.9 lists no relation of this kind.~~ Done (§20.2; `docs/literature.md` §2.10): not found; the closest is Papigkiotis et al. 2025 with C as the fourth member, and T/W beats C 3×.
 - ~~**A closed form.** The fit has 286 coefficients; a closed form with few coefficients is still missing (PySR).~~ Done (§20.3): (W/M)/Q̄ = P₅(ln Ī, χ²), 21 coefficients, 0.077 % in W/M; the remaining factor ~2 to the full fit needs an exponent of Q̄ that varies with (Ī, χ).
 - **Another population.** EOS/106 has no Q̄ (rerun "not now"), so the relation is tested on pQCD only. The ≥ 5 × 10⁴-EOS production run repeats it.
 
@@ -778,7 +778,7 @@ So W/M(Ī, χ, Q̄) at 0.03 % may be stated for these development sets (2000 pQC
 - Our refit of the same triple, T/W(χ, Q̄), has MAPE 0.23 % (max 1.7 %) on all stars: 3× tighter than theirs inside its range. The four-observable form is another order of magnitude.
 - `reports/phase7/round3/composition/like4like/published_u045.md`.
 
-**Prior art** (prior-art session, `docs/literature.md` §2.10 on branch `claude/cool-lederberg-2541f9`, not merged):
+**Prior art** (prior-art session, `docs/literature.md` §2.10):
 - **Not found:** a relation among Ī, χ, Q̄ and an energy (T/W, W/M or \|E_g\|/M), or any three-input relation for rapidly rotating stars that gains about an order of magnitude over its triples; nor the claim that the EOS deviation from I–Q-type surfaces is effectively one-dimensional.
 - **Published and to be cited:** the triples χ(T/\|W\|, Q̄) and Ī(T/\|W\|, Q̄) (Papigkiotis & Pappas 2023), Ī(Q̄, χ) (Pappas & Apostolatos 2014; Chakrabarti et al. 2014), W/M(Ī, χ)-type relations (Jiang et al. 2019, Sun et al. 2020; §2.9), and the form "a fourth observable added to I–Q" (Papigkiotis, Vardakas & Stergioulas 2025, with C or S̄₃).
 - **Formal precursors of the one-dimensional reading** (slow rotation): Hu, Gao & Shao 2026 (the normal-component deviation), Kamata et al. 2026 (two transverse EOS directions for I-Love-Q).
