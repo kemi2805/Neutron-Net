@@ -472,3 +472,55 @@ def test_restrict_family_keeps_one_family():
     assert rep.test_ids == ["pqcd_v1_SMP3"] and rep.Zte.tolist() == [[9.0, 9.0]]
     with pytest.raises(ValueError):
         restrict_family(rep, "pqcd_v2")
+
+
+def _composition_stars(rng, case, n_eos=160, n_train=120, nt=14, nq=14):
+    """Synthetic ln chi, ln Ibar, ln TW, ln Qbar on a grid of nodes, each EOS shifted by its own parameters.
+    'rank1': one EOS direction moves chi and Ibar together (chi - k = Ibar - m), so every triple
+    breaks but chi - Ibar = k - m is exact; 'rank2': chi and Ibar move independently."""
+    t0, q0 = np.meshgrid(np.linspace(-1, 1, nt), np.linspace(-1, 1, nq), indexing="ij")
+    t0, q0 = t0.ravel(), q0.ravel()
+    rows = []
+    for e in range(n_eos):
+        p = rng.normal(size=4)
+        t, q = t0 + 0.03 * p[0], q0 + 0.03 * p[1]
+        k = 0.5 * t + 0.3 * q + 0.1 * t * q
+        m = -0.4 * t + 0.6 * q + 0.05 * q ** 2
+        if case == "rank1":
+            chi, ibar = k + 0.01 * p[2], m + 0.01 * p[2]
+        else:
+            chi, ibar = k + 0.01 * p[2], m + 0.01 * p[3]
+        rows.append({"chi": chi, "Ibar": ibar, "TW": t, "Qbar": q, "eos": np.full(t.size, e), "node": np.arange(t.size)})
+    cat = lambda rs: {key: np.concatenate([r[key] for r in rs]) for key in rs[0]}   # noqa: E731
+    return cat(rows[:n_train]), cat(rows[n_train:])
+
+
+def test_composition_is_exact_and_four_observables_find_a_one_dimensional_eos_shift():
+    from src.discovery.composition import compose_model_free
+    rng = np.random.default_rng(3)
+    r1 = compose_model_free(*_composition_stars(rng, "rank1"), deg=6, deg_quad=(4,))
+    r2 = compose_model_free(*_composition_stars(rng, "rank2"), deg=6, deg_quad=(4,))
+    for r in (r1, r2):                                     # composition of R1 and R2 reproduces R3 and R4
+        assert r["newton_converged"] > 0.99
+        assert abs(r["R3"]["composed"] / r["R3"]["direct"] - 1) < 0.15
+        assert abs(r["R4"]["composed"] / r["R4"]["direct"] - 1) < 0.15
+        assert abs(r["R3"]["composed_first_order"] / r["R3"]["composed"] - 1) < 0.1
+    best_triple = min(r1["direct"].values())
+    assert best_triple > 2.5e-3                            # every triple breaks under the one EOS direction
+    assert r1["quad"]["R5_deg4"] < 0.15 * best_triple      # ... but chi(Ibar, T/W, Qbar) is nearly exact
+    assert r2["quad"]["R5_deg4"] > 0.7 * min(r2["direct"]["R1"], r2["direct"]["R3"])   # nothing to gain
+
+
+def test_composition_latent_identity_and_normal_plane():
+    from src.discovery.composition import OBS, compose_latent
+    rng = np.random.default_rng(5)
+    P, d = 40, 6
+    L = {n: rng.normal(size=(P, 2 + d)) for n in OBS}
+    r = compose_latent(L, np.eye(d))
+    assert r["n_stars"] > 0 and r["identity_error_R3"] < 1e-8 and r["identity_error_R4"] < 1e-8
+    assert r["R5_best_chi"] <= min(r["scatter"]["R1"], r["scatter"]["R3"]) * (1 + 1e-9)
+    # a one-dimensional EOS response (rank-1 B) makes the normal plane degenerate: some relation is exact
+    v = rng.normal(size=(P, 4, 1)) @ rng.normal(size=(P, 1, d))
+    L1 = {n: np.concatenate([L[n][:, :2], v[:, i]], 1) for i, n in enumerate(OBS)}
+    r1 = compose_latent(L1, np.eye(d))
+    assert r1["normal_plane_sqrt_l2_l1"] < 1e-6
