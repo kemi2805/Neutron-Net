@@ -34,13 +34,17 @@ from pathlib import Path
 import numpy as np
 
 from src.discovery.baseline import Polynomial
-from src.discovery.quad_scan import label, load, robust, stars
+from src.discovery.quad_scan import label as _label, load, robust, stars
+
+
+def label(dep, ins, deg=None):
+    return _label(dep, ins) + (f", degree {deg}" if deg is not None else "")
 
 RELATIONS = [("chi", ("Ibar", "TW", "Qbar"), 10), ("WM", ("Ibar", "chi", "Qbar"), 10),
              ("Ibar", ("chi", "TW", "Qbar"), 10),
              ("chi", ("Ibar", "TW"), 12), ("WM", ("Ibar", "chi"), 12), ("Ibar", ("Qbar", "chi"), 12),
-             ("chi", ("TW", "Qbar"), 12)]
-OBS = ("M", "R", "chi", "Ibar", "TW", "Qbar", "WM")
+             ("chi", ("TW", "Qbar"), 12), ("WMQ", ("Ibar", "chi"), 5), ("WMQ", ("Ibar", "chi"), 6)]
+OBS = ("M", "R", "chi", "Ibar", "TW", "Qbar", "WM", "WMQ")
 U_BANDS = ((0.45, 0.6), (0.6, 0.8), (0.8, 0.95), (0.95, 1.01))
 MIN_EOS_PER_NODE = 5
 
@@ -220,12 +224,13 @@ def sequence(rows, coarse, fine, c, m, f, sbs=None):
     k = 1.0 / (1.0 - m ** 2 / f ** 2)
     out = []
     for rc in rows[coarse]:
-        rf = next((r for r in rows[fine] if r["dep"] == rc["dep"] and r["inputs"] == rc["inputs"]), None)
+        rf = next((r for r in rows[fine] if r["dep"] == rc["dep"] and r["inputs"] == rc["inputs"]
+                   and r["deg"] == rc["deg"]), None)
         if rf is None:
             continue
         sc, sf = rc["delta_eos"]["robust"], rf["delta_eos"]["robust"]
         st = (sbs or {}).get((rc["dep"], tuple(rc["inputs"]), rc["deg"]), {})
-        out.append({"dep": rc["dep"], "inputs": rc["inputs"], "ratio": sc / sf if sf else None, "star_by_star": st,
+        out.append({"dep": rc["dep"], "inputs": rc["inputs"], "deg": rc["deg"], "ratio": sc / sf if sf else None, "star_by_star": st,
                     "ratio_offset": abs(rc["delta"]["median"]) / abs(rf["delta"]["median"]) if rf["delta"]["median"] else None,
                     "expected": expect, "prod_error_eos_robust": k * sf, "scatter": rf["r_prod"]["robust"],
                     "prod_error_over_scatter": k * sf / rf["r_prod"]["robust"]})
@@ -247,7 +252,7 @@ def report(res) -> str:
               "|---" * 12 + "|"]
         for r in rows:
             ns = r.get("node_shift", {}).get("p99")
-            L.append(f"| {label(r['dep'], r['inputs'])} | {r['n_stars']} / {r['n_eos']} | {pct(r['r_prod']['robust'])} | "
+            L.append(f"| {label(r['dep'], r['inputs'], r['deg'])} | {r['n_stars']} / {r['n_eos']} | {pct(r['r_prod']['robust'])} | "
                      f"{pct(r['r_var']['robust'])} ({pct(r['r_var']['robust_centered'])}) | {pct(r['delta']['median'], '+.4f')} | {pct(r['delta']['robust'])} | "
                      f"**{pct(r['delta_eos']['robust'])}** | {pct(r['delta_eos']['p99'])} | {pct(r['delta_eos']['max'])} | "
                      f"{r['delta_eos']['robust'] / r['r_prod']['robust']:.3f} | {r['corr']:.4f} | {pct(ns)} |")
@@ -259,7 +264,7 @@ def report(res) -> str:
                   "| relation | production | at this resolution | converged | corr(Δ_EOS, r_prod) |", "|---|---|---|---|---|"]
             for r in rows:
                 f3 = lambda q: f"{pct(q['robust'])} / {pct(q['p99'], '.3f')} / {pct(q['max'], '.3f')}"
-                L.append(f"| {label(r['dep'], r['inputs'])} | {f3(r['r_prod_eos_nodes'])} | {f3(r['r_at_variant'])} | "
+                L.append(f"| {label(r['dep'], r['inputs'], r['deg'])} | {f3(r['r_prod_eos_nodes'])} | {f3(r['r_at_variant'])} | "
                          f"**{f3(r['r_converged'])}** | {r['corr_delta_eos_r_prod']:+.2f} |")
             L.append("")
     if res.get("sequence"):
@@ -269,7 +274,7 @@ def report(res) -> str:
               "star by star: corr | slope (robust) | expected | two-sided difference / correction |",
               "|---" * 11 + "|"]
         for s in res["sequence"]:
-            L.append(f"| {label(s['dep'], s['inputs'])} | {s['ratio']:.2f} | "
+            L.append(f"| {label(s['dep'], s['inputs'], s.get('deg'))} | {s['ratio']:.2f} | "
                      f"{s['ratio_offset']:.2f} | {s['expected']:.2f} | {pct(s['prod_error_eos_robust'])} | "
                      f"{pct(s['scatter'])} | {s['prod_error_over_scatter']:.3f} | " +
                      (f"{s['star_by_star']['corr']:+.2f} | {s['star_by_star']['slope']:.2f} ({s['star_by_star']['slope_robust']:.2f}) | "

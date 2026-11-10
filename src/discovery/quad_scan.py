@@ -88,6 +88,8 @@ def load(frames_path: str, u_min: float, require_train: bool = True):
     lny["lnCTOV"] = np.broadcast_to(ln_ctov[:, None, None], lny["chi"].shape)   # an EOS constant, not a star
     # W/M = chi^2 / (2 Ibar T/W) exactly (RNS: T = J Omega / 2, W = M_p - M + T): chi(Ibar, T/W, .) is W/M(Ibar, chi, .)
     lny["WM"] = 2 * lny["chi"] - np.log(2.0) - lny["Ibar"] - lny["TW"]
+    if "Qbar" in lny:                       # (W/M)/Qbar = W J^2 / (M^2 |M2|): a function of (Ibar, chi) to 0.06-0.08 %
+        lny["WMQ"] = lny["WM"] - lny["Qbar"]
     rot = rotating_rows(data.u) & (data.u >= u_min - 1e-9)
     base = stable & data.valid_mask & rot[None, None, :]
     return data, lny, base
