@@ -8,6 +8,8 @@ This scan asks what that means:
   * is Qbar special, or does any EOS-sensitive fourth observable do the same? Controls replace Qbar by
     C, M0/M, R_p/R_e, M/M_TOV, R_e/R_TOV, and by the EOS constant ln C_TOV itself ("universal plus a
     correction in C_TOV").
+  * the same relation written for W/M = chi^2/(2 Ibar T/W), the binding-energy-like quantity: W/M(Ibar, chi)
+    is the top triple, W/M(Ibar, chi, Qbar) the four-observable form, W/M(Ibar, Qbar) its two-input part.
 Relations are fitted on the train EOSs of FIT_FAMILY and scored on the test EOSs of EVAL_FAMILY
 (prefixes; None = all), on stable rotating stars with u >= U_MIN (0.45 by default, where RNS resolves Qbar).
 
@@ -28,7 +30,8 @@ from src.discovery.baseline import Polynomial
 DEFAULT = [("chi", ("Ibar", "TW")), ("chi", ("TW", "Qbar")), ("Ibar", ("TW", "Qbar")),
            ("chi", ("Ibar", "TW", "Qbar")), ("Ibar", ("chi", "TW", "Qbar")),
            ("chi", ("Ibar", "TW", "C")), ("chi", ("Ibar", "TW", "M0_M")), ("chi", ("Ibar", "TW", "Rp_Re")),
-           ("chi", ("Ibar", "TW", "M")), ("chi", ("Ibar", "TW", "R")), ("chi", ("Ibar", "TW", "lnCTOV"))]
+           ("chi", ("Ibar", "TW", "M")), ("chi", ("Ibar", "TW", "R")), ("chi", ("Ibar", "TW", "lnCTOV")),
+           ("WM", ("Ibar", "chi")), ("WM", ("Ibar", "Qbar")), ("WM", ("Ibar", "chi", "Qbar"))]
 
 
 def robust(r):
@@ -45,6 +48,8 @@ def load(frames_path: str, u_min: float):
     ln_ctov = np.log(data.eos_features[:, data.feature_names.index("C_TOV")].astype(float))
     lny = _data_logs(data.frames, data.channel_names, np.arange(len(data.eos_ids)), ln_ctov)
     lny["lnCTOV"] = np.broadcast_to(ln_ctov[:, None, None], lny["chi"].shape)   # an EOS constant, not a star
+    # W/M = chi^2 / (2 Ibar T/W) exactly (RNS: T = J Omega / 2, W = M_p - M + T): chi(Ibar, T/W, .) is W/M(Ibar, chi, .)
+    lny["WM"] = 2 * lny["chi"] - np.log(2.0) - lny["Ibar"] - lny["TW"]
     rot = rotating_rows(data.u) & (data.u >= u_min - 1e-9)
     base = stable & data.valid_mask & rot[None, None, :]
     return data, lny, base
