@@ -116,12 +116,13 @@ def eos_dependent(D):
     return D - med[None]
 
 
-def compare(A, fits, ln_x, u, k_rich=None):
+def compare(A, fits, ln_x, u, k_rich=None, keep=None):
     """Residuals of every fitted relation in the production run and the variant, on the same stars.
     k_rich (a variant of a resolution sequence): also the scatter with the EOS-dependent change extrapolated
     to infinite resolution, r_prod + k Delta_EOS with k = 1 / (1 - (m/v)^2) (2.30 for 151 -> 201,
     -0.81 for 151 -> 101: the two sides of the sequence give independent estimates), and at the variant's
-    resolution, r_prod + Delta_EOS (both without the common change, which a refit absorbs)."""
+    resolution, r_prod + Delta_EOS (both without the common change, which a refit absorbs).
+    keep: dict filled with {relation: {EOS id: Delta_EOS field}} for the star-by-star sequence check."""
     U = np.broadcast_to(u[None, None, :], A["bP"].shape)
     out = []
     for (dep, ins, deg), P in fits.items():
@@ -131,6 +132,8 @@ def compare(A, fits, ln_x, u, k_rich=None):
         m = A["bP"] & A["bV"] & np.isfinite(rp) & np.isfinite(rv)
         D = np.where(m, rv - rp, np.nan)
         De = eos_dependent(D)
+        if keep is not None:
+            keep[(dep, tuple(ins), deg)] = {i: De[k] for k, i in enumerate(A["ids"])}
         row = {"dep": dep, "inputs": list(ins), "deg": deg, "n_stars": int(m.sum()),
                "r_prod_eos_nodes": summary(rp[m & np.isfinite(De)]),
                "n_eos": int(m.any((1, 2)).sum()), "r_prod": summary(rp[m]), "r_var": summary(rv[m]),
@@ -184,7 +187,34 @@ def channel_diffs(A, u):
     return out
 
 
-def sequence(rows, coarse, fine, c, m, f):
+def star_by_star(fc, ff, c, m, f):
+    """Second order star by star: Delta_EOS(coarse) = s Delta_EOS(fine) with s = (1/c^2 - 1/m^2) / (1/f^2 - 1/m^2)
+    (-2.84 for 101, 151, 201). Then both sides extrapolate each star to the same converged residual, and their
+    difference k_f Delta_f - k_c Delta_c is small against the correction k_f Delta_f itself."""
+    s_exp = (1 / c ** 2 - 1 / m ** 2) / (1 / f ** 2 - 1 / m ** 2)
+    kc, kf = 1 / (1 - m ** 2 / c ** 2), 1 / (1 - m ** 2 / f ** 2)
+    out = {}
+    for key, dc in fc.items():
+        df = ff.get(key)
+        if df is None:
+            continue
+        ids = [i for i in dc if i in df]
+        a = np.concatenate([dc[i].ravel() for i in ids])
+        b = np.concatenate([df[i].ravel() for i in ids])
+        ok = np.isfinite(a) & np.isfinite(b)
+        a, b = a[ok], b[ok]
+        if len(a) < 10:
+            continue
+        diff = kf * b - kc * a
+        big = np.abs(b) > max(np.median(np.abs(b)), 1e-12)        # ratios of the larger changes only
+        out[key] = {"n": int(len(a)), "corr": float(np.corrcoef(a, b)[0, 1]), "slope": float((a @ b) / (b @ b)),
+                    "slope_robust": float(np.median(a[big] / b[big])),
+                    "slope_expected": s_exp, "correction_robust": robust(kf * b),
+                    "difference_robust": robust(diff), "difference_over_correction": robust(diff) / robust(kf * b)}
+    return out
+
+
+def sequence(rows, coarse, fine, c, m, f, sbs=None):
     """Convergence order from Delta_EOS(coarse) / Delta_EOS(fine), and the production value's own error."""
     expect = (1 / c ** 2 - 1 / m ** 2) / (1 / m ** 2 - 1 / f ** 2)
     k = 1.0 / (1.0 - m ** 2 / f ** 2)
@@ -194,7 +224,8 @@ def sequence(rows, coarse, fine, c, m, f):
         if rf is None:
             continue
         sc, sf = rc["delta_eos"]["robust"], rf["delta_eos"]["robust"]
-        out.append({"dep": rc["dep"], "inputs": rc["inputs"], "ratio": sc / sf if sf else None,
+        st = (sbs or {}).get((rc["dep"], tuple(rc["inputs"]), rc["deg"]), {})
+        out.append({"dep": rc["dep"], "inputs": rc["inputs"], "ratio": sc / sf if sf else None, "star_by_star": st,
                     "ratio_offset": abs(rc["delta"]["median"]) / abs(rf["delta"]["median"]) if rf["delta"]["median"] else None,
                     "expected": expect, "prod_error_eos_robust": k * sf, "scatter": rf["r_prod"]["robust"],
                     "prod_error_over_scatter": k * sf / rf["r_prod"]["robust"]})
@@ -234,12 +265,16 @@ def report(res) -> str:
     if res.get("sequence"):
         s0 = res["sequence_spec"]
         L += [f"## Convergence ({s0['coarse']} → {s0['mid']} → {s0['fine']})", "",
-              "| relation | Δ_EOS(coarse) / Δ_EOS(fine) | offset ratio | 2nd order expects | production error, EOS part | scatter | ratio |",
-              "|---" * 7 + "|"]
+              "| relation | Δ_EOS(coarse) / Δ_EOS(fine) | offset ratio | 2nd order expects | production error, EOS part | scatter | ratio | "
+              "star by star: corr | slope (robust) | expected | two-sided difference / correction |",
+              "|---" * 11 + "|"]
         for s in res["sequence"]:
             L.append(f"| {label(s['dep'], s['inputs'])} | {s['ratio']:.2f} | "
                      f"{s['ratio_offset']:.2f} | {s['expected']:.2f} | {pct(s['prod_error_eos_robust'])} | "
-                     f"{pct(s['scatter'])} | {s['prod_error_over_scatter']:.3f} |")
+                     f"{pct(s['scatter'])} | {s['prod_error_over_scatter']:.3f} | " +
+                     (f"{s['star_by_star']['corr']:+.2f} | {s['star_by_star']['slope']:.2f} ({s['star_by_star']['slope_robust']:.2f}) | "
+                      f"{s['star_by_star']['slope_expected']:.2f} | {s['star_by_star']['difference_over_correction']:.2f} |"
+                      if s.get("star_by_star") else "— | — | — | — |"))
         L.append("")
     for v, ch in res["channels"].items():
         L += [f"## Observables, {v}: |Δ ln y| at the same node", "",
@@ -277,16 +312,19 @@ def run(frames, variants, u_min=0.45, seq=None, mid=151, max_train=400_000, rela
         fits[(dep, tuple(ins), deg)] = Polynomial(deg).fit(np.column_stack([tr[n] for n in ins]), tr[dep])
     res = {"frames": str(frames), "u_min": u_min, "variants": {}, "channels": {}}
     ks = {n: 1.0 / (1.0 - mid ** 2 / v ** 2) for n, v in seq} if seq else {}
+    fields = {}
     for name, specs in variants:
         A = assemble(prod, specs, u_min)
         k = ks.get(name)
-        res["variants"][name] = compare(A, fits, np.log(data.x), data.u, k)
+        fields[name] = {}
+        res["variants"][name] = compare(A, fits, np.log(data.x), data.u, k, keep=fields[name])
         res["channels"][name] = channel_diffs(A, data.u)
         res.setdefault("specs", {})[name] = [list(s) for s in specs]
     if seq:
         (c_name, c), (f_name, f) = seq
         res["sequence_spec"] = {"coarse": f"{c_name} ({c})", "mid": f"production ({mid})", "fine": f"{f_name} ({f})"}
-        res["sequence"] = sequence(res["variants"], c_name, f_name, c, mid, f)
+        sbs = star_by_star(fields[c_name], fields[f_name], c, mid, f)
+        res["sequence"] = sequence(res["variants"], c_name, f_name, c, mid, f, sbs)
     return res
 
 

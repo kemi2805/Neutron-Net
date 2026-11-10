@@ -607,6 +607,15 @@ def test_resolution_check_separates_a_common_offset_from_an_eos_dependent_change
     assert abs(r2["k_rich"] - 2.296) < 1e-3 and "converged" in report(res2)     # the later (fine) entry wins
     from src.discovery.resolution_check import compare  # noqa: F401  (k for a coarse variant: 1 / (1 - (151/101)^2))
     assert abs(1 / (1 - 151 ** 2 / 101 ** 2) + 0.810) < 1e-3
+    from src.discovery.resolution_check import star_by_star
+    rng = np.random.default_rng(3)
+    e = {"E": rng.standard_normal((4, 5))}                           # production error per star
+    fc = {"r": {"E": 1.235 * e["E"]}}                                # second order: Delta_c = (2.235 - 1) e
+    ff = {"r": {"E": -0.4356 * e["E"]}}                              # Delta_f = (0.5644 - 1) e
+    sb = star_by_star(fc, ff, 101, 151, 201)["r"]
+    assert sb["corr"] < -0.999 and abs(sb["slope"] - sb["slope_expected"]) < 0.01 and sb["difference_over_correction"] < 0.01
+    fn = {"r": {"E": rng.standard_normal((4, 5))}}                   # independent noise: no star-by-star relation
+    assert star_by_star(fn, ff, 101, 151, 201)["r"]["difference_over_correction"] > 0.3
     s = sequence(fake, "c", "f", 101, 151, 201)[0]
     assert abs(s["expected"] - 2.84) < 0.01 and abs(s["ratio"] - 2.84) < 1e-9
     assert abs(s["prod_error_eos_robust"] - 2.296e-4) < 1e-6
