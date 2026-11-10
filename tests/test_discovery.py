@@ -637,3 +637,23 @@ def test_quad_scan_rel_option_and_published_closed_forms(tmp_path):
     assert {(r["dep"], tuple(r["inputs"])) for r in res["rows"] if r} == {("Ibar", ("C", "chi", "Qbar")), ("Ibar", ("chi", "Qbar"))}
     assert len(res["published"]) >= 3 and all(np.isfinite(p["max"]) for p in res["published"])
     assert "Papigkiotis & Pappas" in (tmp_path / "o" / "quad_scan.md").read_text()
+
+
+def test_closed_form_quad_finds_the_exact_sparse_form(tmp_path):
+    """Toy: ln W/M = -1.2 + 0.5 chi^2 - 0.6 ln Ibar exactly, i.e. three terms {1, L, X} in the chart
+    L = ln(Ibar/I0), X = chi^2. Forward selection must pick exactly those first, with ~zero error in W/M
+    and in chi (solved from W/M = chi^2 / (2 Ibar T/W)); the structured form must be exact too."""
+    from src.discovery.closed_form_quad import forward_select, report, run
+    rng = np.random.default_rng(0)
+    Phi = np.column_stack([np.ones(500), rng.standard_normal((500, 5))])
+    y = 2.0 + 3.0 * Phi[:, 3] - 1.0 * Phi[:, 1]
+    assert forward_select(Phi, y, 3) == [0, 3, 1]
+    f = tmp_path / "q.h5"
+    _write_family(f, 60, (0.0, 1.0), seed=4, qbar_noise=0.0)
+    res = run(str(f), u_min=0.45, deg=3, kmax=6, families=())
+    path = res["charts"]["X = chi^2"]["path"]
+    assert {p["added"] for p in path[:3]} == {"1", "L", "X"}
+    assert path[2]["max"] < 1e-5 and path[2]["chi"]["max"] < 1e-5          # float32 frames
+    assert res["charts"]["X = chi^2"]["pick_k"] <= 3
+    assert all(s["max"] < 1e-5 for s in res["structured"].values())
+    assert "Forward selection" in report(res)
