@@ -899,3 +899,55 @@ def test_ctov_channel_makes_compactness_a_decoder_output(tmp_path):
                                             "mean": norm.mean[:-1], "std": norm.std[:-1]}), 3), str(f), u_min=0.45,
                   names=("chi", "Ibar", "TW", "C"), extras=("lnCTOV",))
     assert lat0["ctov"] == "head on the codes"
+
+
+def test_shape_relations_published_forms_and_flattening_measures(tmp_path):
+    """shape_relations: an axis ratio that is an exact function of (C, Ibar, T/W) is found with them and not with
+    (C, sigma); the coordinate radii come from per-EOS tables through the aux file, and an exact form of Gao, Shao &
+    Steinhoff in them is recovered; errors relative to the flattening and of the ratio an eccentricity implies."""
+    import json
+    import h5py
+    import pandas as pd
+    from src.discovery.shape_relations import main as shape_main, measures
+    f, run = tmp_path / "f.h5", tmp_path / "run"
+    run.mkdir()
+    _write_family(f, 60, (0.0, 1.0), seed=1, qbar_noise=0.0)
+    with h5py.File(f, "r+") as h:
+        n = list(h.attrs["channel_names"])
+        F = h["frames"][()].astype(float)
+        ch = lambda c: F[:, n.index(c)]                                              # noqa: E731
+        C = h["eos_features"][:, 0][:, None, None] * ch("M_over_MTOV") / ch("R_e_over_RTOV")
+        chi, ibar, tw = ch("chi"), ch("I_bar"), ch("T_W")
+        with np.errstate(divide="ignore", invalid="ignore"):
+            ratio = np.exp(-0.2 + 0.1 * np.log(tw) + 0.05 * np.log(C) + 0.02 * np.log(ibar) * np.log(tw))
+            g = 0.9 + 0.3 * chi - 0.05 * np.log(ibar) + 0.02 * chi * np.log(ibar)    # e_i / (r_e Omega), exact
+            e = g * chi / (ibar * C / 0.85)                                          # r_e / R_e = 0.85
+        F[:, n.index("Rp_over_Re")] = np.where(tw > 0, ratio, 1.0)
+        h["frames"][...] = F.astype(np.float32)
+        ids = [s.decode() for s in h["eos_ids"][()]]
+        nx, nu = F.shape[2:]
+        ix, ju = [a.ravel() for a in np.meshgrid(np.arange(nx), np.arange(nu), indexing="ij")]
+        for k, eid in enumerate(ids):
+            pd.DataFrame({"i_x": ix, "j_u": ju, "r_ratio": (1 / np.sqrt(1 + e[k] ** 2)).ravel(), "r_e": 8.5, "R_e": 10.0,
+                          "chi": chi[k].ravel()}).to_parquet(run / f"{eid[3:]}.parquet")   # ids E1_k: tag E1
+    aux = tmp_path / "aux.h5"
+    assert shape_main(["aux", "--frames", str(f), "--run", f"E1={run}", "--out", str(aux)]) == 0
+    with h5py.File(aux, "r") as h:
+        assert h.attrs["n_missing"] == 0 and h.attrs["max_abs_chi_difference"] < 1e-6
+    assert shape_main(["fit", "--frames", str(f), "--aux", str(aux), "--deg", "3", "--deg2", "4", "--deg4", "3",
+                       "--out", str(tmp_path / "o")]) == 0
+    rows = json.loads((tmp_path / "o" / "shape_relations.json").read_text())["rows"]
+    get = lambda dep, ins, model, where=None: next(r for r in rows if r["dep"] == dep and r["inputs"] == list(ins)   # noqa: E731
+                                                   and r["model"] == model and r["where"] == where)
+    cand, two = get("Rp_Re", ("C", "Ibar", "TW"), "degree 3"), get("Rp_Re", ("C", "sigma"), "degree 4")
+    assert cand["robust"] < 1e-5 and two["robust"] > 20 * cand["robust"] and "flat_max" in cand
+    assert get("Rp_Re", ("C", "sigma"), "PVLS25")["n_coef"] == 15
+    assert get("Rp_Re", ("C", "Ibar", "chi", "WM"), "degree 3")["n_coef"] == 35
+    gss = get("g", ("chi", "Ibar"), "GSS23")
+    assert gss["n_coef"] == 16 and gss["max"] < 1e-5 and gss["ratio_max"] < 1e-5      # the exact form, float32 frames
+    assert get("g", ("chi", "Ibar"), "GSS23", ["chi", 0.2, 0.6])["range"]["chi"][1] <= 0.6
+    assert "implied ratio" in (tmp_path / "o" / "shape_relations.md").read_text()
+    m = measures("Rp_Re", np.full(200, 0.8), np.full(200, 0.808))
+    assert abs(m["max"] - 0.01) < 1e-12 and abs(m["flat_max"] - 0.04) < 1e-12
+    m = measures("g", np.ones(200), np.full(200, 1.01), rr_true=np.full(200, 0.8))    # d ln r = -e^2/(1+e^2) d ln e
+    assert abs(m["ratio_max"] - 0.0036) < 1e-4 and abs(m["flat_max"] - 0.0144) < 4e-4
