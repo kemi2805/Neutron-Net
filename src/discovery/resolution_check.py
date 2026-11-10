@@ -118,9 +118,10 @@ def eos_dependent(D):
 
 def compare(A, fits, ln_x, u, k_rich=None):
     """Residuals of every fitted relation in the production run and the variant, on the same stars.
-    k_rich (fine variant of a sequence): also the scatter with the EOS-dependent change extrapolated to
-    infinite resolution, r_prod + k Delta_EOS, and at the variant's resolution, r_prod + Delta_EOS (both
-    without the common change, which a refit at that resolution absorbs)."""
+    k_rich (a variant of a resolution sequence): also the scatter with the EOS-dependent change extrapolated
+    to infinite resolution, r_prod + k Delta_EOS with k = 1 / (1 - (m/v)^2) (2.30 for 151 -> 201,
+    -0.81 for 151 -> 101: the two sides of the sequence give independent estimates), and at the variant's
+    resolution, r_prod + Delta_EOS (both without the common change, which a refit absorbs)."""
     U = np.broadcast_to(u[None, None, :], A["bP"].shape)
     out = []
     for (dep, ins, deg), P in fits.items():
@@ -144,6 +145,7 @@ def compare(A, fits, ln_x, u, k_rich=None):
             row["r_at_variant"] = summary((rp + De)[e])
             row["r_converged"] = summary((rp + k_rich * De)[e])
             row["k_rich"] = k_rich
+            row["corr_delta_eos_r_prod"] = float(np.corrcoef(De[e], rp[e])[0, 1])
         if A["d_ln_etov"] is not None:     # the node's star moves along its family by d ln e_TOV
             g = np.gradient(np.where(m, rp, np.nan), ln_x, axis=1)
             shift = g * A["d_ln_etov"][:, None, None]
@@ -223,11 +225,11 @@ def report(res) -> str:
             L += [f"Scatter without the common change (robust σ, p99, max; stars at nodes with ≥ {MIN_EOS_PER_NODE} EOSs): "
                   f"production; at {v}'s resolution (r_prod + Δ_EOS); extrapolated to infinite resolution "
                   f"(r_prod + {rows[0]['k_rich']:.2f} Δ_EOS, second order).", "",
-                  "| relation | production | at this resolution | converged |", "|---|---|---|---|"]
+                  "| relation | production | at this resolution | converged | corr(Δ_EOS, r_prod) |", "|---|---|---|---|---|"]
             for r in rows:
                 f3 = lambda q: f"{pct(q['robust'])} / {pct(q['p99'], '.3f')} / {pct(q['max'], '.3f')}"
                 L.append(f"| {label(r['dep'], r['inputs'])} | {f3(r['r_prod_eos_nodes'])} | {f3(r['r_at_variant'])} | "
-                         f"**{f3(r['r_converged'])}** |")
+                         f"**{f3(r['r_converged'])}** | {r['corr_delta_eos_r_prod']:+.2f} |")
             L.append("")
     if res.get("sequence"):
         s0 = res["sequence_spec"]
@@ -274,13 +276,10 @@ def run(frames, variants, u_min=0.45, seq=None, mid=151, max_train=400_000, rela
         tr, _, _ = stars(data, lny, base, names, "train", None, max_train, rng)
         fits[(dep, tuple(ins), deg)] = Polynomial(deg).fit(np.column_stack([tr[n] for n in ins]), tr[dep])
     res = {"frames": str(frames), "u_min": u_min, "variants": {}, "channels": {}}
-    k_fine = None
-    if seq:
-        (_, c), (f_name, f) = seq
-        k_fine = (f_name, 1.0 / (1.0 - mid ** 2 / f ** 2))
+    ks = {n: 1.0 / (1.0 - mid ** 2 / v ** 2) for n, v in seq} if seq else {}
     for name, specs in variants:
         A = assemble(prod, specs, u_min)
-        k = k_fine[1] if k_fine and name == k_fine[0] else None
+        k = ks.get(name)
         res["variants"][name] = compare(A, fits, np.log(data.x), data.u, k)
         res["channels"][name] = channel_diffs(A, data.u)
         res.setdefault("specs", {})[name] = [list(s) for s in specs]

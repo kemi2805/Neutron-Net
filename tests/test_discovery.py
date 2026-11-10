@@ -604,7 +604,9 @@ def test_resolution_check_separates_a_common_offset_from_an_eos_dependent_change
                seq=(("eos", 101), ("eos", 201)))
     r2 = res2["variants"]["eos"][0]
     assert r2["r_converged"]["robust"] > r2["r_at_variant"]["robust"] > r2["r_prod_eos_nodes"]["robust"] * 0.5
-    assert abs(r2["k_rich"] - 2.296) < 1e-3 and "converged" in report(res2)
+    assert abs(r2["k_rich"] - 2.296) < 1e-3 and "converged" in report(res2)     # the later (fine) entry wins
+    from src.discovery.resolution_check import compare  # noqa: F401  (k for a coarse variant: 1 / (1 - (151/101)^2))
+    assert abs(1 / (1 - 151 ** 2 / 101 ** 2) + 0.810) < 1e-3
     s = sequence(fake, "c", "f", 101, 151, 201)[0]
     assert abs(s["expected"] - 2.84) < 0.01 and abs(s["ratio"] - 2.84) < 1e-9
     assert abs(s["prod_error_eos_robust"] - 2.296e-4) < 1e-6
