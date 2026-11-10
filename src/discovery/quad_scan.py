@@ -39,10 +39,10 @@ def robust(r):
     return float(1.4826 * np.median(np.abs(r))) if len(r) else float("nan")
 
 
-def load(frames_path: str, u_min: float):
+def load(frames_path: str, u_min: float, require_train: bool = True):
     from src.data.frames import load_frames
     from src.discovery.search import _data_logs, rotating_rows
-    data = load_frames(frames_path)
+    data = load_frames(frames_path, require_train=require_train)
     with h5py.File(frames_path, "r") as h:
         stable = h["stable_mask"][()].astype(bool)
     ln_ctov = np.log(data.eos_features[:, data.feature_names.index("C_TOV")].astype(float))

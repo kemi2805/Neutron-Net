@@ -536,3 +536,70 @@ def test_quad_scan_runs_on_frames_and_scores_transfer(tmp_path):
     labels = {(r["dep"], tuple(r["inputs"])) for r in rows}
     assert ("chi", ("Ibar", "TW", "Qbar")) in labels and ("chi", ("Ibar", "TW", "lnCTOV")) in labels
     assert all(np.isfinite(r["robust"]) and r["n_test"] > 100 for r in rows)
+
+
+def _variant_of(src, dst, prefix, scale_q=None, d_ln_etov=0.0):
+    """The test EOSs of a toy frames file as a separate run: bare ids, all test, Q_bar optionally rescaled
+    (one number for every EOS, or one per EOS)."""
+    import h5py
+    with h5py.File(src, "r") as h:
+        names = list(h.attrs["channel_names"])
+        te = np.where(h["split"][()].astype(str) == "test")[0]
+        F = h["frames"][()][te].astype(np.float64)
+        if scale_q is not None:
+            s = np.broadcast_to(np.asarray(scale_q, float), (len(te),))
+            F[:, names.index("Q_bar")] *= s[:, None, None]
+        ids = [i.decode().removeprefix(prefix) for i in h["eos_ids"][()][te]]
+        with h5py.File(dst, "w") as g:
+            g.attrs["channel_names"] = names
+            g["frames"], g["x"], g["u"] = F.astype(np.float32), h["x"][()], h["u"][()]
+            for k in ("valid_mask", "stable_mask"):
+                g[k] = h[k][()][te]
+            g["eos_ids"] = np.array(ids, dtype="S")
+            g["split"] = np.array(["test"] * len(te), dtype="S")
+            fn = list(h["eos_features"].attrs["feature_names"])
+            ef = h["eos_features"][()][te].astype(np.float64)
+            if "log10_e_TOV" in fn:
+                ef[:, fn.index("log10_e_TOV")] += d_ln_etov / np.log(10.0)
+            g["eos_features"] = ef
+            g["eos_features"].attrs["feature_names"] = fn
+
+
+def test_resolution_check_separates_a_common_offset_from_an_eos_dependent_change(tmp_path):
+    """Identical rerun: Delta = 0. Qbar 0.1 % high in every EOS: Ibar(Qbar, chi) moves by -1.25e-3
+    (d ln Ibar / d ln Qbar = 1/0.8 in the toy) at every star, but its EOS-dependent part stays ~0.
+    Qbar off by a different amount per EOS: the EOS-dependent part appears. W/M(Ibar, chi) never moves."""
+    from src.discovery.resolution_check import run, sequence
+    import h5py
+    from src.discovery.resolution_check import report
+    f = tmp_path / "prod.h5"
+    _write_family(f, 60, (0.0, 1.0), seed=4, qbar_noise=0.0)
+    with h5py.File(f, "r+") as h:                       # e_TOV, to exercise the node-shift estimate
+        ef = np.column_stack([h["eos_features"][()], np.full(60, 15.0)])
+        del h["eos_features"]
+        h["eos_features"] = ef
+        h["eos_features"].attrs["feature_names"] = ["C_TOV", "M_TOV", "log10_e_TOV"]
+    _variant_of(f, tmp_path / "same.h5", "E4_", d_ln_etov=2e-3)
+    _variant_of(f, tmp_path / "offset.h5", "E4_", scale_q=1.001)
+    g = np.random.default_rng(1).standard_normal(6)
+    _variant_of(f, tmp_path / "eos.h5", "E4_", scale_q=1 + 1e-3 * g)
+    rels = [("Ibar", ("Qbar", "chi"), 4), ("WM", ("Ibar", "chi"), 4)]
+    res = run(str(f), [("same", [(str(tmp_path / "same.h5"), "E4_")]),
+                       ("offset", [(str(tmp_path / "offset.h5"), "E4_")]),
+                       ("eos", [(str(tmp_path / "eos.h5"), "E4_")])], relations=rels)
+    row = {v: {r["dep"]: r for r in rows} for v, rows in res["variants"].items()}
+    assert row["same"]["Ibar"]["delta"]["max"] < 1e-6 and row["same"]["Ibar"]["corr"] > 0.9999
+    off = row["offset"]["Ibar"]
+    assert abs(off["delta"]["median"] + 1.25e-3) < 0.1e-3 and off["delta_eos"]["robust"] < 1e-5
+    assert row["eos"]["Ibar"]["delta_eos"]["robust"] > 3e-4
+    assert all(row[v]["WM"]["delta"]["max"] < 1e-6 for v in row)
+    assert row["same"]["Ibar"]["n_eos"] == 6
+    assert abs(row["same"]["Ibar"]["d_ln_etov"]["median"] - 2e-3) < 1e-6 and "node_shift" in row["same"]["Ibar"]
+    assert "Δ_EOS" in report(res)
+    # second order: a coarse run 2.84x farther off than the fine one (101 -> 151 -> 201)
+    fake = {"c": [dict(row["eos"]["Ibar"])], "f": [dict(row["eos"]["Ibar"])]}
+    fake["c"][0]["delta_eos"] = {"robust": 2.84e-4}
+    fake["f"][0]["delta_eos"] = {"robust": 1e-4}
+    s = sequence(fake, "c", "f", 101, 151, 201)[0]
+    assert abs(s["expected"] - 2.84) < 0.01 and abs(s["ratio"] - 2.84) < 1e-9
+    assert abs(s["prod_error_eos_robust"] - 2.296e-4) < 1e-6
