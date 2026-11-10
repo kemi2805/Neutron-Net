@@ -904,13 +904,13 @@ So far the four-observable relation came from network-free fits, and the latent 
 | χ(Ī, T/W, Q̄) (§20.1) | — | 0.019 / 0.101 / 0.24 | 0.120 | 0.066 (4) |
 
 - **R_p/R_e(C, Ī, T/W) is the tightest relation found so far**, 0.010–0.013 % in both populations and about 50× tighter than any triple of its members. It needs no Q̄, so all three families have it. Reading: the oblateness is set by T/W (as for Maclaurin spheroids), with the relativistic and structural corrections carried by C and Ī.
-- **Not yet claims.** Resolution and transfer between the families are checked in §20.5: R_p/R_e(C, Ī, T/W) passes both, the M₀/M relations are family-dependent. Still open: prior art (Papigkiotis et al.: R_p/R_e(C, σ) to 2.8 % max) and the latent check, which the C head blocks.
+- **Not yet claims.** Resolution and transfer between the families are checked in §20.5: R_p/R_e(C, Ī, T/W) passes both, the M₀/M relations are family-dependent. Prior art and the latent check, which the C head blocked here, are in §20.5 and §20.6.
 - M₀/M only spans 1.08–1.3, so a relative scatter in M₀/M is a larger fraction of its range than the same number in χ or R_p/R_e.
 
 **What this says about the method.**
 - The latent score is a valid search instrument for sets of four observables as it was for triples: it ranks them like the fits, finds real families without a hint, and predicts the effect of adding an observable.
 - It is a coarse instrument. Below its own floor (about 0.05–0.1 %) it cannot order relations, and the tightest ones were found by the fits, not by the latent.
-- To see compactness relations in the latent, C (or ln C_TOV) has to be a decoder output or a much better head. A lower decoder floor needs more training EOSs (§15).
+- To see compactness relations in the latent, C (or ln C_TOV) has to be a decoder output or a much better head. Done in §20.6: as a decoder output it removes the blind spot. A lower decoder floor needs more training EOSs (§15).
 
 ### 20.5 R_p/R_e(C, Ī, T/W): convergence, transfer between families, RNS resolution (2026-11-10)
 
@@ -963,8 +963,60 @@ The fits of §20.4 found R_p/R_e(C, Ī, T/W) at 0.010–0.013 %. Three checks, a
 **Status of R_p/R_e(C, Ī, T/W) (triple check).**
 - **Check 1, model-free:** passed, in three families.
 - **Check 2, second sample and resolution:** passed. One fit covers EOS/106 and both pQCD families, and the scatter above u = 0.7 is not RNS.
-- **Check 3, latent:** not possible yet; the C_TOV head blocks it (§20.4).
-- **Open:** prior art (Papigkiotis et al. 2025 give R_p/R_e(C, σ) to 2.8 % max; nothing with T/W was looked for), a closed form, and the absolute calibration, which needs RNS at 201 × 401 or an extrapolation in resolution.
+- **Check 3, latent:** passed down to the decoder's floor (§20.6). With C_TOV as a decoder output, all six decoders put the set at 0.031–0.047 %, 20–23× tighter than its best triple. They cannot confirm the 0.010–0.013 % itself.
+- **Prior art:** partly anticipated. Gao, Shao & Steinhoff 2023 add Ī to the (C, spin) shape relation with χ as the spin variable (about 1 % max for χ ≤ 0.6). T/W as the spin variable, the set (C, Ī, T/W) and any shape relation below the percent level were not found. Section §2.11 of `docs/literature.md` on branch `claude/lit-axis-ratio-prior-art` (ca677d8, not merged).
+- **Open:** a closed form, and the absolute calibration, which needs RNS at 201 × 401 or an extrapolation in resolution.
+
+### 20.6 Compactness as a decoder output (2026-11-10)
+
+§20.4 left one blind spot: relations with C. There C came from a head ln C_TOV(z) fitted on the codes, and its error (0.04–0.12 % on EOS/106, 0.42–0.79 % on pQCD) was a floor under every such relation. Here C_TOV is one more output of the decoder.
+
+**Set-up** (`scripts/add_ctov_channel.py`, `slurm/goethe_ctov.sh`; reports in `reports/phase7/round3/quad_search_ctov/`).
+- **Frames:** C_TOV appended as a channel, the same value at every node of an EOS. C = M/R_e is then a monomial of channels, like every other observable, and no head is used (`observables.exponents`).
+- **Decoders:** retrained from scratch with the Phase 6 settings, nothing tuned: z = 16, 400 epochs, three seeds, on pQCD and on EOS/106; 257 more parameters. Codes of the test EOSs refitted with four restarts (§21.6). One Goethe GPU node, six pipelines side by side, 1 h 56 min.
+- **Compared with** the fits of §20.4, unchanged. This run is not blind: those fits were known when the decoders were trained.
+
+| latent against measured, head → decoder channel (three decoders each) | EOS/106 | pQCD |
+|---|---|---|
+| decoder error of ln C_TOV on the test stars (RMS) | 0.04–0.12 → 0.0012–0.0013 | 0.42–0.79 → 0.0024–0.0036 |
+| rank correlation, all relations | 0.966–0.969 → 0.970 | 0.949–0.955 → 0.976–0.977 |
+| the same, sets with C | 0.961–0.965 → 0.968–0.969 | 0.942–0.949 → 0.971–0.973 |
+| the same, sets without C | 0.969–0.971 → 0.969 | 0.977–0.979 → 0.979–0.980 |
+| the same, only relations measured below 0.1 % (28 / 61) | 0.42–0.68 → **0.90–0.91** | 0.25–0.36 → **0.90–0.91** |
+| latent / measured scatter below 0.1 %: sets with C | 2.6–3.7 → 1.6 | 6.6–8.3 → 2.2–2.4 |
+| the same, sets without C | 1.6–1.7 → 1.5–1.6 | 1.8–2.1 → 2.1–2.4 |
+| the latent's 10 tightest sets among the 15 tightest measured | 10 → 10 | 5 → 9 |
+| the 20 tightest measured sets inside the latent's 20 tightest | 19 → 19 | 11–14 → 20 |
+| **R_p/R_e(C, Ī, T/W)**, measured 0.010 / 0.013: latent scatter (rank of the set) | 0.070–0.129 (10–15) → **0.031–0.033 (3–5)** | 0.28–0.36 (47–64) → **0.042–0.047 (11)** |
+| its gain over the best triple, measured 58× / 56× | 5–9× → 21–22× | 2.5–3.0× → 20–23× |
+| M₀/M(C, Ī, R_p/R_e), measured 0.017 / 0.015 | 0.048–0.090 → 0.026–0.028 (1) | 0.14–0.18 → 0.030–0.036 (2) |
+| C(Ī, R_p/R_e, T/W), measured 0.023 / 0.029 | 0.13–0.23 → 0.053–0.054 | 0.54–0.76 → 0.072–0.081 |
+| χ(Ī, T/W, Q̄), measured 0.019 | — | 0.066–0.080 (4–6) → 0.064–0.071 (15) |
+
+**The other channels: medians unchanged, tails slightly heavier** (held-out EOSs, rotating stars, relative error; ratio new / old per seed):
+
+| | EOS/106 | pQCD |
+|---|---|---|
+| median error, all channels | 0.91–1.04 | 0.92–1.08 |
+| 99th percentile, all channels | 0.85–1.17 | 0.91–1.37 |
+| normalised MSE, three seeds | 4.9–5.5 → 4.8–5.5 × 10⁻⁷ | 1.7–4.0 → 1.9–3.4 × 10⁻⁶ |
+| C_TOV channel: median / 99th percentile, % | 0.0005 / 0.004 | 0.0005 / 0.012 |
+
+- The medians are unchanged.
+- **EOS/106:** the 99th percentile of M/M_TOV is 7–13 % larger in every seed (0.14–0.15 → 0.16 %), the only change that all three seeds share. M₀/M: +8 % in the mean.
+- **pQCD:** the 99th percentiles are 2–24 % larger in the mean over seeds, most for R_e/R_TOV (+24 %) and R_p/R_e (+16 %). Seed 0 is unchanged (1–3 %); seeds 1 and 2 carry it. The seeds of either set differ among themselves by 1.1–1.7×, so three seeds cannot tell whether this is the channel.
+
+**Reading.**
+- **The blind spot was the head, not the latent.** With C_TOV decoded, relations with C are scored as well as those without: the same rank correlation (0.97 against 0.97–0.98) and the same ratio to the fits.
+- **The latent now orders the tight end.** Among relations measured below 0.1 % the rank correlation rises from 0.25–0.68 to 0.90–0.91 in both populations. The rest of §20.4's "cannot order the tight end" was this, since most relations below 0.1 % contain C.
+- **The ranking is reproducible.** The three seeds agree on the rank of R_p/R_e(C, Ī, T/W) (11, 11, 11 on pQCD; 5, 5, 3 on EOS/106) where the head gave 47–64 and 10–15: its error differed from seed to seed.
+- **The floor remains.** The latent's numbers stop at 0.024–0.045 %, a factor 1.6 (EOS/106) to 2.1–2.4 (pQCD) above the fits for everything below 0.1 %, and it halves the largest gains (21× against 57×). So it puts the dozen tightest sets in one group and cannot say which is first: on pQCD the tightest measured set is 11th, and χ(Ī, T/W, Q̄) moved from 4th–6th to 15th with its value unchanged, because eleven sets with C now score below it (measured: 5th).
+- **Not a blind prediction.** Run this way from the start, the test of §20.4 would have had R_p/R_e(C, Ī, T/W) in the latent's top group on both populations. The fits were known before these decoders existed; what makes the comparison fair is that nothing but the channel was changed.
+
+**Consequences.**
+- Decoders for the search carry C_TOV as a channel from now on, the production one included.
+- Check 3 for R_p/R_e(C, Ī, T/W) is done as far as the decoder allows (§20.5).
+- Not rerun with these decoders: the Hu–Gao–Shao comparison on pQCD (§21.5), where the head was one of two suspects.
 
 ## 21. The remaining Phase 7 controls (2026-11-09)
 
