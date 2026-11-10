@@ -109,6 +109,22 @@ def stars(data, lny, base, names, split, family, max_rows, rng):
     return {n: lny[n][idx[k], ix, iu] for n in names}, idx[k], data.u[iu]
 
 
+def inside_range(Xtr, Xte, bins: int = 16, min_count: int = 5):
+    """Test rows inside the training set's occupied region: their cell of a bins^k grid over the training range
+    holds at least min_count training rows. A polynomial fitted on one EOS family is only scored there on
+    another (outside it extrapolates)."""
+    lo, hi = Xtr.min(0), Xtr.max(0)
+    span = np.where(hi > lo, hi - lo, 1.0)
+    k = Xtr.shape[1]
+
+    def cell(X):
+        c = np.clip(np.floor((X - lo) / span * bins).astype(int), 0, bins - 1)
+        return np.ravel_multi_index(c.T, (bins,) * k), ((X >= lo) & (X <= hi)).all(1)
+    cnt = np.bincount(cell(Xtr)[0], minlength=bins ** k)
+    cte, inr = cell(Xte)
+    return inr & (cnt[cte] >= min_count)
+
+
 def score(data, lny, base, dep, ins, deg, fit_family=None, eval_family=None, max_train=400_000, seed=0):
     rng = np.random.default_rng(seed)
     names = (dep,) + tuple(ins)
@@ -123,7 +139,13 @@ def score(data, lny, base, dep, ins, deg, fit_family=None, eval_family=None, max
     per_eos = np.array([np.max(np.abs(r[inv == j])) for j in range(len(ue))])
     worst = np.argsort(-per_eos)[:3]
     a = np.abs(r)
-    return {"dep": dep, "inputs": list(ins), "deg": deg, "fit_family": fit_family, "eval_family": eval_family,
+    ins_m = inside_range(np.column_stack([tr[n] for n in ins]), np.column_stack([te[n] for n in ins]))
+    inside = {"frac": float(ins_m.mean())}
+    if ins_m.sum() > 100:
+        inside.update({"robust": robust(r[ins_m] - np.median(r[ins_m])), "bias": float(np.median(r[ins_m])),
+                       "p99": float(np.quantile(a[ins_m], 0.99)), "max": float(a[ins_m].max()),
+                       "n_eos": int(len(np.unique(eos[ins_m])))})
+    return {"dep": dep, "inputs": list(ins), "deg": deg, "fit_family": fit_family, "eval_family": eval_family, "inside": inside,
             "n_train": int(len(r_tr)), "n_test": int(len(r)), "n_test_eos": int(len(ue)),
             "train_robust": robust(r_tr), "robust": robust(r), "bias": float(np.median(r)), "mape": float(a.mean()),
             "rms": float(np.sqrt(np.mean(r ** 2))), "p99": float(np.quantile(a, 0.99)), "max": float(a.max()),
@@ -171,6 +193,21 @@ def report_published(rows) -> str:
     return "\n".join(L) + "\n"
 
 
+def report_transfer(rows) -> str:
+    """Fits scored on another family, on the test stars inside the fitted range (inside_range)."""
+    L = ["| relation | fit → scored | deg | all test stars: robust | bias | inside the fitted range: share of stars (EOSs) | "
+         "robust about the bias | bias | p99 | max |", "|---" * 10 + "|"]
+    for r in rows:
+        if r is None or "inside" not in r:
+            continue
+        i = r["inside"]
+        g = lambda k, f=".3f": format(i[k] * 100, f) if k in i else "—"      # noqa: E731
+        L.append(f"| {label(r['dep'], r['inputs'])} | {r['fit_family'] or 'all'} → {r['eval_family'] or 'all'} | {r['deg']} | "
+                 f"{r['robust']*100:.3f} | {r['bias']*100:+.3f} | {i['frac']:.2f} ({i.get('n_eos', 0)}) | **{g('robust')}** | "
+                 f"{g('bias', '+.3f')} | {g('p99')} | {g('max', '.2f')} |")
+    return "\n".join(L) + "\n"
+
+
 def label(dep, ins):
     return f"{dep}({', '.join(ins)})"
 
@@ -195,7 +232,8 @@ def main(argv=None) -> int:
     ap.add_argument("--frames", required=True)
     ap.add_argument("--u-min", type=float, default=0.45)
     ap.add_argument("--deg", type=int, nargs="+", default=[8, 10])
-    ap.add_argument("--transfer", nargs="*", default=[], help="FIT:EVAL family pairs for the Qbar relations")
+    ap.add_argument("--transfer", nargs="*", default=[], help="FIT:EVAL family pairs (ALL = every family); with the "
+                    "default relation list only the Qbar relations are transferred, with --rel all of them")
     ap.add_argument("--no-qbar", action="store_true", help="skip relations with Qbar (frames without it)")
     ap.add_argument("--rel", action="append", default=None, metavar="DEP:IN,IN[,IN]",
                     help="only these relations (repeatable), e.g. Ibar:C,chi,Qbar")
@@ -213,15 +251,18 @@ def main(argv=None) -> int:
         for deg in (a.deg if len(ins) == 3 else [12]):
             rows.append(score(data, lny, base, dep, ins, deg))
             print(report([rows[-1]]).splitlines()[-1], flush=True)
+    trans = []
     for pair in a.transfer:
-        f, e = pair.split(":")
+        f, e = (None if x == "ALL" else x for x in pair.split(":"))
         for dep, ins in rels:
-            if "Qbar" not in (dep,) + tuple(ins):
+            if a.rel is None and "Qbar" not in (dep,) + tuple(ins):       # default list: the Qbar relations only
                 continue
             for deg in ([max(a.deg)] if len(ins) == 3 else [12]):
-                rows.append(score(data, lny, base, dep, ins, deg, fit_family=f, eval_family=e))
-                rows.append(score(data, lny, base, dep, ins, deg, fit_family=e, eval_family=e))
-                print("\n".join(report(rows[-2:]).splitlines()[-2:]), flush=True)
+                pair_rows = [score(data, lny, base, dep, ins, deg, fit_family=f, eval_family=e),
+                             score(data, lny, base, dep, ins, deg, fit_family=e, eval_family=e)]
+                rows += pair_rows
+                trans += pair_rows
+                print(report_transfer(pair_rows).split("\n", 2)[2], flush=True)
     pub = []
     if a.published is not None:
         for fam in [None] + list(a.published):
@@ -230,6 +271,9 @@ def main(argv=None) -> int:
     (a.out / "quad_scan.json").write_text(json.dumps({"frames": a.frames, "u_min": a.u_min, "rows": rows,
                                                       "published": pub}, indent=1))
     md = f"# Four-observable relations: `{Path(a.frames).name}`, u ≥ {a.u_min}\n\nRelative error of the dependent member, %.\n\n" + report(rows)
+    if any(r is not None for r in trans):
+        md += ("\nFits scored on another family (and that family's own fit as the reference), inside the fitted range:\n\n"
+               + report_transfer(trans))
     if pub:
         md += "\nPublished closed forms with their own coefficients, relative error (pred/true − 1), %:\n\n" + report_published(pub)
     (a.out / "quad_scan.md").write_text(md)

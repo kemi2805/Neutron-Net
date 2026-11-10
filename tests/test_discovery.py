@@ -818,3 +818,40 @@ def test_network_free_analyses_run_without_pytorch(tmp_path):
     from pathlib import Path
     r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=str(Path(__file__).resolve().parents[1]))
     assert r.returncode == 0 and r.stdout.strip().endswith("ok"), r.stderr[-2000:]
+
+
+def test_transfer_of_any_relation_is_scored_inside_the_fitted_range(tmp_path):
+    """inside_range keeps test rows in occupied cells of the training region; quad_scan --rel --transfer scores a
+    fit of one family on another there, and resolution_check takes --rel."""
+    import json
+    from src.discovery.quad_scan import inside_range, main as quad_main
+    from src.discovery.resolution_check import main as res_main
+    rng = np.random.default_rng(0)
+    Xtr = rng.uniform(0, 1, (20000, 2))
+    Xte = np.array([[0.5, 0.5], [1.2, 0.5], [0.5, -0.1], [0.99, 0.01]])
+    assert inside_range(Xtr, Xte).tolist() == [True, False, False, True]
+    hole = Xtr[~((Xtr[:, 0] > 0.4) & (Xtr[:, 0] < 0.6) & (Xtr[:, 1] > 0.4) & (Xtr[:, 1] < 0.6))]
+    assert inside_range(hole, Xte).tolist() == [False, False, False, True]         # an empty region inside the range
+    # two toy families with the same exact relations: ids E1_k and E2_k in one file
+    import h5py
+    fa, fb, f = tmp_path / "a.h5", tmp_path / "b.h5", tmp_path / "ab.h5"
+    _write_family(fa, 60, (0.0, 1.0), seed=1, qbar_noise=0.0)
+    _write_family(fb, 60, (0.3, 1.3), seed=2, qbar_noise=0.0)
+    with h5py.File(fa, "r") as a, h5py.File(fb, "r") as b, h5py.File(f, "w") as g:
+        g.attrs["channel_names"] = list(a.attrs["channel_names"])
+        for k in ("frames", "valid_mask", "stable_mask", "eos_ids", "split", "eos_features"):
+            g[k] = np.concatenate([a[k][()], b[k][()]])
+        g["x"], g["u"] = a["x"][()], a["u"][()]
+        g["eos_features"].attrs["feature_names"] = list(a["eos_features"].attrs["feature_names"])
+    assert quad_main(["--frames", str(f), "--deg", "3", "--rel", "TW:chi,Ibar,M0_M", "--transfer", "E1:E2", "ALL:E2",
+                      "--out", str(tmp_path / "o")]) == 0
+    rows = [r for r in json.loads((tmp_path / "o" / "quad_scan.json").read_text())["rows"] if r]
+    tr = [r for r in rows if r["fit_family"] == "E1" and r["eval_family"] == "E2"]
+    assert len(tr) == 1 and 0 <= tr[0]["inside"]["frac"] <= 1 and tr[0]["robust"] < 1e-3   # few toy stars per cell
+    assert any(r["fit_family"] is None and r["eval_family"] == "E2" for r in rows)
+    assert "inside the fitted range" in (tmp_path / "o" / "quad_scan.md").read_text()
+    _variant_of(fa, tmp_path / "v.h5", "E1_")
+    assert res_main(["--frames", str(fa), "--variant", f"same={tmp_path / 'v.h5'}:E1_", "--rel", "TW:chi,Ibar@3",
+                     "--out", str(tmp_path / "r")]) == 0
+    rr = json.loads((tmp_path / "r" / "resolution_check.json").read_text())["variants"]["same"]
+    assert len(rr) == 1 and rr[0]["deg"] == 3 and rr[0]["delta"]["max"] < 1e-6

@@ -341,12 +341,21 @@ def main(argv=None) -> int:
     ap.add_argument("--sequence", nargs=2, default=None, metavar="NAME:MDIV",
                     help="coarse and fine variants of a resolution sequence, e.g. r101:101 r201:201")
     ap.add_argument("--mid", type=int, default=151, help="MDIV of the production run")
+    ap.add_argument("--rel", action="append", default=None, metavar="DEP:IN,IN[,IN][@DEG]",
+                    help="relations to check instead of the default list (repeatable); default degree 8")
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
     seq = None
     if a.sequence:
         seq = [(s.split(":")[0], int(s.split(":")[1])) for s in a.sequence]
-    res = run(a.frames, [parse_variant(v) for v in a.variant], a.u_min, seq, a.mid)
+    rels = RELATIONS
+    if a.rel:
+        rels = []
+        for r in a.rel:
+            body, _, d = r.partition("@")
+            dep, ins = body.split(":")
+            rels.append((dep, tuple(ins.split(",")), int(d) if d else 8))
+    res = run(a.frames, [parse_variant(v) for v in a.variant], a.u_min, seq, a.mid, relations=rels)
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out / "resolution_check.json").write_text(json.dumps(res, indent=1))
     md = report(res)
