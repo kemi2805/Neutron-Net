@@ -63,7 +63,7 @@ PP23 = {
                   [1.4039214e-2, 7.5211686e-3],
                   [-1.4772850e-2]]),
 }
-PP23_RANGE = {"chi": (0.227, 0.799), "C": (0.085, 0.313)}
+PP23_RANGE = {"chi": (0.227, 0.799), "C": (0.085, 0.313), "TW": (0.012, 0.102)}   # T/|W|: their Eq. 14 data
 
 
 def pp23(name, chi, qbar):
@@ -146,7 +146,11 @@ def published(data, lny, base, family=None):
                              ("Ibar = 1/(2 pi D(chi, ln Qbar)), Eq. 15", np.exp(te["Ibar"]),
                               1.0 / (2 * np.pi * pp23("D", chi, q)))):
         r = pred / true - 1.0
-        for region, sel in (("all", np.ones_like(inside)), ("their range", inside)):
+        regions = [("all", np.ones_like(inside)), ("their range", inside)]
+        if form.startswith("T/|W|"):
+            tw = np.exp(te["TW"])
+            regions.append(("their range, T/|W| in theirs", inside & (tw >= PP23_RANGE["TW"][0]) & (tw <= PP23_RANGE["TW"][1])))
+        for region, sel in regions:
             a = np.abs(r[sel])
             if len(a) < 10:
                 continue

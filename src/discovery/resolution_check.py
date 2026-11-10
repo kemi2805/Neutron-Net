@@ -102,6 +102,7 @@ def summary(a):
         return {"n": 0}
     b = np.abs(a)
     return {"n": int(len(a)), "median": float(np.median(a)), "robust": robust(a),
+            "robust_centered": robust(a - np.median(a)),
             "rms": float(np.sqrt(np.mean(a ** 2))), "p99": float(np.quantile(b, 0.99)), "max": float(b.max())}
 
 
@@ -199,13 +200,13 @@ def report(res) -> str:
          "Δ = r(variant) − r(production) at the same star. Δ_EOS is Δ minus its median over the EOSs at the same node: "
          "the part that could change the scatter between EOSs.", ""]
     for v, rows in res["variants"].items():
-        L += [f"## {v}", "", "| relation | stars / EOS | scatter, production | scatter, variant | offset (median Δ) | "
+        L += [f"## {v}", "", "| relation | stars / EOS | scatter, production | scatter, variant (about its median) | offset (median Δ) | "
               "Δ robust | **Δ_EOS robust** | Δ_EOS p99 | Δ_EOS max | Δ_EOS / scatter | corr | node shift p99 |",
               "|---" * 12 + "|"]
         for r in rows:
             ns = r.get("node_shift", {}).get("p99")
             L.append(f"| {label(r['dep'], r['inputs'])} | {r['n_stars']} / {r['n_eos']} | {pct(r['r_prod']['robust'])} | "
-                     f"{pct(r['r_var']['robust'])} | {pct(r['delta']['median'], '+.4f')} | {pct(r['delta']['robust'])} | "
+                     f"{pct(r['r_var']['robust'])} ({pct(r['r_var']['robust_centered'])}) | {pct(r['delta']['median'], '+.4f')} | {pct(r['delta']['robust'])} | "
                      f"**{pct(r['delta_eos']['robust'])}** | {pct(r['delta_eos']['p99'])} | {pct(r['delta_eos']['max'])} | "
                      f"{r['delta_eos']['robust'] / r['r_prod']['robust']:.3f} | {r['corr']:.4f} | {pct(ns)} |")
         L.append("")
