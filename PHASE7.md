@@ -729,6 +729,7 @@ So W/M(Ī, χ, Q̄) at 0.03 % may be stated for these development sets (2000 pQC
 - the EOSs: 10 per family, the worst of χ(Ī, T/W, Q̄) (pqcd_v1 SMP00877, 00926, 00860; pqcd_v2 SMP00969, 00973, 00612, 00992) and evenly spaced test EOSs;
 - three variants: RNS at 101 × 201 and at 201 × 401 (production 151 × 301), and 151 × 301 with 3000-row instead of 1500-row tables;
 - every relation fitted once on the production train EOSs and evaluated on the same stars of each run (`src/discovery/resolution_check.py`; `reports/phase7/round3/resolution_check/`).
+- runs on iota: `/mnt/rafast/miler/rns_grid/rescheck_pqcd_v{1,2}_{r101,r201,d3000}` (builds `build_iboga_101x201`, `build_iboga_201x401` in the prod checkout), frames in `rns_grid/datasets/rescheck/`; 0 failures, all critical lines complete.
 
 Δ is the change of a star's residual between runs. It splits into a common change (its median over the 20 EOSs at each node, which a fit absorbs) and an EOS-dependent part Δ_EOS, the only part that can change the scatter. Robust σ in %, u ≥ 0.45, 21,600 stars:
 

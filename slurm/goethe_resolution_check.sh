@@ -4,10 +4,10 @@
 #   FRAMES=$D/frames_pqcd_v1v2_64x32.h5 V=$D/rescheck OUT=$N/resolution_check sbatch slurm/goethe_resolution_check.sh
 # expects $V/frames_rescheck_pqcd_v{1,2}_{r201,r101,d3000}.h5
 #SBATCH --job-name=nn-rescheck
-#SBATCH --partition=test
+#SBATCH --partition=gpu
 #SBATCH --nodes=1
-#SBATCH --cpus-per-task=40
-#SBATCH --mem=120G
+#SBATCH --cpus-per-task=64
+#SBATCH --mem=200G
 #SBATCH --time=01:00:00
 #SBATCH --output=/work/astro/miler/neutron_net/logs/rescheck-%j.out
 set -uo pipefail
@@ -18,7 +18,7 @@ V=${V:?set V}
 OUT=${OUT:?set OUT}
 U_MIN=${U_MIN:-0.45}
 cd "$REPO" && source "$VENV/bin/activate"
-export PYTHONPATH=. OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK:-40}
+export PYTHONPATH=. OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK:-64}
 echo "host=$(hostname) repo=$(git describe --always --dirty) frames=$FRAMES variants=$V u_min=$U_MIN"
 args=()
 for v in r201 r101 d3000; do
