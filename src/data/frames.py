@@ -116,6 +116,18 @@ def load_frames(path: str | Path, require_train: bool = True) -> FramesData:
     return FramesData(frames, mask, valid, x, u, channel_names, eos_ids, split, feats, feat_names)
 
 
+def nested_subset(idx: np.ndarray, n: int | None, seed: int) -> np.ndarray:
+    """The first ``n`` entries of a seeded permutation of ``idx``, sorted. For one seed the subsets are
+    nested (n1 < n2 -> subset(n1) is contained in subset(n2)); ``n = None`` or ``len(idx)`` returns all."""
+    idx = np.asarray(idx)
+    if n is None or int(n) == len(idx):
+        return idx
+    if not 0 < int(n) < len(idx):
+        raise ValueError(f"subset size {n} not in 1..{len(idx)}")
+    perm = np.random.default_rng(int(seed)).permutation(len(idx))
+    return np.sort(idx[perm[: int(n)]])
+
+
 @dataclass
 class ChannelNormalizer:
     """Per-channel standardisation; statistics come from the masked values of the train EOS only."""

@@ -236,8 +236,9 @@ def main(argv=None) -> int:
     out.mkdir(parents=True, exist_ok=True)
     res, maps = run(rep, frames, cands)
     (out / "breaking.json").write_text(json.dumps(res, indent=1))
-    np.savez(out / "breaking_maps.npz", **{k.replace(" ", ""): np.stack([v["latent"], v["data"], v["data_deg12"]])
-                                           for k, v in maps.items() if not k.startswith("_")})
+    np.savez(out / "breaking_maps.npz", _x=rep.data.x, _u=rep.data.u,
+             **{k.replace(" ", ""): np.stack([v["latent"], v["data"], v["data_deg12"]])
+                for k, v in maps.items() if not k.startswith("_")})
     print(report(res, out))
     plot(maps, rep.data.x, rep.data.u, out)
     return 0

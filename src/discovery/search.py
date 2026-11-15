@@ -106,8 +106,11 @@ def _spearman(a, b):
     return float(np.corrcoef(ra, rb)[0, 1]) if ok.sum() > 2 else float("nan")
 
 
-def run(rep, frames_path: str, subsample: int = 1, deg_triple: int = 6, deg_pair: int = 8) -> dict:
-    """rep: a representation from src/discovery/representations.py (decoder or PCA)."""
+def run(rep, frames_path: str, subsample: int = 1, deg_triple: int = 6, deg_pair: int = 8,
+        control_train: str = "run") -> dict:
+    """rep: a representation from src/discovery/representations.py (decoder or PCA). The model-free
+    control is fitted on the representation's train EOS (control_train = "run") or on every EOS of
+    the frames' train split ("all"; the same reference for runs trained on subsets)."""
     data = rep.data
     with h5py.File(frames_path, "r") as h:
         stable = h["stable_mask"][()] if "stable_mask" in h else None
@@ -131,6 +134,13 @@ def run(rep, frames_path: str, subsample: int = 1, deg_triple: int = 6, deg_pair
     r2_head = 1 - np.var(ln_ctov_true[te_idx] - ln_ctov_head) / np.var(ln_ctov_true[te_idx])
     dln_ctov_te = head_grad(Zte)                        # (n_test, d)
 
+    if control_train == "all":
+        ctl_idx = data.indices("train")
+    elif control_train == "run":
+        ctl_idx = tr_idx
+    else:
+        raise ValueError(f"control_train must be 'run' or 'all', got {control_train!r}")
+
     valid = data.valid_mask
     x, u = data.x, data.u
     rot = rotating_rows(u)
@@ -141,6 +151,7 @@ def run(rep, frames_path: str, subsample: int = 1, deg_triple: int = 6, deg_pair
     }
     res = {"run": rep.label, "representation": rep.kind, "latent_dim": int(Z.shape[1]),
            "control_degree": {"triple": deg_triple, "pair": deg_pair},
+           "n_train_eos": len(tr_idx), "control_train": control_train, "n_control_eos": len(ctl_idx),
            "ctov_head_r2_test": float(r2_head),
            "ctov_head_cv_r2_train": head_cv_r2,
            "n_test_eos": len(te_idx), "regions": {}}
@@ -158,10 +169,10 @@ def run(rep, frames_path: str, subsample: int = 1, deg_triple: int = 6, deg_pair
         floor = {n: float(np.sqrt(np.nanmean(((L[n][0] - lny_true[n][te_idx[k_te], ix, iu])
                                               [u[iu] >= U_MIN.get(n, 0.0) - 1e-9]) ** 2))) for n in obs_names}
         # data (model-free) stars of the same region: train and test EOS
-        k_tr2, ix_tr, iu_tr = np.nonzero(M[tr_idx])
+        k_tr2, ix_tr, iu_tr = np.nonzero(M[ctl_idx])
         sel = slice(None, None, max(1, len(k_tr2) // 400000 + 1))
         k_tr2, ix_tr, iu_tr = k_tr2[sel], ix_tr[sel], iu_tr[sel]
-        dtr = {n: lny_true[n][tr_idx[k_tr2], ix_tr, iu_tr] for n in obs_names}
+        dtr = {n: lny_true[n][ctl_idx[k_tr2], ix_tr, iu_tr] for n in obs_names}
         dte = {n: lny_true[n][te_idx[k_te], ix, iu] for n in obs_names}
         u_tr_stars = u[iu_tr]
         k = 2 if reg in ("static", "kepler") else 3
@@ -281,6 +292,8 @@ def main(argv=None) -> int:
                     "with FAMILY_ (code covariance, C_TOV head and control from that family's train EOS)")
     ap.add_argument("--oof-codes", type=Path, help="codes.npz of src.eval.out_of_family for --frames (another "
                     "family): score the decoder there, half of that family as 'train' (covariance, head, control)")
+    ap.add_argument("--control-train", choices=("run", "all"), default="run",
+                    help="model-free control fitted on the run's train EOS or on the whole train split")
     a = ap.parse_args(argv)
     from src.discovery.representations import DecoderRep, InferredRep, PCARep, PhysRep
     from src.data.frames import load_frames as _lf
@@ -302,9 +315,10 @@ def main(argv=None) -> int:
         if a.pca:
             rep = PCARep(rep, a.pca)
     tag = ("" if (a.deg_triple, a.deg_pair) == (6, 8) else f"_deg{a.deg_triple}") + (f"_{a.family}" if a.family else "")
+    tag += "" if a.control_train == "run" else "_ctlall"
     out = a.out or a.run / (("search" if not a.pca else f"search_pca{a.pca}") + ("_oof" if a.oof_codes else "") + tag)
     out.mkdir(parents=True, exist_ok=True)
-    res = run(rep, frames, a.subsample, a.deg_triple, a.deg_pair)
+    res = run(rep, frames, a.subsample, a.deg_triple, a.deg_pair, a.control_train)
     (out / "search.json").write_text(json.dumps(res, indent=1))
     print(report(res, out)[:6000])
     plot(res, out)

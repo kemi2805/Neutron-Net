@@ -18,7 +18,7 @@ import numpy as np
 import torch
 import yaml
 
-from src.data.frames import ChannelNormalizer, load_frames, make_pixel_set
+from src.data.frames import ChannelNormalizer, load_frames, make_pixel_set, nested_subset
 from src.data.synthetic import write_synthetic_frames
 from src.models.neural_field import AutoDecoder, infer_latents, masked_mse
 
@@ -84,8 +84,22 @@ def train(cfg: dict) -> dict:
     print(f"[env] torch {torch.__version__} cuda={torch.version.cuda} hip={getattr(torch.version, 'hip', None)} device={device}")
 
     data = load_data(cfg)
-    norm = ChannelNormalizer.fit(data, "train")
-    tr = make_pixel_set(data, norm, data.indices("train")).to(device)
+    norm = ChannelNormalizer.fit(data, "train")  # always the full train split (comparable runs)
+    train_idx = data.indices("train")
+    n_sub = cfg["data"].get("train_subset")
+    if n_sub is not None and int(n_sub) < len(train_idx):
+        # data.train_subset: train on a nested random subset of the train EOS (seed:
+        # data.train_subset_seed, default the run's seed). train.match_full_steps scales epochs,
+        # val_every and ckpt_every by n_full / n, so the run takes as many optimiser steps as on all.
+        sub_seed = int(cfg["data"].get("train_subset_seed", seed))
+        f = len(train_idx) / int(n_sub)
+        train_idx = nested_subset(train_idx, int(n_sub), sub_seed)
+        tc = dict(tc)  # cfg (saved in checkpoints, re-used on resume) keeps the reference values
+        if tc.get("match_full_steps", False):
+            for key in ("epochs", "val_every", "ckpt_every"):
+                tc[key] = max(1, round(int(tc[key]) * f))
+        print(f"[data] train subset: {len(train_idx)} EOS (seed {sub_seed}), epochs {tc['epochs']}")
+    tr = make_pixel_set(data, norm, train_idx).to(device)
     va = make_pixel_set(data, norm, data.indices("val")).to(device)
     mkw = dict(cfg["model"], n_codes=tr.n_codes, n_channels=data.n_channels,
                x_range=[float(data.x[0]), float(data.x[-1])], u_range=[float(data.u[0]), float(data.u[-1])])
@@ -124,6 +138,7 @@ def train(cfg: dict) -> dict:
         ck = {"model": model.state_dict(), "optimizer": opt.state_dict(), "scheduler": sched.state_dict(),
               "epoch": epoch, "step": step, "best_val": best, "val_loss": val, "config": cfg,
               "model_kwargs": mkw, "normalizer": norm.state_dict(), "channel_names": data.channel_names,
+              "train_effective": {k: tc[k] for k in ("epochs", "val_every", "ckpt_every")},
               "train_eos_ids": [data.eos_ids[i] for i in tr.eos_index], "rng": rng_state(gen),
               "torch_version": str(torch.__version__)}  # TorchVersion is not weights_only-safe
         tmp = out / f".{name}.tmp"

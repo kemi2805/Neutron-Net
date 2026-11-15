@@ -65,3 +65,13 @@ def test_multistart_inference_is_never_worse_than_zero_start(make_cfg, tmp_path)
     prev = json.loads((out / "results.json").read_text())["results"]
     assert all(r[k] == prev[k] for k in ("pca_capacity", "pca_unseen", "pca_heldout"))   # copied, not refitted
     assert (tmp_path / "pt_ms" / "test_predictions.npz").exists() and (tmp_path / "pt_ms" / "last.pt").exists()
+
+
+def test_run_on_a_train_subset_records_it(make_cfg, tmp_path, data):
+    cfg = make_cfg(epochs=1, match_full_steps=True)
+    n = len(data.indices("train")) // 2
+    cfg["data"]["train_subset"], cfg["data"]["train_subset_seed"] = n, 0
+    s = run(cfg, tmp_path / "sub", epochs=1, infer_steps=5)
+    assert s["n_train"] == n and s["train_subset"] == n and s["n_test"] == len(data.indices("test"))
+    assert s["train_effective"]["epochs"] == round(len(data.indices("train")) / n)
+    assert math.isfinite(s["results"]["heldout"]["nmse"]) and math.isfinite(s["results"]["pca_heldout"]["nmse"])
