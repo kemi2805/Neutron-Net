@@ -1211,6 +1211,62 @@ Robust σ / P99 / max of the ratio, % (number of terms):
 
 **Not done:** PySR or rational forms, and coefficients at 201 × 401.
 
+### 20.10 EOS/106 rerun with Q̄ and the circumferential-type polar radius (2026-11-21)
+
+EOS/106 was rerun with the RNS that prints Q̄ and R_p_circ (`-p 5` column 37; Something_with_rns commit d2ad4c5, build_iboga, 151 × 301): 1000 EOSs, `itp` partition, 4 h 45 min per 100 EOSs on 20 cores; finalize repaired 1392 of 1418 rejected models, 6 nodes stay invalid. Frames `frames_eos106_rpcirc_64x32.h5` (schema 4, channels + Q_bar + Rp_circ_over_Re, the old split), merged with both pQCD families into `frames_eos106rp_pqcd_v1v2_64x32.h5`. Analyses: `slurm/iboga_eos106_rerun.sh` (iboga08, 33 min); reports `reports/phase7/round3/eos106_rerun/`.
+
+**New against old run** (same EOSs and nodes; `compare_old_new`):
+- **The relations are unchanged.** For χ(Ī, T/W), W/M(Ī, χ), R_p/R_e(C, Ī, T/W), M₀/M(C, Ī, R_p/R_e) and χ(Ī, T/W, M₀/M) the EOS-dependent change of the residuals is below 10⁻⁶ (robust), and the offsets are 0.
+- **The node positions moved for EOSs with a flat maximum.** At the same node the median change of M is 5 × 10⁻⁷, but 1.5 % of the stars differ by more than 10⁻³ and 8 EOSs by up to 2–7 %, mostly at low x. ε_TOV, the vertex of a parabola through RNS's static masses, moved by up to 0.8 % for those EOSs (EOS81004: +0.83 %), while M_TOV moved by < 10⁻⁵ and the independent TOV solver's ε_TOV agrees between the runs to 4 × 10⁻⁴. A shift of ε_TOV moves every node of the EOS along its own family, which is why the relations do not see it.
+- **Consequence for the decoder:** at fixed x the frames of such EOSs are uncertain by up to a few % in M/M_TOV at low x. Defining x from the TOV solver's ε_TOV, or from a fit with more static points, would remove it.
+
+**Test A: the four-observable relations outside pQCD** (degree 10, triples 12, u ≥ 0.45; robust σ about the bias (bias), %; test stars inside the fitted range, 99–100 %):
+
+| relation | own fit: EOS/106, pQCD | one fit for all three: EOS/106, pqcd_v1, pqcd_v2 | EOS/106 fit → pQCD | pQCD fit → EOS/106 | pqcd_v1 ↔ v2 |
+|---|---|---|---|---|---|
+| **χ(Ī, T/W, Q̄)** | **0.012, 0.018** | **0.015 (−0.008), 0.019 (+0.002), 0.019 (+0.003)** | 0.022 (+0.010) | 0.017 (−0.014) | 0.019 (+0.001), 0.018 (−0.001) |
+| W/M(Ī, χ, Q̄) | 0.021, 0.029 | 0.024 (−0.012), 0.029 (+0.003), 0.030 (+0.005) | 0.037 (+0.014) | 0.028 (−0.022) | 0.030, 0.029 |
+| Ī(χ, T/W, Q̄) | 0.019, 0.030 | 0.023 (−0.014), 0.031 (+0.004), 0.031 (+0.006) | 0.041 (+0.014) | 0.025 (−0.024) | 0.030, 0.030 |
+| (W/M)/Q̄ = F(Ī, χ) | 0.048, 0.055 | 0.057 (−0.029), 0.054 (+0.007), 0.055 (+0.014) | 0.062 (+0.035) | 0.065 (−0.046) | 0.057, 0.054 |
+| the same, closed form P₅(ln Ī, χ²), 21 terms (in W/M) | | 0.084 (all three) | 0.089 (+0.043) | 0.111 (−0.055) | |
+| χ(Ī, T/W), the reference | 0.104, 0.138 | 0.128 (−0.036), 0.140 (+0.012), 0.145 (−0.001) | 0.172 (+0.057) | 0.165 (−0.069) | 0.143, 0.135 |
+| Ī(χ, Q̄), I–Q | 0.183, 0.238 | | 0.294 (−0.080) | 0.245 (+0.084) | |
+
+- **χ(Ī, T/W, Q̄) holds in EOS/106 and transfers.** Own fit 0.012 % (degree 8: 0.013 %, converged), tighter than in pQCD as for every rotation relation so far. Between the populations the offset is 0.010–0.014 %, about one scatter, and one fit covers all three families at 0.015–0.019 %. This is the behaviour of R_p/R_e(C, Ī, T/W) (§20.5), not of the M₀/M relations, whose offsets were 4–5 scatters (§20.5). The v1 ↔ v2 transfer happened to be the right verdict.
+- **Its status (triple check):** model-free in two populations, passed; second sample (EOS/106 ↔ pQCD) and resolution (§20.2, pQCD), passed; latent (§20.1, §20.4, pQCD decoders), passed. No decoder has been trained on EOS/106 with Q̄.
+- The closed form (W/M)/Q̄ = P₅ transfers with a 0.04–0.06 % offset, about its own scatter. A fit on the three families together is the one to quote (0.084 %).
+
+**Test B: the circumferential-type axis ratio** R(μ = 1)/R(μ = 0), the one of the pulse-profile shape functions (EOS/106 only; C ≥ 0.088, u ≥ 0.45; robust σ / P99 / max, %):
+
+| inputs | proper R_p/R_e | circumferential-type | coordinate r_p/r_e |
+|---|---|---|---|
+| (C, σ), degree 12 | 0.72 / 2.5 / 3.9 | 0.64 / 2.2 / 3.0 | 0.56 / 1.8 / 2.5 |
+| (C, σ), the form of Papigkiotis et al. Eq. (25), refitted | 0.72 / 2.6 / 4.1 | 0.64 / 2.2 / 3.2 | 0.56 / 1.9 / 2.5 |
+| (C, χ) / (C, T/W) | 0.62 / 0.59 | 0.52 / 0.51 | — |
+| (C, Ī, χ) | 0.038 / 0.28 / 0.57 | **0.006 / 0.065 / 0.12** | **0.006 / 0.067 / 0.12** |
+| (C, Ī, T/W) | **0.010 / 0.075 / 0.16** | 0.021 / 0.14 / 0.32 | 0.027 / 0.21 / 0.49 |
+| (C, Ī, χ, W/M), degree 8 | 0.005 / 0.030 / 0.06 | 0.001 / 0.005 / 0.01 | not run |
+
+- **For the circumferential-type ratio χ is the better spin variable** (3.5×), as for the coordinate ratio; T/W is better only for the proper ratio. That supports the reading of §20.7: the two surface radii follow the exterior field, the proper polar radius, an integral through the star, follows the binding energy.
+- **Adding Ī lowers the (C, σ) floor of the shape functions 100×**, from 0.64 % to 0.006 % (max 3.0 % → 0.12 %), up to mass shedding.
+- **(C, Ī, χ, W/M) reaches 0.001 %** in the circumferential ratio. That is at RNS's precision for this ratio (2 × 10⁻⁵ at 151 × 301, Something_with_rns VERIFICATION.md §5) and not checked against resolution; no variant run has the column.
+
+**The published shape functions with their own coefficients** (circumferential-type ratio, EOS/106, C ≥ 0.088, u ≥ 0.2 so that the slow rows are included; robust σ, bias, P99, max, %; quoted maxima in the last column):
+
+| form | stars | robust | bias | P99 | max | quoted max |
+|---|---|---|---|---|---|---|
+| Papigkiotis et al. 2025, Eq. (25) | their range (0.088 ≤ C ≤ 0.31, σ ≤ 0.96) | 1.18 | +0.69 | 5.3 | 7.6 | 2.79 |
+| | σ ≤ 0.25 | 0.35 | +0.20 | 1.2 | 1.6 | 0.96 |
+| | σ ≤ 0.1 | 0.22 | +0.14 | 0.51 | 0.67 | 0.43 |
+| Eq. (26), the ratio from e(C, σ) | their range | 1.05 | +0.52 | 4.1 | 5.7 | 4.57 (in e) |
+| AlGendy & Morsink 2014 | σ ≤ 0.1 | 0.23 | +0.14 | 0.52 | 0.86 | rms 0.1 |
+| our refit of the Eq. (25) form | all, σ ≤ 0.25 | 0.41, 0.12 | | 2.1, 0.55 | 3.2, 0.87 | |
+
+- **On our stars the published forms are 1.5–3× worse than quoted, and biased.** Their formula makes the stars rounder than RNS does, by 0.14 % at σ ≤ 0.1 and 0.7 % on average over their range, growing with spin. A refit of the same 15-term form removes the bias and leaves 0.41 % (max 3.2 %), the floor of the input set.
+- **Not decided:** whether the bias is the EOS population (EOS/106 is one piecewise-c_s² family; they used 70 CompOSE EOSs) or a difference in the models. The same comparison on pQCD needs the column there (a rerun of a subset).
+- Coefficients from 151 × 301 carry the resolution offset of §20.5, about 0.01–0.03 % in the ratio, far below these differences.
+- The transcription of their coefficients was checked against their own statements: without rotation Eq. (25) gives R_p = R_e to 0.27 % over their C range (quoted ≤ 0.24 %), and at σ = 0.05 Eqs. (25) and AlGendy & Morsink agree to 0.15 %.
+
 ## 21. The remaining Phase 7 controls (2026-11-09)
 
 The plan's Phase 7 list had seven items that had not been run: the control at higher degree, the dim(z) ablation, dependence measures, the twin-star EOSs, Hu–Gao–Shao, better code inference, and a decoder on all three families. `src/discovery/extra_controls.py`, `slurm/goethe_extra_controls.sh`; reports in `reports/phase7/round3/controls/`.
