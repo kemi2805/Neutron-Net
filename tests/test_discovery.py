@@ -1091,6 +1091,10 @@ def test_engine_hierarchy_finds_one_eos_number_and_drops_identities(tmp_path):
                         "--workers", "1", "--u-min", "0.2", "--out", str(tmp_path / "o")]) == 0     # resumes: nothing redone
     assert len((tmp_path / "o" / "relations.jsonl").read_text().splitlines()) == n
     assert engine_main(["--report", str(tmp_path / "o"), str(tmp_path / "o"), "--out", str(tmp_path / "r")]) == 0
+    assert engine_main(["--frames", str(f), "--sizes", "3", "--names", "chi", "Ibar", "TW", "M0_M", "--m-max", "0",
+                        "--inputs", "chi", "Ibar", "--workers", "1", "--u-min", "0.2", "--out", str(tmp_path / "m")]) == 0
+    rm = [json.loads(x) for x in (tmp_path / "m" / "relations.jsonl").read_text().splitlines()]
+    assert sorted(r["dep"] for r in rm) == ["M0_M", "TW"] and all(sorted(r["inputs"]) == ["Ibar", "chi"] for r in rm)
     assert (tmp_path / "r" / "engine.md").exists()
 
 

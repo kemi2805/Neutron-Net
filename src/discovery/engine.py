@@ -47,6 +47,11 @@ from src.discovery.observables import exponents as obs_exponents
 from src.discovery.quad_scan import load, robust
 
 NAMES = ("M", "R", "Rp_Re", "chi", "Ibar", "TW", "M0_M", "C", "Qbar", "Rpc")
+# quantities that can be measured or inferred for a real star (dimensionless): compactness M/R_e, the spin parameter
+# sigma = Omega^2 R_e^3 / M (mass, radius and spin frequency), chi = J/M^2 = Ibar M Omega, the moment of inertia
+# (pulsar timing) and the quadrupole (gravitational waves). With --inputs measurable only these may be inputs;
+# anything may be the dependent.
+MEASURABLE = ("C", "sigma", "chi", "Ibar", "Qbar")
 DEG = {2: (10, 6), 3: (8, 4), 4: (6, 3)}        # inputs -> (degree of F_0, degree of each F_j)
 THRESHOLDS = (1e-2, 1e-3, 1e-4)
 
@@ -409,6 +414,8 @@ def main(argv=None) -> int:
     ap.add_argument("--u-min", type=float, default=0.45)
     ap.add_argument("--sizes", type=int, nargs="+", default=[3, 4, 5])
     ap.add_argument("--names", nargs="+", default=list(NAMES))
+    ap.add_argument("--inputs", nargs="+", default=None, metavar="NAME",
+                    help="only these may be inputs ('measurable' = C, sigma, chi, Ibar, Qbar); any member may be the dependent")
     ap.add_argument("--m-max", type=int, default=2)
     ap.add_argument("--max-train", type=int, default=150_000)
     ap.add_argument("--max-test", type=int, default=150_000)
@@ -432,14 +439,18 @@ def main(argv=None) -> int:
     subs = subsets(names, a.sizes, data.channel_names)
     opt = {"m_max": a.m_max, "max_train": a.max_train, "max_test": a.max_test, "pairs": a.pair,
            "transfer_below": a.transfer_below}
-    tasks = [(S, dep, opt) for S, c in subs if c == "relation" for dep in S]
+    allowed = None
+    if a.inputs:
+        allowed = set(MEASURABLE) if a.inputs == ["measurable"] else set(a.inputs)
+    tasks = [(S, dep, opt) for S, c in subs if c == "relation" for dep in S
+             if allowed is None or all(n in allowed for n in S if n != dep)]
     if a.limit:
         tasks = tasks[: a.limit]
     a.out.mkdir(parents=True, exist_ok=True)
     meta = {"frames": a.frames, "u_min": a.u_min, "names": names, "m_max": a.m_max, "sizes": a.sizes,
             "n_subsets": sum(c == "relation" for _, c in subs), "n_exact": sum(c == "exact" for _, c in subs),
             "n_exact_ctov": sum(c == "exact_given_ctov" for _, c in subs), "deg": {str(k): v for k, v in DEG.items()},
-            "pairs": a.pair}
+            "pairs": a.pair, "inputs": sorted(allowed) if allowed else None}
     (a.out / "run.json").write_text(json.dumps(meta, indent=1))
     jl = a.out / "relations.jsonl"
     done = set()

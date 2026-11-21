@@ -35,12 +35,13 @@ from src.discovery.quad_scan import load, robust
 
 DEG = {2: 8, 3: 6, 4: 5}
 SYMBOL = {"M": "M/M_TOV", "R": "R_e/R_TOV", "Rp_Re": "R_p/R_e", "chi": "χ", "Ibar": "Ī", "TW": "T/W", "M0_M": "M₀/M",
-          "C": "C", "Qbar": "Q̄", "Rpc": "R_pc"}
+          "C": "C", "Qbar": "Q̄", "Rpc": "R_pc", "sigma": "σ", "MOmega": "MΩ"}
 MEANING = {"M/M_TOV": "gravitational mass over the EOS's maximum static mass", "R_e/R_TOV": "circumferential equatorial "
            "radius over that of the maximum-mass static star", "R_p/R_e": "proper polar over proper equatorial radius",
            "χ": "J/M²", "Ī": "I/M³, I = J/Ω", "T/W": "rotational kinetic over gravitational binding energy (RNS)",
            "M₀/M": "baryon over gravitational mass", "C": "M/R_e (circumferential R_e)", "Q̄": "−M₂/(M³χ²), "
-           "M₂ the Geroch–Hansen quadrupole", "R_pc": "circumferential-type axis ratio R(μ=1)/R(μ=0)"}
+           "M₂ the Geroch–Hansen quadrupole", "R_pc": "circumferential-type axis ratio R(μ=1)/R(μ=0)",
+           "σ": "Ω²R_e³/M, from mass, radius and spin frequency"}
 FAMILY = {"pqcd": "pQCD", "eos106": "EOS/106"}
 
 
