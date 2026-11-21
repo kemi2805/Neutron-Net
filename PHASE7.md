@@ -1543,3 +1543,14 @@ For each relation (§9): the share of the leading EOS direction in the breaking 
 - **R_p/R_e(C, Ī, χ, Q̄) passes the transfer like R_p/R_e(C, Ī, T/W), but is not tighter.** Its scatter at 151 × 301 is 30–40 % RNS (Q̄ is noisier), and the extrapolated scatter, 0.019–0.020 %, is above the reference's 0.015–0.016 %. Q̄ stands in for the binding energy; nothing is gained. Dropped.
 - **So the engine has produced no new cross-population QUR yet among standard relations.** Its new results are the EOS-number relations (§23) and, within a population, M₀/M(C, χ, Ī, T/W).
 - Not checked: the circumferential-ratio relations (no resolution run has the column), and the latent for sets of five (the latent score is written for three and four observables).
+
+## 24. The QUR catalog per EOS family (2026-11-21)
+
+User decision: a QUR only has to hold in one EOS family; family-specific relations are kept, tagged with their family, and given as formulas. Catalog: **`QURS.md`** (repository root), from `src/discovery/formulas.py`; fitted formulas in `reports/phase7/round3/formulas/v1/formulas.json`; CPU job on iboga01, 18 min.
+
+- **Selection:** from the engine catalogs (§23), every relation below 1 % in a family that is at least 3× tighter than every relation among a subset of its members: 71 in pQCD, 117 in EOS/106; after merging formulas in which an input drops out (e.g. M₀/M(R_e/R_TOV, Ī) = M₀/M(Ī)), **69 pQCD and 117 EOS/106 QURs**.
+- **Form:** ln y = Σ a · Π ℓ^p, ℓ = ln(x/x₀), monomials chosen by exact forward stepwise least squares from all of total degree ≤ 8, 6, 5 (2, 3, 4 inputs), the fewest terms within 1.2× (or 10⁻⁵) of the full set; at most 40. Fitted on the family's train EOSs; accuracy on its test EOSs and on the other family's.
+- **Compactness:** median 20 (pQCD) and 25 (EOS/106) terms, 3 to 40. The formulas are 1.2× less accurate than the full polynomial (median) and that 1.03× less than the engine's fit; for a few tight relations the 40-term formula is up to 14× worse (M₀/M(C, χ, Ī, T/W): 0.020 % against 0.0014 % with all 126 terms), marked in the catalog: they are not compact in logarithms.
+- **Tags:** 62 of the pQCD formulas and 54 of the EOS/106 ones also hold in the other family (scatter about the bias and the bias each within 2× of the own scatter). Every entry gives the offset in the other family.
+- **Check:** three formulas re-evaluated from the coefficients as printed in `QURS.md` (8 digits) reproduce their stated accuracy exactly.
+- **Pending:** the circumferential-type ratio for pQCD (rerun with RNS column 37 running), then the engine and the formulas again.
