@@ -1485,3 +1485,32 @@ For each relation (§9): the share of the leading EOS direction in the breaking 
 - **χ_Kep does not follow C_TOV in either population**, whichever Kepler model defines it (|corr| ≤ 0.2). The formula's predicted C_TOV dependence is absent, and its residual scatter is larger than the spread of χ_Kep itself. The latent agrees: holding C_TOV fixed removes almost nothing (2.8–3.2 % against 2.8–3.4 % on pQCD).
 - **The narrow C_TOV range of EOS/106 was not the reason** (§5): the pQCD range extends further down (to 0.220), and the result is the same.
 - The offset (+7–11 %) matches Phase 5 (`Something_with_rns/PHASE5.md`: +7.9 % on EOS/106, +9.6 % on pqcd_v1). Our Kepler models pass BR16's J_Kep scaling to 1.3 % (Phase 5), so the offset is unlikely to be ours. Most et al.'s fit set and weighting are not described in the paper (lit review), so the discrepancy cannot be traced further here. Since it holds in both families, model-free and latent, it is not a family dependence.
+
+## 23. The QUR engine: every relation, and how many EOS numbers it needs (2026-11-21)
+
+`src/discovery/engine.py` (method in its docstring); runs on iboga/itp, one job per subset size (`slurm/iboga_cpu.sh`, `THREADS=1`, 20 workers; 10 min to 1 h 50 min); catalogs `reports/phase7/round3/engine/{pqcd,eos106}/engine.md`, every relation in `*_s?/relations.jsonl`, the candidate lists from `scripts/engine_candidates.py` in `candidates_pqcd_eos106.txt`.
+
+**What it does.** Every set of 3–5 of M/M_TOV, R_e/R_TOV, R_p/R_e, χ, Ī, T/W, M₀/M, C, Q̄ (and the circumferential ratio R_pc where it exists), every member as the dependent, fitted network-free as ln y = F₀(x) + Σ_{j≤m} ζ_{e,j} F_j(x) for m = 0, 1, 2 EOS numbers per EOS (alternating least squares; F_j shared by all EOSs). Test EOSs: m = 0 directly; m ≥ 1 with ζ_e read off from the other half of the same EOS's stars, or predicted from its static features. Exact identities and sets exact given C_TOV are dropped by a rank test. pQCD: 1284 relations (314 sets); EOS/106 with Q̄ and R_pc: 2324 (553 sets).
+
+**Checks of the engine.** It reproduces the earlier fits: χ(Ī, T/W) 0.139 / 0.105 % (pQCD / EOS/106; quad_scan 0.140 / 0.104), Ī(χ, Q̄) 0.239 / 0.185 %, R_p/R_e(C, Ī, T/W) 0.0127 / 0.0100 %, χ(Ī, T/W, Q̄) 0.0189 / 0.0129 %. On synthetic data it finds a relation with exactly one EOS number and recovers that number (correlation > 0.9999).
+
+**Counts.** A set is counted when it is *minimal*: below the threshold while none of its proper subsets is (adding members to a tight relation only keeps it tight). In both populations / pQCD / EOS/106:
+
+| scatter below | m = 0 | m = 1 | m = 2 |
+|---|---|---|---|
+| 1 % | 38 / 41 / 70 | 66 / 68 / 102 | 82 / 83 / 118 |
+| 0.1 % | 31 / 38 / 59 | 23 / 35 / 54 | 49 / 53 / 85 |
+| 0.01 % | 16 / 16 / 47 | 11 / 16 / 46 | 25 / 35 / 66 |
+
+**What is new.**
+- **At m = 0 and the 0.1 % level nothing is new.** The 31 minimal sets in both populations are sets of four, all fitted already in §20.4; 19 of them contain M₀/M, which shifts between families (§20.5). No triple is below 0.1 %.
+- **New: sets of five, and the circumferential ratio.**
+  - **M₀/M(C, χ, Ī, T/W): 0.0006 % in pQCD** (p99 0.003 %, max 0.019 %; pqcd_v1 → v2 0.001 %, no offset), **0.0069 % in EOS/106**; 27× / 2.6× tighter than any set of four. Since (χ, Ī, T/W) fix T/M = χ²/2Ī and W/M, it says that the internal energy E_int = M_p − M₀ is a function of (C, T/M, W/M): M₀/M = 1 + W/M − T/M − E_int/M. A virial-type relation. Not yet checked: EOS/106 ↔ pQCD transfer (the three-family run of sets of five is still running), RNS resolution, and how close it is to an identity of RNS's integrals.
+  - R_p/R_e(C, Ī, χ, Q̄) 0.009–0.012 %, 2.3× tighter than its sets of four; R_p/R_e(C, Ī, χ, W/M) (§20.7) is found again (0.005–0.006 %).
+  - The circumferential ratio (EOS/106 only): R_pc(C, Ī, χ) 0.006 %, R_pc(C, χ, Q̄) 0.010 %, and with four inputs 0.001–0.006 %, at RNS's precision for this ratio. The conversion from the proper ratio, R_pc(R_p/R_e, C), holds to 0.036 %.
+- **New: the EOS numbers (m ≥ 1).**
+  - **One EOS number makes a family-dependent relation transfer.** M₀/M(M/M_TOV, χ) scatters by ~1 % and is offset by 0.7–0.9 % between EOS/106 and pQCD. With one EOS number it is 0.067–0.072 %, and with F fitted on one population and only ζ re-measured on the other it still holds at 0.082–0.089 %. ζ follows C_TOV (correlation 0.86). The same for M₀/M(M/M_TOV, T/W) and M₀/M(M/M_TOV, R_p/R_e).
+  - χ(Ī, T/W): 0.139 / 0.105 % → 0.060 / 0.051 % with one EOS number (m = 2: 0.024 / 0.021 %); ζ predicted from the static features gives 0.070 / 0.056 %, so it is a property of the EOS, close to M_TOV (correlation 0.72) and p(3 n_sat). Across populations the shared-F transfer is 0.069–0.081 % against 0.17 % for the plain relation.
+  - The four M₀/M sets with R/R_TOV and C become 0.018–0.035 % with one EOS number that follows ε_TOV (correlation 0.85–0.88), i.e. the normalisation.
+- **Not yet claims.** Every candidate above has had check 1 only (model-free, two populations). Next: the three-family run (transfers), the RNS resolution check for the five-member sets, then the latent.
+
