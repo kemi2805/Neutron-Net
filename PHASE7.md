@@ -1610,3 +1610,10 @@ User decision: a QUR only has to hold in one EOS family; family-specific relatio
 - The errors of the published forms grow with spin (0.5–2 % of the ratio at σ = 0.1–0.3, i.e. ≳ 500 Hz for typical stars), where our (C, σ) fit is 2–5× and R_pc(C, Ī, χ) 50–300× better. Relevant for fast spinners and for more precise future missions; using the Ī relation would need Ī as a parameter tied to M and R by a further relation, not tested.
 - Indirect use: from a NICER mass and radius, M₀/M(C) gives the baryon mass to 0.47 % within a family (a binding-energy–compactness relation of the known type).
 - Caveats: the circumferential ratio exists only in EOS/106 until the pQCD rerun is in; the pulsar values are approximate; below σ = 0.024 we have no rotating stars.
+
+### 24.3 Three QURs drawn as functions (2026-11-21)
+
+`src/discovery/qur_function_plots.py`; figures `reports/phase7/round3/formulas/functions/`. Each shows the short formula of `QURS.md` as curves with the RNS test stars, and below it formula − RNS in %.
+- `m0m_vs_C.png`: M₀/M against C for both families with each family's 2-term formula (0.46 / 0.47 %). The two families lie on top of each other; the residuals grow with C (up to ±1–2 % at C ≈ 0.3).
+- `chi_vs_TW.png`: χ against T/W in slices Ī = 6, 8, 12, 20 (±2 %), pQCD, 7-term formula (0.27 %). The stars of all EOSs fall on one curve per slice; the residual stripes are single EOSs.
+- `iq.png`: Ī against Q̄ in slices χ = 0.35, 0.5, 0.65, 0.75 (±0.01), pQCD, 8-term formula (0.33 %); the spin dependence of I–Q. The residuals reach 1–2 % at the most compact stars (Q̄ < 2) and at Q̄ > 30.
