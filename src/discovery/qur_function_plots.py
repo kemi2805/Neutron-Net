@@ -118,11 +118,18 @@ def sliced(F, out, dep, ins, slice_name, slice_values, width, x_name, fname, tit
                 label=f"{labels[slice_name]} = {v:g}  ({m.sum()} stars)")
         r = 100 * np.expm1(predict_log(f, logs_for(f, {n: s[n][m] for n in ins})) - s[dep][m])
         rx.scatter(x, r, s=3, color=col, alpha=0.35, lw=0)
+    from matplotlib.ticker import LogLocator, NullFormatter, ScalarFormatter
     for a in (ax, rx):
         if logx:
             a.set_xscale("log")
+            a.xaxis.set_major_locator(LogLocator(base=10, subs=(1.0, 2.0, 5.0)))
+            a.xaxis.set_major_formatter(ScalarFormatter())
+            a.xaxis.set_minor_formatter(NullFormatter())
     if logy:
         ax.set_yscale("log")
+        ax.yaxis.set_major_locator(LogLocator(base=10, subs=(1.0, 2.0, 5.0)))
+        ax.yaxis.set_major_formatter(ScalarFormatter())
+        ax.yaxis.set_minor_formatter(NullFormatter())
     ax.set_ylabel(labels[dep], color=TEXT, fontsize=9)
     ax.set_title(f"{title}\npQCD formula ({f['n_terms']} terms, robust {100 * f['test']['robust']:.2f} %), pQCD test stars "
                  f"in slices", color=TEXT, fontsize=9.5, loc="left")
