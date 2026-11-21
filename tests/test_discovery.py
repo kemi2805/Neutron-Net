@@ -1194,3 +1194,31 @@ def test_qur_showcase_runs_on_two_toy_families(tmp_path):
     assert {p.name for p in (tmp_path / "o").glob("*.png")} == {"interesting.png", "nicer.png"}
     res = json.loads((tmp_path / "o" / "showcase.json").read_text())
     assert set(res["nicer"]["pulsars"]) == {"J0437−4715", "J0030+0451", "J0740+6620", "J1231−1411"}
+
+
+def test_qur_function_plots_on_toy_formulas(tmp_path):
+    """qur_function_plots: the three figures are drawn from formula records (as in short_formulas.json) on toy frames
+    with families 'pqcd' and 'eos106'."""
+    import json
+    import h5py
+    from src.discovery.qur_function_plots import main as fplots_main
+    fa, fb, f = tmp_path / "a.h5", tmp_path / "b.h5", tmp_path / "ab.h5"
+    _write_family(fa, 120, (0.0, 1.0), seed=1, qbar_noise=0.0)
+    _write_family(fb, 120, (0.0, 1.0), seed=2, qbar_noise=0.0)
+    with h5py.File(fa, "r") as a, h5py.File(fb, "r") as b, h5py.File(f, "w") as g:
+        g.attrs["channel_names"] = list(a.attrs["channel_names"])
+        for k in ("frames", "valid_mask", "stable_mask", "split", "eos_features"):
+            g[k] = np.concatenate([a[k][()], b[k][()]])
+        g["eos_features"].attrs["feature_names"] = list(a["eos_features"].attrs["feature_names"])
+        g["eos_ids"] = np.array([f"pqcd_{k}" for k in range(120)] + [f"eos106_{k}" for k in range(120)], dtype="S")
+        g["x"], g["u"] = a["x"][()], a["u"][()]
+
+    def rec(fam, dep, ins, charts):
+        return {"family": fam, "dep": dep, "inputs": list(ins), "shown_inputs": list(ins), "charts": charts,
+                "dep_chart": "log", "x0": {n: 1.0 for n in ins}, "y0": 1.0, "terms": [[0] * len(ins), [1] + [0] * (len(ins) - 1)],
+                "coef": [0.1, 0.05], "n_terms": 2, "test": {"robust": 0.004}}
+    F = [rec("pqcd", "M0_M", ("C",), ["lin"]), rec("eos106", "M0_M", ("C",), ["lin"]),
+         rec("pqcd", "chi", ("Ibar", "TW"), ["log", "log"]), rec("pqcd", "Ibar", ("chi", "Qbar"), ["lin", "log"])]
+    (tmp_path / "s.json").write_text(json.dumps({"meta": {}, "formulas": F}))
+    assert fplots_main(["--frames", str(f), "--short", str(tmp_path / "s.json"), "--out", str(tmp_path / "o")]) == 0
+    assert {p.name for p in (tmp_path / "o").glob("*.png")} == {"m0m_vs_C.png", "chi_vs_TW.png", "iq.png"}
