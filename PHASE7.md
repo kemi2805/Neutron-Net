@@ -1617,3 +1617,7 @@ User decision: a QUR only has to hold in one EOS family; family-specific relatio
 - `m0m_vs_C.png`: M₀/M against C for both families with each family's 2-term formula (0.46 / 0.47 %). The two families lie on top of each other; the residuals grow with C (up to ±1–2 % at C ≈ 0.3).
 - `chi_vs_TW.png`: χ against T/W in slices Ī = 6, 8, 12, 20 (±2 %), pQCD, 7-term formula (0.27 %). The stars of all EOSs fall on one curve per slice; the residual stripes are single EOSs.
 - `iq.png`: Ī against Q̄ in slices χ = 0.35, 0.5, 0.65, 0.75 (±0.01), pQCD, 8-term formula (0.33 %); the spin dependence of I–Q. The residuals reach 1–2 % at the most compact stars (Q̄ < 2) and at Q̄ > 30.
+
+### 24.4 The new shape relation drawn (2026-11-21)
+
+`src/discovery/qur_new_plot.py`; `reports/phase7/round3/formulas/new/new_qur_rpre.png`. R_p/R_e(C, Ī, T/W) (§20.4–20.5), fitted on pQCD (degree 8), on the pQCD test stars and on EOS/106. Top: stars with C = 0.200 ± 0.004, R_p/R_e relative to the two-input relation R_p/R_e(C, T/W), coloured by Ī; the curves are the new relation at three values of Ī. At this compactness the two-input relation leaves −6 % to +5 % at high T/W, and the stars follow the curve of their Ī. Bottom: all test stars, relation − RNS: pQCD 0.013 % (P99 0.09 %), EOS/106 with the pQCD fit 0.019 % (offset +0.005 %, P99 0.13 %); without Ī 0.71 / 0.74 %.
