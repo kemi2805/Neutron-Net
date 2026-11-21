@@ -1580,3 +1580,13 @@ User decision: a QUR only has to hold in one EOS family; family-specific relatio
 - **Tags:** 62 of the pQCD formulas and 54 of the EOS/106 ones also hold in the other family (scatter about the bias and the bias each within 2× of the own scatter). Every entry gives the offset in the other family.
 - **Check:** three formulas re-evaluated from the coefficients as printed in `QURS.md` (8 digits) reproduce their stated accuracy exactly.
 - **Pending:** the circumferential-type ratio for pQCD (rerun with RNS column 37 running), then the engine and the formulas again.
+
+### 24.1 Shorter formulas and plots (2026-11-21)
+
+`src/discovery/short_formulas.py` (iboga17, 11 min) and `src/discovery/qur_plots.py`; catalog **`QURS.md`** (short), the long formulas in **`QURS_precise.md`**; data and plots in `reports/phase7/round3/formulas/v2/`.
+
+- **Rule:** every input as ln(x/x₀) or x/x₀ − 1 and the dependent as ln y or y/y₀ − 1 (all 2^(k+1) choices), monomials by forward stepwise selection; the fewest terms, at most 15, within 2× of the relation's best fit (otherwise the best 15-term one, marked ⚠).
+- **Result:** over all 188 relations the median length falls from 20–25 terms to 8 (pQCD) and 10 (EOS/106); 30 / 44 formulas have at most 5 terms. 39 of 71 (pQCD) and 65 of 117 (EOS/106) reach 2× of the best fit. A linear chart is chosen in 57 / 100 of them, mostly δ_C = C/C₀ − 1.
+- **Some relations collapse when shortened:** M₀/M(R_e/R_TOV, C), M₀/M(M/M_TOV, C) and others become M₀/M(C) with two terms, ln M₀/M = 0.146 + 0.151 (C/0.23 − 1), 0.46 % (pQCD); the binding-energy–compactness relation (Lattimer & Prakash 2001 for static stars), here for rotating ones. After merging such duplicates the catalog has 58 pQCD and 103 EOS/106 entries.
+- **The tightest relations cannot be shortened.** With 15 terms χ(Ī, T/W, Q̄) is 0.059 % (best 0.019 %), R_p/R_e(Ī, T/W, C) 0.10 % (best 0.013 %), M₀/M(C, χ, Ī, T/W) 0.073 % (best 0.0006 %), with maxima of 1.5–2.8 %; for these use `QURS_precise.md`.
+- **Plots:** `overview.png` (scatter against length, per family; filled: holds in both families), `pareto.png` (scatter against number of terms for six headline relations), `residuals.png` (eight headline formulas on the test stars of both families: median and 1–99 % band; the population offset of M₀/M(χ, Ī, T/W, C), −0.1 %, is visible).
