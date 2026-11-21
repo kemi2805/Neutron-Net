@@ -1623,3 +1623,25 @@ User decision: a QUR only has to hold in one EOS family; family-specific relatio
 `src/discovery/qur_new_plot.py`; `reports/phase7/round3/formulas/new/new_qur_rpre.png`. R_p/R_e(C, Ī, T/W) (§20.4–20.5), fitted on pQCD (degree 8), on the pQCD test stars and on EOS/106. Top: stars with C = 0.200 ± 0.004, R_p/R_e relative to the two-input relation R_p/R_e(C, T/W), coloured by Ī; the curves are the new relation at three values of Ī. At this compactness the two-input relation leaves −6 % to +5 % at high T/W, and the stars follow the curve of their Ī. Bottom: all test stars, relation − RNS: pQCD 0.013 % (P99 0.09 %), EOS/106 with the pQCD fit 0.019 % (offset +0.005 %, P99 0.13 %); without Ī 0.71 / 0.74 %.
 
 χ(Ī, T/W, Q̄) (`new_qur_chi.png`) as an added-variable plot: for every test star, χ relative to χ(Ī, T/W) against Q̄ relative to Q̄(Ī, T/W). The two deviations correlate at +0.972 (pQCD) and +0.973 (EOS/106 with the pQCD fit), and the new relation follows the bin medians of the stars; the relation's error is 0.019 % (pQCD) and 0.018 % (EOS/106, offset +0.014 %) against 0.14 / 0.16 % without Q̄. Slices at fixed Ī and T/W cannot show this: there the EOS moves Q̄ by only a fraction of a per cent, less than any usable slice width (a first version with such slices was misleading and was replaced).
+
+## 25. QURs with measurable inputs only (2026-11-21)
+
+User: T/W is not a sensible input (it is not measured; through W = M_p + T − M it carries the proper mass, an interior quantity). The engine was rerun with only measurable quantities allowed as inputs (`engine --inputs measurable`): C = M/R_e, σ = Ω²R_e³/M (mass, radius, spin frequency), χ = J/M², Ī and Q̄; anything may be the dependent, so T/W, M₀/M and the axis ratios appear only as outputs. pQCD 166 relations (no R_pc yet), EOS/106 190; 15–19 min each, formulas 8 min each (iboga/itp). Catalog **`QURS_measurable.md`** (short formulas; equivalent input sets merged, since any three of C, σ, χ, Ī carry the same information); data `reports/phase7/round3/{engine,formulas}/meas_*`.
+
+- **Selection** (below 1 %, 3× tighter than every subset): 50 pQCD and 65 EOS/106 relations, after merging equivalent input sets 35 and 49.
+- **The useful ones** (best fit = the engine's; robust σ, pQCD / EOS/106):
+
+| relation | best fit | short formula (terms) | precise formula (terms) | other family |
+|---|---|---|---|---|
+| pulse-profile axis ratio R_pc(C, σ), the inputs of the published shape functions | — / 0.60 % | 1.13 % (4) | 0.70 % (8) | (no pQCD data yet) |
+| R_pc(C, σ, Ī) (= Gao et al.'s set) | — / 0.0019–0.0061 % | 0.030 % (15) | 0.009 % (40) | |
+| proper axis ratio R_p/R_e(C, σ, Ī) | 0.050 / 0.036 % | 0.088 / 0.064 % (14–15) | 0.061 / 0.045 % | offset ≈ 0.08–0.10 % |
+| baryon mass M₀/M(C, σ) | 0.23 / 0.22 % | 0.31 / 0.33 % (3) | 0.28 / 0.26 % | offset ≤ 0.04 % |
+| M₀/M(C, σ, Ī) | 0.020 / 0.020 % | 0.074 / 0.065 % (15) | 0.033 / 0.037 % | offset 0.08–0.10 % |
+| quadrupole Q̄(C, σ, Ī) | 0.10 / 0.077 % | 0.21 / 0.15 % (15) | 0.12 / 0.10 % | offset 0.18–0.25 % |
+| T/W(χ, Ī, Q̄) (the four-observable relation with T/W as output) | 0.030 / 0.022 % | 0.095 / 0.085 % (15) | 0.038 / 0.028 % | offset 0.03–0.07 % |
+| I–Q, Ī(χ, Q̄) | 0.24 / 0.18 % | 0.33 / 0.37 % (8–9) | 0.29 / 0.22 % | offset 0.03–0.05 % |
+
+- **What changes against the full catalog:** the shape relations lose the factor 3.6–4 that T/W gave the proper ratio (R_p/R_e: 0.036–0.050 % instead of 0.010–0.013 %), but the pulse-profile ratio needs no T/W (0.002–0.006 %). The four-observable relation survives with T/W as the output.
+- **Equivalent inputs fit differently.** (C, σ, Ī), (C, σ, χ) and (C, Ī, χ) are the same information, but a degree-8 polynomial in their logarithms reaches different scatters (R_pc: 0.0019 % in (χ, C, σ), 0.0061 % in (Ī, C, σ)): the inputs are strongly correlated and the polynomial basis is conditioned differently. The catalog keeps the most accurate form; for R_pc both numbers are at RNS's precision for this ratio.
+- **Prior art (from docs/literature.md §2.10–2.11):** Q̄ from (C, χ, Ī) is Papigkiotis et al. 2025's Eq. (17) set (max 2.32 %); the shape from (C, Ī, χ) is Gao et al.'s set (about 1 %); M₀/M of C or Ī alone is the binding-energy relation of Lattimer & Prakash and Jiang et al. New in this list are the accuracies and M₀/M(C, σ, Ī); not new as sets.
