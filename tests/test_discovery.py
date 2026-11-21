@@ -1092,3 +1092,33 @@ def test_engine_hierarchy_finds_one_eos_number_and_drops_identities(tmp_path):
     assert len((tmp_path / "o" / "relations.jsonl").read_text().splitlines()) == n
     assert engine_main(["--report", str(tmp_path / "o"), str(tmp_path / "o"), "--out", str(tmp_path / "r")]) == 0
     assert (tmp_path / "r" / "engine.md").exists()
+
+
+def test_formulas_fit_a_family_qur_and_tag_the_families(tmp_path):
+    """formulas: a relation exact in one toy family gets a short explicit formula there; in a second family whose
+    W/M is shifted by 1 % it is tagged with the first family only and the offset (0.5 % in chi) is reported."""
+    import json
+    import h5py
+    from src.discovery.formulas import main as formulas_main, select
+    fa, fb, f = tmp_path / "a.h5", tmp_path / "b.h5", tmp_path / "ab.h5"
+    _write_family(fa, 60, (0.0, 1.0), seed=1)
+    _write_family(fb, 60, (0.0, 1.0), seed=2, shift=0.01)
+    with h5py.File(fa, "r") as a, h5py.File(fb, "r") as b, h5py.File(f, "w") as g:
+        g.attrs["channel_names"] = list(a.attrs["channel_names"])
+        for k in ("frames", "valid_mask", "stable_mask", "eos_ids", "split", "eos_features"):
+            g[k] = np.concatenate([a[k][()], b[k][()]])
+        g["x"], g["u"] = a["x"][()], a["u"][()]
+        g["eos_features"].attrs["feature_names"] = list(a["eos_features"].attrs["feature_names"])
+    rel = {"subset": ["chi", "Ibar", "TW"], "dep": "chi", "inputs": ["Ibar", "TW"], "levels": [{"m": 0, "test": {"robust": 1e-6}}]}
+    for d in ("c1", "c2"):
+        (tmp_path / d).mkdir()
+        (tmp_path / d / "relations.jsonl").write_text(json.dumps(rel) + "\n")
+    assert len(select([rel])) == 1 and select([rel], max_scatter=1e-7) == []
+    assert formulas_main(["--frames", str(f), "--catalog", f"E1={tmp_path / 'c1'}", f"E2={tmp_path / 'c2'}", "--u-min", "0.2",
+                          "--workers", "1", "--out", str(tmp_path / "o")]) == 0
+    F = {x["family"]: x for x in json.loads((tmp_path / "o" / "formulas.json").read_text())["formulas"] if x}
+    e1 = F["E1"]
+    assert e1["test"]["max"] < 1e-4 and e1["n_terms"] < e1["pool"] and e1["tags"] == ["E1"]
+    assert abs(abs(e1["other"]["E2"]["bias"]) - 0.005) < 1e-3                  # chi = sqrt(2 Ibar T/W W/M)
+    md = (tmp_path / "o" / "QURS.md").read_text()
+    assert "ℓ_Ī = ln(Ī /" in md and "| term | a |" in md
