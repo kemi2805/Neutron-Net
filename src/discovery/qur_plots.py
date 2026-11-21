@@ -154,7 +154,11 @@ def residuals(formulas, out):
         ax.axhline(0, color=TEXT2, lw=0.8)
         ax.set_xlabel(F1.SYMBOL[x_name], color=TEXT, fontsize=9)
         if drawn and f["charts"][f["inputs"].index(x_name)] == "log":
+            from matplotlib.ticker import LogLocator, NullFormatter, ScalarFormatter
             ax.set_xscale("log")
+            ax.xaxis.set_major_locator(LogLocator(base=10, subs=(1.0, 2.0, 5.0)))
+            ax.xaxis.set_major_formatter(ScalarFormatter())
+            ax.xaxis.set_minor_formatter(NullFormatter())
         ax.set_ylabel("formula − RNS (%)", color=TEXT, fontsize=8)
         ax.set_title(f"{name(f)}\n{f['n_terms']} terms, robust {100 * f['test']['robust']:.3g} %", color=TEXT,
                      fontsize=8.5, loc="left")
