@@ -8,8 +8,8 @@ new_qur_rpre.png, two columns (pQCD stars | EOS/106 stars), both with the relati
   top     for the stars with C = c +- dc: R_p/R_e relative to the two-input relation R_p/R_e(C, T/W), against T/W,
           coloured by Ibar (the EOS spread that C and T/W leave); curves: the new relation at that C and three values
           of Ibar, relative to the same two-input relation. The stars follow the curve of their colour.
-          The curves are drawn only where stars with that Ibar exist (bins of 0.04 in ln T/W with >= 3 such stars,
-          at the bins' median C), so a polynomial is never shown off the stars' manifold.
+          The curves are drawn only where stars with that Ibar exist (per grid row of the slice with >= 3 such
+          stars, at the row's median C), so a polynomial is never shown off the stars' manifold.
   bottom  relation − RNS (%) for all test stars of the family, against T/W, coloured by Ibar; with the scatter of the
           two-input relation R_p/R_e(C, T/W) for comparison.
 The relation is the degree-8 polynomial in (ln C, ln Ibar, ln T/W) fitted on the pQCD train EOSs (the best fit; the
@@ -49,6 +49,25 @@ def stars(data, lny, base, names, split, family, max_rows=0, seed=0):
         sel = np.random.default_rng(seed).choice(len(k), max_rows, replace=False)
         k, ix, iu = k[sel], ix[sel], iu[sel]
     return {n: lny[n][idx[k], ix, iu] for n in names}
+
+
+def row_groups(lx, gap=0.01, width=0.06):
+    """Group values of ln x: split where sorted neighbours are more than `gap` apart (the grid rows of a slice), and cut
+    groups wider than `width` into equal parts. Returns a group label per value."""
+    o = np.argsort(lx)
+    s = lx[o]
+    lab = np.concatenate([[0], np.cumsum(np.diff(s) > gap)])
+    out = np.empty(len(s), int)
+    n = 0
+    for g in np.unique(lab):
+        m = lab == g
+        parts = max(1, int(np.ceil((s[m].max() - s[m].min()) / width)))
+        sub = np.minimum(((s[m] - s[m].min()) / width).astype(int), parts - 1) if parts > 1 else np.zeros(m.sum(), int)
+        out[m] = n + sub
+        n += parts
+    res = np.empty(len(lx), int)
+    res[o] = out
+    return res
 
 
 def style(ax):
@@ -174,12 +193,12 @@ def draw(data, lny, base, spec, out):
             near = band & (np.abs(np.log(E / ev)) < 0.03)
             if near.sum() < 20:
                 continue
-            # evaluate the relation only where stars with this value of the extra member exist: in bins of ln x
-            # (width 0.04) holding at least 3 such stars, at the bin's median slice value and x (no curve between grid
-            # rows or outside the stars' range, where a polynomial in three inputs is unconstrained)
+            # evaluate the relation only where stars with this value of the extra member exist: per group of stars in
+            # ln x (one grid row at fixed C; see row_groups) holding at least 3 such stars, at the group's median slice
+            # value and x (no curve between grid rows or outside the stars' range, where a polynomial in three inputs is
+            # unconstrained)
             lx, ls_ = te[xname][near], te[sname][near]
-            edges = np.arange(lx.min(), lx.max() + 0.04, 0.04)
-            k = np.digitize(lx, edges)
+            k = row_groups(lx)
             pts = [(np.median(ls_[k == b]), np.median(lx[k == b])) for b in np.unique(k) if (k == b).sum() >= 3]
             if len(pts) < 2:
                 continue

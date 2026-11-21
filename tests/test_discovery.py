@@ -1252,3 +1252,15 @@ def test_qur_plots_measurable_lookup_merges_equivalent_inputs():
     finally:
         QP._SET.update(old)
     assert QP.find(F, "pqcd", "Rpc", ("C", "sigma", "Ibar"))["shown_inputs"] == ["Ibar", "C", "sigma"]
+
+
+def test_row_groups_keeps_grid_rows_together():
+    """qur_new_plot.row_groups: stars of one grid row (values closer than the gap) form one group; separated rows form
+    separate groups; a wide continuous range is cut into parts no wider than `width`."""
+    from src.discovery.qur_new_plot import row_groups
+    rows = np.log(np.r_[0.17 + np.linspace(0, 1e-3, 6), np.full(4, 0.19), np.full(3, 0.22)])
+    g = row_groups(rows[::-1].copy())[::-1]
+    assert len(np.unique(g)) == 3 and len(np.unique(g[:6])) == 1
+    wide = np.linspace(0.0, 0.3, 300)
+    gw = row_groups(wide)
+    assert all(np.ptp(wide[gw == k]) <= 0.06 + 1e-12 for k in np.unique(gw)) and len(np.unique(gw)) == 5
