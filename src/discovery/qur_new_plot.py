@@ -1,6 +1,6 @@
 """New QURs drawn as functions (PHASE7 §24.4): R_p/R_e(C, Ibar, T/W) and chi(Ibar, T/W, Qbar).
 
-    python -m src.discovery.qur_new_plot --frames THREE_FAMILY.h5 --out DIR [--which rpre chi]
+    python -m src.discovery.qur_new_plot --frames THREE_FAMILY.h5 --out DIR [--which rpre chi rpc tw]
 
 Each figure is drawn the same way; for the shape relation (new_qur_rpre.png):
 
@@ -16,6 +16,9 @@ For chi(Ibar, T/W, Qbar) (new_qur_chi.png) the top panels are an added-variable 
 to the two-input relation chi(Ibar, T/W) against Qbar relative to what Ibar and T/W predict for it (Qbar(Ibar, T/W)),
 coloured by T/W; the line is what the new relation predicts for the same stars (bin medians). At fixed Ibar and T/W
 the EOS moves Qbar by a fraction of a per cent, so slices in Ibar and T/W cannot show it.
+With measurable inputs only (QURS_measurable.md, PHASE7 §25): rpc draws the pulse-profile axis ratio R_pc(C, sigma, Ibar)
+like rpre (stars at C = 0.20, against sigma, relative to R_pc(C, sigma)); tw draws T/W(chi, Ibar, Qbar) like chi (added
+variable: T/W relative to T/W(chi, Ibar) against Qbar relative to Qbar(chi, Ibar)). Default: rpre and chi.
 """
 from __future__ import annotations
 
@@ -64,8 +67,14 @@ SPECS = {
     "chi": {"dep": "chi", "base": ("Ibar", "TW"), "extra": "Qbar", "slice": ("Ibar", 8.0, 0.02, "rel"),
             "added": True, "fname": "new_qur_chi", "ylim": 0.15,
             "title": "New QUR: χ(Ī, T/W, Q̄). The quadrupole explains the EOS spread that Ī and T/W leave"},
+    "rpc": {"dep": "Rpc", "base": ("C", "sigma"), "extra": "Ibar", "slice": ("C", 0.20, 0.004, "abs"),
+            "fname": "meas_qur_rpc", "ylim": 0.25,
+            "title": "Measurable inputs: pulse-profile axis ratio R_pc(C, σ, Ī). Ī explains the EOS spread that C and σ leave"},
+    "tw": {"dep": "TW", "base": ("chi", "Ibar"), "extra": "Qbar", "slice": ("Ibar", 8.0, 0.02, "rel"),
+           "added": True, "fname": "meas_qur_tw", "ylim": 0.15,
+           "title": "Measurable inputs: T/W(χ, Ī, Q̄). The quadrupole explains the EOS spread that χ and Ī leave"},
 }
-LABEL = {"Rp_Re": "R_p/R_e", "chi": "χ", "Ibar": "Ī", "TW": "T/W", "C": "C", "Qbar": "Q̄"}
+LABEL = {"Rp_Re": "R_p/R_e", "chi": "χ", "Ibar": "Ī", "TW": "T/W", "C": "C", "Qbar": "Q̄", "Rpc": "R_pc", "sigma": "σ"}
 
 
 def draw(data, lny, base, spec, out):
@@ -215,12 +224,15 @@ def draw(data, lny, base, spec, out):
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--frames", required=True)
-    ap.add_argument("--which", nargs="+", default=list(SPECS), choices=list(SPECS))
+    ap.add_argument("--which", nargs="+", default=["rpre", "chi"], choices=list(SPECS))
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
     import matplotlib
     matplotlib.use("Agg")
     data, lny, base = load(a.frames, 0.45)
+    if any(SPECS[w]["dep"] == "Rpc" or "Rpc" in SPECS[w]["base"] for w in a.which):
+        from src.discovery.shape_relations import add_circ_logs
+        add_circ_logs(lny, data)
     a.out.mkdir(parents=True, exist_ok=True)
     for w in a.which:
         res = draw(data, lny, base, SPECS[w], a.out)

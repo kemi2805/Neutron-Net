@@ -1198,6 +1198,11 @@ def test_qur_showcase_runs_on_two_toy_families(tmp_path):
     assert {p.name for p in (tmp_path / "o").glob("*.png")} == {"interesting.png", "nicer.png"}
     res = json.loads((tmp_path / "o" / "showcase.json").read_text())
     assert set(res["nicer"]["pulsars"]) == {"J0437−4715", "J0030+0451", "J0740+6620", "J1231−1411"}
+    # measurable inputs only: pQCD fits scored on both families, NICER figure with one row per family
+    assert show_main(["--frames", str(f), "--out", str(tmp_path / "m"), "--set", "measurable"]) == 0
+    assert {p.name for p in (tmp_path / "m").glob("*.png")} == {"interesting.png", "nicer.png"}
+    res = json.loads((tmp_path / "m" / "showcase.json").read_text())
+    assert {"pqcd", "eos106", "pulsars"} <= set(res["nicer"]) and set(res["interesting"]) == {"a", "b", "c", "d"}
 
 
 def test_qur_function_plots_on_toy_formulas(tmp_path):
@@ -1226,3 +1231,24 @@ def test_qur_function_plots_on_toy_formulas(tmp_path):
     (tmp_path / "s.json").write_text(json.dumps({"meta": {}, "formulas": F}))
     assert fplots_main(["--frames", str(f), "--short", str(tmp_path / "s.json"), "--out", str(tmp_path / "o")]) == 0
     assert {p.name for p in (tmp_path / "o").glob("*.png")} == {"m0m_vs_C.png", "chi_vs_TW.png", "iq.png"}
+    F.append(rec("pqcd", "TW", ("chi", "Ibar"), ["log", "log"]))
+    (tmp_path / "s.json").write_text(json.dumps({"meta": {}, "formulas": F}))
+    assert fplots_main(["--frames", str(f), "--short", str(tmp_path / "s.json"), "--out", str(tmp_path / "m"),
+                        "--set", "measurable"]) == 0
+    assert {p.name for p in (tmp_path / "m").glob("*.png")} == {"m0m_vs_C.png", "tw_vs_chi.png", "iq.png"}
+
+
+def test_qur_plots_measurable_lookup_merges_equivalent_inputs():
+    """qur_plots --set measurable: a headline input set stands for every equivalent one (any three of C, sigma, chi,
+    Ibar) and the most accurate formula is drawn; a set with other information is not taken."""
+    import src.discovery.qur_plots as QP
+    rec = lambda ins, r: {"family": "pqcd", "dep": "Rpc", "shown_inputs": list(ins), "test": {"robust": r}}  # noqa: E731
+    F = [rec(("Ibar", "C", "sigma"), 6e-5), rec(("chi", "C", "sigma"), 2e-5), rec(("chi", "C", "Qbar"), 1e-5)]
+    old = dict(QP._SET)
+    try:
+        QP._SET.update(headline=QP.HEADLINE_MEAS, equivalent=True)
+        assert QP.find(F, "pqcd", "Rpc", ("C", "sigma", "Ibar"))["shown_inputs"] == ["chi", "C", "sigma"]
+        assert QP.find(F, "pqcd", "Rpc", ("C", "sigma")) is None
+    finally:
+        QP._SET.update(old)
+    assert QP.find(F, "pqcd", "Rpc", ("C", "sigma", "Ibar"))["shown_inputs"] == ["Ibar", "C", "sigma"]

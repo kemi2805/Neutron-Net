@@ -1,10 +1,13 @@
 """Three QURs drawn as functions, with the RNS stars they describe (PHASE7 §24.3).
 
-    python -m src.discovery.qur_function_plots --frames THREE_FAMILY.h5 --short DIR/short_formulas.json --out DIR
+    python -m src.discovery.qur_function_plots --frames THREE_FAMILY.h5 --short DIR/short_formulas.json --out DIR [--set measurable]
 
   m0m_vs_C.png   M0/M against C: the formula of each family (QURS.md) and the test stars of both families.
   chi_vs_TW.png  chi against T/W at fixed Ibar (slices of +-2 %): the pQCD formula chi(Ibar, T/W) and the pQCD stars.
   iq.png         Ibar against Qbar at fixed chi (slices of +-0.01): the pQCD formula Ibar(chi, Qbar) and the pQCD stars.
+With --set measurable (catalog QURS_measurable.md, PHASE7 §25) chi_vs_TW.png is replaced by
+  tw_vs_chi.png  T/W against chi at fixed Ibar (slices of +-2 %): the pQCD formula T/W(chi, Ibar), the same relation with
+                 T/W as the output, so that every input is measurable.
 Each figure has a lower panel with formula − RNS in %. Test EOSs, stable stars with u >= 0.45.
 """
 from __future__ import annotations
@@ -147,6 +150,8 @@ def main(argv=None) -> int:
     ap.add_argument("--frames", required=True)
     ap.add_argument("--short", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--set", choices=("full", "measurable"), default="full",
+                    help="measurable: T/W only as an output (the relation T/W(chi, Ibar) instead of chi(Ibar, T/W))")
     a = ap.parse_args(argv)
     import matplotlib
     matplotlib.use("Agg")
@@ -156,8 +161,12 @@ def main(argv=None) -> int:
     a.out.mkdir(parents=True, exist_ok=True)
     labels = {"chi": "χ = J/M²", "Ibar": "Ī = I/M³", "TW": "T/W", "Qbar": "Q̄", "M0_M": "M₀/M", "C": "C"}
     m0m_vs_c(F, a.out)
-    sliced(F, a.out, "chi", ("Ibar", "TW"), "Ibar", (6, 8, 12, 20), 0.02, "TW", "chi_vs_TW.png",
-           "Spin χ against T/W at fixed Ī (the binding-energy relation W/M(Ī, χ))", True, False, labels)
+    if a.set == "measurable":
+        sliced(F, a.out, "TW", ("chi", "Ibar"), "Ibar", (6, 8, 12, 20), 0.02, "chi", "tw_vs_chi.png",
+               "T/W against spin χ at fixed Ī (the binding-energy relation W/M(Ī, χ), T/W as the output)", True, True, labels)
+    else:
+        sliced(F, a.out, "chi", ("Ibar", "TW"), "Ibar", (6, 8, 12, 20), 0.02, "TW", "chi_vs_TW.png",
+               "Spin χ against T/W at fixed Ī (the binding-energy relation W/M(Ī, χ))", True, False, labels)
     sliced(F, a.out, "Ibar", ("chi", "Qbar"), "chi", (0.35, 0.5, 0.65, 0.75), 0.01, "Qbar", "iq.png",
            "I–Q: Ī against Q̄ at fixed spin χ", True, True, labels)
     print("wrote", sorted(p.name for p in a.out.glob("*.png")))

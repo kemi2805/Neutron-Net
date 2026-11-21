@@ -1,12 +1,14 @@
 """Plots of the family QUR catalog (PHASE7 §24.1): overview, accuracy against formula length, residuals by family.
 
-    python -m src.discovery.qur_plots --frames THREE_FAMILY.h5 --short DIR/short_formulas.json --out DIR
+    python -m src.discovery.qur_plots --frames THREE_FAMILY.h5 --short DIR/short_formulas.json --out DIR [--set measurable]
 
   overview.png    every QUR: scatter of its short formula against its number of terms, per family; filled markers
                   hold in both families, open ones in their own only.
   pareto.png      accuracy against the number of terms for the headline relations (best variable chart per count).
   residuals.png   the headline relations' short formulas on the test stars: median and 1st-99th percentile of the
                   relative error in bins of the first input, own family and the other family (the offset).
+--set measurable takes the headline relations of QURS_measurable.md (inputs C, sigma, chi, Ibar, Qbar only); there an
+input set stands for all equivalent ones (any three of C, sigma, chi, Ibar) and the most accurate formula is drawn.
 """
 from __future__ import annotations
 
@@ -28,6 +30,11 @@ HEADLINE = [("pqcd", "chi", ("Ibar", "TW", "Qbar")), ("pqcd", "Rp_Re", ("Ibar", 
             ("pqcd", "chi", ("Ibar", "TW")), ("pqcd", "Ibar", ("chi", "Qbar")), ("pqcd", "M0_M", ("Ibar",)),
             ("pqcd", "M0_M", ("chi", "Ibar", "TW", "C")), ("pqcd", "M0_M", ("Rp_Re", "C")),
             ("eos106", "Rpc", ("Rp_Re", "C"))]
+HEADLINE_MEAS = [("pqcd", "Rpc", ("C", "sigma", "chi")), ("pqcd", "TW", ("chi", "Ibar", "Qbar")),
+                 ("pqcd", "M0_M", ("C", "sigma", "Ibar")), ("pqcd", "Rp_Re", ("C", "sigma", "chi")),
+                 ("pqcd", "Qbar", ("C", "sigma", "Ibar")), ("pqcd", "Ibar", ("chi", "Qbar")),
+                 ("pqcd", "Rpc", ("C", "sigma")), ("pqcd", "M0_M", ("C",))]
+_SET = {"headline": HEADLINE, "equivalent": False}
 
 
 def style(ax):
@@ -47,6 +54,11 @@ def name(f, shown=True):
 
 
 def find(formulas, fam, dep, ins):
+    if _SET["equivalent"]:
+        from src.discovery.short_formulas import same_span
+        G = [f for f in formulas if f and f["family"] == fam and f["dep"] == dep
+             and len(f["shown_inputs"]) == len(ins) and same_span(f["shown_inputs"], ins)]
+        return min(G, key=lambda f: f["test"]["robust"]) if G else None
     for f in formulas:
         if f and f["family"] == fam and f["dep"] == dep and set(f["shown_inputs"]) == set(ins):
             return f
@@ -84,7 +96,7 @@ def pareto(formulas, out):
     fig, ax = plt.subplots(figsize=(7.5, 4.6), facecolor=SURFACE)
     style(ax)
     j = 0
-    for fam, dep, ins in HEADLINE:
+    for fam, dep, ins in _SET["headline"]:
         f = find(formulas, fam, dep, ins)
         if f is None or j >= len(SERIES):
             continue
@@ -121,7 +133,7 @@ def binned(x, r, bins=18):
 
 def residuals(formulas, out):
     import matplotlib.pyplot as plt
-    rows = [find(formulas, *h) for h in HEADLINE]
+    rows = [find(formulas, *h) for h in _SET["headline"]]
     rows = [f for f in rows if f]
     if not rows:
         return
@@ -178,7 +190,10 @@ def main(argv=None) -> int:
     ap.add_argument("--short", type=Path, required=True)
     ap.add_argument("--u-min", type=float, default=0.45)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--set", choices=("full", "measurable"), default="full")
     a = ap.parse_args(argv)
+    if a.set == "measurable":
+        _SET.update(headline=HEADLINE_MEAS, equivalent=True)
     import matplotlib
     matplotlib.use("Agg")
     from src.discovery.shape_relations import add_circ_logs
