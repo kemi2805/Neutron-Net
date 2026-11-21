@@ -12,8 +12,10 @@ new_qur_rpre.png, two columns (pQCD stars | EOS/106 stars), both with the relati
           two-input relation R_p/R_e(C, T/W) for comparison.
 The relation is the degree-8 polynomial in (ln C, ln Ibar, ln T/W) fitted on the pQCD train EOSs (the best fit; the
 40-term formula in QURS_precise.md agrees with it to about 0.03 %). Stable stars, u >= 0.45.
-For chi(Ibar, T/W, Qbar) (new_qur_chi.png) the slice is Ibar = 8 +- 2 %, the colour Qbar, and the two-input relation
-chi(Ibar, T/W), the binding-energy relation W/M(Ibar, chi).
+For chi(Ibar, T/W, Qbar) (new_qur_chi.png) the top panels are an added-variable plot: for every test star, chi relative
+to the two-input relation chi(Ibar, T/W) against Qbar relative to what Ibar and T/W predict for it (Qbar(Ibar, T/W)),
+coloured by T/W; the line is what the new relation predicts for the same stars (bin medians). At fixed Ibar and T/W
+the EOS moves Qbar by a fraction of a per cent, so slices in Ibar and T/W cannot show it.
 """
 from __future__ import annotations
 
@@ -60,7 +62,7 @@ SPECS = {
              "fname": "new_qur_rpre", "ylim": 0.25,
              "title": "New QUR: R_p/R_e(C, Ī, T/W). Ī explains the EOS spread that compactness and T/W leave"},
     "chi": {"dep": "chi", "base": ("Ibar", "TW"), "extra": "Qbar", "slice": ("Ibar", 8.0, 0.02, "rel"),
-            "boxes": ("TW", (0.04, 0.07, 0.11), 0.03), "fname": "new_qur_chi", "ylim": 0.15,
+            "added": True, "fname": "new_qur_chi", "ylim": 0.15,
             "title": "New QUR: χ(Ī, T/W, Q̄). The quadrupole explains the EOS spread that Ī and T/W leave"},
 }
 LABEL = {"Rp_Re": "R_p/R_e", "chi": "χ", "Ibar": "Ī", "TW": "T/W", "C": "C", "Qbar": "Q̄"}
@@ -87,7 +89,10 @@ def draw(data, lny, base, spec, out):
     te0 = stars(data, lny, base, names, "test", "pqcd")
     norm = LogNorm(*np.quantile(np.exp(te0[ex][in_band(te0)]), [0.01, 0.99]))
     band_txt = f"{LABEL[sname]} = {sval:g} ± {swid:g}" if smode == "abs" else f"{LABEL[sname]} = {sval:g} ± {100 * swid:g} %"
-    fig, axes = plt.subplots(2, 2, figsize=(12, 7.4), facecolor=SURFACE, sharex=False if spec.get("boxes") else "col",
+    _Pex = []
+    norm_cb = None
+    fig, axes = plt.subplots(2, 2, figsize=(12, 7.4), facecolor=SURFACE,
+                             sharex=False if (spec.get("boxes") or spec.get("added")) else "col",
                              gridspec_kw={"height_ratios": [3, 1.3]})
     res = {"spec": {k: v for k, v in spec.items() if k != "title"}}
     for col, fam in enumerate(("pqcd", "eos106")):
@@ -100,7 +105,36 @@ def draw(data, lny, base, spec, out):
         o = np.argsort(E[band])[::-1]
         Y2 = np.exp(P2.predict(np.column_stack([te[n][band] for n in b2])))
         dev = 100 * (Y[band] / Y2 - 1)
-        if spec.get("boxes"):
+        if spec.get("added"):
+            Pex = _Pex[0] if _Pex else None
+            if Pex is None:
+                Pex = Polynomial(12).fit(np.column_stack([tr[n] for n in b2]), tr[ex])
+                _Pex.append(Pex)
+            Xb = np.column_stack([te[n] for n in b2])
+            xd = 100 * np.expm1(te[ex] - Pex.predict(Xb))
+            yd = 100 * np.expm1(te[dep] - P2.predict(Xb))
+            pr = 100 * np.expm1(P3.predict(np.column_stack([te[n] for n in ins])) - P2.predict(Xb))
+            nrm = LogNorm(*np.quantile(X, [0.01, 0.99]))
+            sel = np.random.default_rng(1).choice(len(xd), min(len(xd), 25000), replace=False)
+            sc = ax.scatter(xd[sel], yd[sel], c=X[sel], cmap=cmap, norm=nrm, s=3, lw=0, alpha=0.6)
+            qx = np.quantile(xd, np.linspace(0.005, 0.995, 26))
+            xm, ym, pm = [], [], []
+            for lo_, hi_ in zip(qx[:-1], qx[1:]):
+                m = (xd >= lo_) & (xd < hi_)
+                if m.sum() > 50:
+                    xm.append(np.median(xd[m]))
+                    ym.append(np.median(yd[m]))
+                    pm.append(np.median(pr[m]))
+            ax.plot(xm, pm, color="#eb6834", lw=2.4, label="new relation (bin medians)", zorder=4,
+                    path_effects=[pe.Stroke(linewidth=4, foreground=SURFACE), pe.Normal()])
+            ax.scatter(xm, ym, color=TEXT, s=16, zorder=5, label="RNS stars (bin medians)")
+            cc = float(np.corrcoef(xd, yd)[0, 1])
+            ax.text(0.99, 0.03, f"correlation {cc:+.3f}", transform=ax.transAxes, ha="right", fontsize=8, color=TEXT2)
+            ax.set_xlabel(f"{LABEL[ex]} relative to {LABEL[ex]}({', '.join(LABEL[n] for n in b2)}) (%)", color=TEXT, fontsize=9)
+            ax.axvline(0, color=TEXT2, lw=0.8)
+            norm_cb = nrm
+            res.setdefault("added", {})[fam] = {"corr": cc}
+        elif spec.get("boxes"):
             # the extra member as the x axis, at fixed slice and fixed values of the other input (on the stars' manifold)
             bname, bvals, bwid = spec["boxes"]
             ramp = ["#9cc3ef", "#2a78d6", "#18508f"]
@@ -124,7 +158,7 @@ def draw(data, lny, base, spec, out):
             sc = None
         else:
             sc = ax.scatter(X[band][o], dev[o], c=E[band][o], cmap=cmap, norm=norm, s=6, lw=0)
-        for q in ((0.1, 0.5, 0.9) if not spec.get("boxes") else ()):
+        for q in ((0.1, 0.5, 0.9) if not (spec.get("boxes") or spec.get("added")) else ()):
             ev = float(np.quantile(E[band], q))
             near = band & (np.abs(np.log(E / ev)) < 0.03)
             if near.sum() < 20:
@@ -134,17 +168,21 @@ def draw(data, lny, base, spec, out):
             curve = P3.predict(np.column_stack([vals[n] for n in ins])) - P2.predict(np.column_stack([vals[n] for n in b2]))
             ax.plot(xg, 100 * np.expm1(curve), color=cmap(norm(ev)), lw=2.4,
                     path_effects=[pe.Stroke(linewidth=4, foreground=SURFACE), pe.Normal()], label=f"{LABEL[ex]} = {ev:.3g}")
-        ax.set_title(f"{FAM[fam]} test stars with {band_txt}" + ("" if fam == "pqcd" else " (relation fitted on pQCD)"),
-                     color=TEXT, fontsize=9.5, loc="left")
+        ttl = f"all {FAM[fam]} test stars" if spec.get("added") else f"{FAM[fam]} test stars with {band_txt}"
+        ax.set_title(ttl + ("" if fam == "pqcd" else " (relation fitted on pQCD)"), color=TEXT, fontsize=9.5, loc="left")
         ax.axhline(0, color=TEXT2, lw=0.8)
         two = f"{LABEL[dep]}({', '.join(LABEL[n] for n in b2)})"
         ax.set_ylabel(f"{LABEL[dep]} relative to {two} (%)", color=TEXT, fontsize=9)
-        ax.legend(fontsize=8, frameon=False, loc="best", title=f"new relation at {LABEL[sname]} = {sval:g} and",
-                  title_fontsize=8)
+        if spec.get("added"):
+            ax.legend(fontsize=8, frameon=False, loc="upper left")
+        else:
+            ax.legend(fontsize=8, frameon=False, loc="best", title=f"new relation at {LABEL[sname]} = {sval:g} and",
+                      title_fontsize=8)
         r3 = np.expm1(P3.predict(np.column_stack([te[n] for n in ins])) - te[dep])
         r2 = np.expm1(P2.predict(np.column_stack([te[n] for n in b2])) - te[dep])
         sel = np.random.default_rng(0).choice(len(r3), min(len(r3), 30000), replace=False)
-        rx.scatter(X[sel], 100 * r3[sel], c=E[sel], cmap=cmap, norm=norm, s=2, lw=0, alpha=0.6)
+        rx.scatter(X[sel], 100 * r3[sel], c=(X[sel] if spec.get("added") else E[sel]), cmap=cmap,
+                   norm=(norm_cb if spec.get("added") else norm), s=2, lw=0, alpha=0.6)
         rx.axhline(0, color=TEXT2, lw=0.8)
         rx.set_ylim(-spec["ylim"], spec["ylim"])
         rx.set_xlabel(LABEL[xname], color=TEXT, fontsize=9)
@@ -155,7 +193,7 @@ def draw(data, lny, base, spec, out):
                 f"P99 {100 * s3[2]:.2f} %\nwithout {LABEL[ex]}, {two}: robust {100 * s2:.2f} %",
                 transform=rx.transAxes, va="top", fontsize=7.5, color=TEXT2)
         res[fam] = {"robust": s3[0], "offset": s3[1], "p99": s3[2], "two_input_robust": s2, "band_stars": int(band.sum())}
-        for x in ((ax, rx) if not spec.get("boxes") else (rx,)):
+        for x in ((ax, rx) if not (spec.get("boxes") or spec.get("added")) else (rx,)):
             x.set_xscale("log")
             x.xaxis.set_major_locator(LogLocator(base=10, subs=(1.0, 2.0, 5.0)))
             x.xaxis.set_major_formatter(ScalarFormatter())
@@ -163,7 +201,7 @@ def draw(data, lny, base, spec, out):
     import matplotlib.cm as cm
     cb = fig.colorbar(sc if sc is not None else cm.ScalarMappable(norm=norm, cmap=cmap),
                       ax=(axes[0, :] if sc is not None else axes[1, :]).tolist(), pad=0.01, fraction=0.03)
-    cb.set_label(LABEL[ex], color=TEXT, fontsize=9)
+    cb.set_label(LABEL[xname] if spec.get("added") else LABEL[ex], color=TEXT, fontsize=9)
     cb.ax.tick_params(labelsize=8, colors=TEXT2)
     cb.ax.yaxis.set_major_formatter(ScalarFormatter())
     cb.ax.yaxis.set_minor_formatter(NullFormatter())
