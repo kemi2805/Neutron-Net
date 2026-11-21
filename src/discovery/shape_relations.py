@@ -44,7 +44,82 @@ FORMS = {
     # Gao, Shao & Steinhoff 2023, Eq. (12): inputs (spin variable, Ibar), 16 coefficients
     "GSS23": lambda v: np.column_stack([v[0] ** i * np.log(v[1]) ** j for i in range(4) for j in range(4)]),
 }
-RATIOS = ("Rp_Re", "rr")            # dependents that are axis ratios (proper, coordinate)
+RATIOS = ("Rp_Re", "rr", "Rpc")     # dependents that are axis ratios (proper, coordinate, circumferential-type)
+
+# Published shape functions with their own coefficients, for the circumferential-type ratio R(mu=1)/R(mu=0)
+# (frames channel Rp_circ_over_Re, RNS -p 5 column 37). C = M/R_e, sigma = Omega^2 R_e^3 / M (G = c = 1).
+# Papigkiotis, Vardakas, Likas & Stergioulas 2025 (arXiv:2501.18544v1): Eq. (25), Table 4, R_p/R_e =
+# sum A_nm C^n sigma^m (n with C, m with sigma); Eq. (26), Table 6, e = sqrt(1 - (R_p/R_e)^2) = sum B_nm C^n sigma^m.
+# Quoted: Eq. (25) max 2.79 % for 0.0876 <= C <= 0.3095, sigma <= 0.961 (0.96 % for sigma <= 0.25); Eq. (26) max
+# 4.57 % in e for 0.0876 <= C <= 0.3075, 0.0328 <= sigma <= 0.9612.
+PVLS25_A = {(0, 0): 0.942328, (0, 1): -0.617711, (0, 2): 0.544639, (0, 3): -0.440968, (0, 4): 0.196118,
+            (1, 0): 1.296632, (1, 1): -1.458921, (1, 2): -0.226904, (1, 3): 0.527775,
+            (2, 0): -10.45611, (2, 1): 8.668382, (2, 2): -2.506686, (3, 0): 36.131881, (3, 1): -7.524662,
+            (4, 0): -45.301523}
+PVLS25_B = {(0, 0): 0.182561, (0, 1): 3.042299, (0, 2): -8.712805, (0, 3): 15.471220, (0, 4): -13.854751,
+            (0, 5): 4.714505, (1, 0): -1.525336, (1, 1): -1.332937, (1, 2): 2.754990, (1, 3): -6.446261,
+            (1, 4): 4.848852, (2, 0): 14.900646, (2, 1): 9.197133, (2, 2): 8.083461, (2, 3): -9.033159,
+            (3, 0): -67.794879, (3, 1): -57.474308, (3, 2): 12.934989, (4, 0): 137.191421, (4, 1): 68.05573,
+            (5, 0): -99.173163}
+# AlGendy & Morsink 2014, Eqs. (20)-(21), Table 1: R_p/R_e = 1 + sigma (-0.788 + 1.030 C), fitted for sigma <= 0.1.
+AM14 = (-0.788, 1.030)
+
+
+def published_circ(C, s):
+    """The published circumferential-type axis ratio of each form at (C, sigma)."""
+    rA = sum(a * C ** n * s ** m for (n, m), a in PVLS25_A.items())
+    e = sum(b * C ** n * s ** m for (n, m), b in PVLS25_B.items())
+    rB = np.sqrt(np.clip(1 - e ** 2, 0, None))
+    return {"PVLS25 Eq. (25)": rA, "PVLS25 Eq. (26), from e": rB, "AlGendy & Morsink 2014": 1 + s * (AM14[0] + AM14[1] * C)}
+
+
+PUBLISHED_REGIONS = {   # (form, region): mask from (C, sigma)
+    "all stars": lambda C, s: np.ones_like(C, bool),
+    "their range": lambda C, s: (C >= 0.0876) & (C <= 0.3095) & (s <= 0.961),
+    "sigma <= 0.25": lambda C, s: (C >= 0.0876) & (C <= 0.3095) & (s <= 0.25),
+    "sigma <= 0.1": lambda C, s: (C >= 0.0876) & (C <= 0.3095) & (s <= 0.1),
+}
+
+
+def add_circ_logs(lny: dict, data) -> None:
+    """ln of the circumferential-type axis ratio, where the frames carry it (schema 4 channel Rp_circ_over_Re)."""
+    names = list(data.channel_names)
+    if "Rp_circ_over_Re" in names:
+        v = data.frames[:, names.index("Rp_circ_over_Re")].astype(float)
+        lny["Rpc"] = np.log(np.where(v > 0, v, np.nan))
+
+
+def published(data, lny, base) -> list:
+    """The published forms with their own coefficients on the test stars, by region, against the frames' Rpc."""
+    if "Rpc" not in lny:
+        return []
+    te, eos, u = stars(data, lny, base, ("Rpc", "C", "sigma"), "test", None, 0, np.random.default_rng(0))
+    C, s, true = np.exp(te["C"]), np.exp(te["sigma"]), np.exp(te["Rpc"])
+    out = []
+    for form, pred in published_circ(C, s).items():
+        for region, mfn in PUBLISHED_REGIONS.items():
+            m = mfn(C, s)
+            if form.startswith("AlGendy") and region not in ("sigma <= 0.1", "all stars"):
+                continue
+            if m.sum() < 10:
+                continue
+            row = {"form": form, "region": region, "n": int(m.sum()), "n_eos": int(len(np.unique(eos[m]))),
+                   "range": {"C": [float(C[m].min()), float(C[m].max())], "sigma": [float(s[m].min()), float(s[m].max())]}}
+            row.update(measures("Rpc", true[m], pred[m]))
+            row["bias"] = float(np.median(pred[m] / true[m] - 1))
+            out.append(row)
+    return out
+
+
+def report_published(rows) -> str:
+    p = lambda r, k, f=".3f": format(100 * r[k], f) if k in r else "—"      # noqa: E731
+    L = ["| published form, own coefficients | stars | n (EOSs) | robust | bias | P99 | max | flattening: robust | P99 | max |",
+         "|---" * 10 + "|"]
+    for r in rows:
+        L.append(f"| {r['form']} | {r['region']} | {r['n']} ({r['n_eos']}) | {p(r, 'robust')} | {p(r, 'bias', '+.3f')} | "
+                 f"{p(r, 'p99', '.2f')} | {p(r, 'max', '.2f')} | {p(r, 'flat_robust', '.2f')} | {p(r, 'flat_p99', '.1f')} | "
+                 f"{p(r, 'flat_max', '.1f')} |")
+    return "\n".join(L) + "\n"
 
 
 def build_aux(frames_path: str, runs: list, out: str) -> dict:
@@ -169,6 +244,13 @@ def todo(lny, deg, deg2, deg4):
          ("Rp_Re", ("C", "Ibar", "chi"), ("poly", deg), None), ("Rp_Re", ("C", "Ibar", "TW"), ("poly", deg), None)]
     for d in deg4:
         T += [("Rp_Re", ("C", "Ibar", "TW"), ("poly", d), None), ("Rp_Re", ("C", "Ibar", "chi", "WM"), ("poly", d), None)]
+    T += [("Rpc", ("C", "sigma"), ("poly", deg2), None), ("Rpc", ("C", "sigma"), ("form", "PVLS25"), None),
+          ("Rpc", ("C", "sigma"), ("form", "PVLS25"), ("sigma", 0.0, 0.25)),
+          ("Rpc", ("C", "chi"), ("poly", deg2), None), ("Rpc", ("C", "TW"), ("poly", deg2), None),
+          ("Rpc", ("C", "Ibar", "chi"), ("poly", deg), None), ("Rpc", ("C", "Ibar", "TW"), ("poly", deg), None),
+          ("Rpc", ("C", "Ibar", "sigma"), ("poly", deg), None)]
+    for d in deg4:
+        T += [("Rpc", ("C", "Ibar", "TW"), ("poly", d), None), ("Rpc", ("C", "Ibar", "chi", "WM"), ("poly", d), None)]
     gao = ("chi", 0.2, 0.6)
     T += [("rr", ("C", "sigma"), ("poly", deg2), None), ("rr", ("C", "sigma"), ("form", "PVLS25"), None),
           ("rr", ("C", "Ibar", "chi"), ("poly", deg), None), ("rr", ("C", "Ibar", "TW"), ("poly", deg), None),
@@ -189,7 +271,7 @@ def report(rows, frames, u_min) -> str:
     p = lambda r, k, f=".3f": format(100 * r[k], f) if k in r else "—"      # noqa: E731
     L = [f"# Shape relations: `{Path(frames).name}`, u ≥ {u_min}", "",
          "Fitted on the train EOSs, scored on the test EOSs; errors in %. Rp_Re: proper axis ratio; rr: coordinate "
-         "axis ratio r_p/r_e; Ci = M/r_e; g = e_i/(r_e Ω) and ei, the eccentricity √((r_e/r_p)² − 1) (errors of e, "
+         "axis ratio r_p/r_e; Rpc: circumferential-type axis ratio R(μ=1)/R(μ=0); Ci = M/r_e; g = e_i/(r_e Ω) and ei, the eccentricity √((r_e/r_p)² − 1) (errors of e, "
          "then of the axis ratio it implies). \"flattening\": error divided by 1 − ratio.", "",
          "| relation | model (coefficients) | stars | n test | train robust | robust | P99 | max | u < 0.7 | u ≥ 0.7 | "
          "implied ratio: robust | P99 | max | flattening: robust | P99 | max |", "|---" * 16 + "|"]
@@ -232,6 +314,7 @@ def main(argv=None) -> int:
         print(json.dumps(build_aux(a.frames, a.run, a.out), indent=1))
         return 0
     data, lny, base = load(a.frames, a.u_min)
+    add_circ_logs(lny, data)
     if a.aux:
         add_coordinate_logs(lny, data, a.aux)
     if a.c_min:
@@ -263,12 +346,16 @@ def main(argv=None) -> int:
         if r is not None:
             rows.append(r)
             print(report([r], a.frames, a.u_min).splitlines()[-1], flush=True)
+    pub = published(data, lny, base)
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out / "shape_relations.json").write_text(json.dumps({"frames": a.frames, "aux": a.aux, "u_min": a.u_min,
-                                                            "c_min": a.c_min, "rows": rows}, indent=1))
+                                                            "c_min": a.c_min, "rows": rows, "published": pub}, indent=1))
     md = report(rows, a.frames, a.u_min)
     if a.c_min:
         md = md.replace("\n", f", C ≥ {a.c_min}\n", 1)
+    if pub:
+        md += ("\nPublished shape functions with their own coefficients, circumferential-type ratio (Rpc), relative error "
+               "pred/true − 1, %:\n\n" + report_published(pub))
     (a.out / "shape_relations.md").write_text(md)
     print(md)
     return 0

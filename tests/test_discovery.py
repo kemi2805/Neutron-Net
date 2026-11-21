@@ -1008,3 +1008,41 @@ def test_shape_closed_forms_recover_an_exact_flattening_form(tmp_path):
     kinds = {r["kind"] for r in json.loads((tmp_path / "m" / "shape_closed_forms.json").read_text())["forms"]["proper_TW"]["fits"]}
     assert kinds == {"cen", "mac"}
     assert set(got) == {"1", "C", "L t"} and abs(got["1"] - 1.5) < 1e-3 and abs(got["C"] + 2.0) < 1e-2 and abs(got["L t"] - 0.3) < 1e-2
+
+
+def test_circumferential_axis_ratio_and_published_shape_functions(tmp_path):
+    """The circumferential-type ratio is read from the frames channel Rp_circ_over_Re; the published shape
+    functions are scored with their own coefficients, and a channel equal to Papigkiotis et al.'s Eq. (25)
+    is reproduced exactly; the transcribed coefficients give R_p = R_e without rotation (their check)."""
+    import json
+    import h5py
+    from src.discovery.shape_relations import main as shape_main, published_circ
+    C = np.linspace(0.0876, 0.3095, 50)
+    r0 = published_circ(C, np.zeros_like(C))
+    assert np.abs(r0["PVLS25 Eq. (25)"] - 1).max() < 3e-3 and np.abs(r0["AlGendy & Morsink 2014"] - 1).max() == 0
+    s = np.full_like(C, 0.05)
+    r = published_circ(C, s)
+    assert np.abs(r["PVLS25 Eq. (25)"] - r["AlGendy & Morsink 2014"]).max() < 2e-3          # two fits, slow rotation
+    assert np.abs(r["PVLS25 Eq. (26), from e"] - r["PVLS25 Eq. (25)"]).max() < 3e-3
+    f = tmp_path / "f.h5"
+    _write_family(f, 60, (0.0, 1.0), seed=1, qbar_noise=0.0)
+    with h5py.File(f, "r+") as h:
+        n = list(h.attrs["channel_names"])
+        F = h["frames"][()].astype(float)
+        ch = lambda c: F[:, n.index(c)]                                              # noqa: E731
+        Cs = h["eos_features"][:, 0][:, None, None] * ch("M_over_MTOV") / ch("R_e_over_RTOV")
+        with np.errstate(invalid="ignore", divide="ignore"):
+            sig = np.where(ch("I_bar") > 0, ch("chi") ** 2 / (ch("I_bar") ** 2 * Cs ** 3), 0.0)
+        rpc = np.where(ch("chi") > 0, published_circ(Cs, sig)["PVLS25 Eq. (25)"], 1.0)
+        G = np.concatenate([F, rpc[:, None]], 1).astype(np.float32)
+        del h["frames"]
+        h["frames"] = G
+        h.attrs["channel_names"] = n + ["Rp_circ_over_Re"]
+    assert shape_main(["fit", "--frames", str(f), "--deg", "3", "--deg2", "4", "--deg4", "3", "--out", str(tmp_path / "o")]) == 0
+    res = json.loads((tmp_path / "o" / "shape_relations.json").read_text())
+    pub = {(p["form"], p["region"]): p for p in res["published"]}
+    assert ("PVLS25 Eq. (25)", "all stars") in pub and pub[("PVLS25 Eq. (25)", "all stars")]["max"] < 1e-6
+    assert all(p["region"] in ("sigma <= 0.1", "all stars") for p in pub.values() if p["form"].startswith("AlGendy"))
+    rows = [x for x in res["rows"] if x["dep"] == "Rpc"]
+    assert {tuple(x["inputs"]) for x in rows} >= {("C", "sigma"), ("C", "Ibar", "chi"), ("C", "Ibar", "TW")}
+    assert "flat_robust" in rows[0] and "Published shape functions" in (tmp_path / "o" / "shape_relations.md").read_text()
