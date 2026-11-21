@@ -1160,3 +1160,37 @@ def test_short_formulas_and_plots(tmp_path):
     assert plots_main(["--frames", str(f), "--short", str(tmp_path / "v2" / "short_formulas.json"), "--u-min", "0.2",
                        "--out", str(tmp_path / "plots")]) == 0
     assert {p.name for p in (tmp_path / "plots").glob("*.png")} == {"overview.png", "pareto.png", "residuals.png"}
+
+
+def test_qur_showcase_runs_on_two_toy_families(tmp_path):
+    """qur_showcase: both figures are written from toy frames with families 'pqcd' and 'eos106' and a circumferential
+    ratio channel, and the NICER pulsars' sigma are computed (J0030: about 0.02)."""
+    import json
+    import h5py
+    from src.discovery.qur_showcase import main as show_main, sigma_of
+    from src.discovery.shape_relations import published_circ
+    assert abs(sigma_of(1.34, 12.7, 205.5) - 0.0193) < 1e-3
+    fa, fb, f = tmp_path / "a.h5", tmp_path / "b.h5", tmp_path / "ab.h5"
+    _write_family(fa, 120, (0.0, 1.0), seed=1, qbar_noise=0.0)
+    _write_family(fb, 120, (0.0, 1.0), seed=2, shift=0.01, qbar_noise=0.0)
+    with h5py.File(fa, "r") as a, h5py.File(fb, "r") as b, h5py.File(f, "w") as g:
+        n = list(a.attrs["channel_names"])
+        F = np.concatenate([a["frames"][()], b["frames"][()]]).astype(float)
+        feats = np.concatenate([a["eos_features"][()], b["eos_features"][()]])
+        ch = lambda c: F[:, n.index(c)]                                              # noqa: E731
+        Cs = feats[:, 0][:, None, None] * ch("M_over_MTOV") / ch("R_e_over_RTOV")
+        with np.errstate(invalid="ignore", divide="ignore"):
+            sig = np.where(ch("I_bar") > 0, ch("chi") ** 2 / (ch("I_bar") ** 2 * Cs ** 3), 0.0)
+        rpc = np.where(ch("chi") > 0, published_circ(Cs, sig)["PVLS25 Eq. (25)"], 1.0)
+        g["frames"] = np.concatenate([F, rpc[:, None]], 1).astype(np.float32)
+        g.attrs["channel_names"] = n + ["Rp_circ_over_Re"]
+        for k in ("valid_mask", "stable_mask", "split"):
+            g[k] = np.concatenate([a[k][()], b[k][()]])
+        g["eos_features"] = feats
+        g["eos_features"].attrs["feature_names"] = list(a["eos_features"].attrs["feature_names"])
+        g["eos_ids"] = np.array([f"pqcd_{k}" for k in range(120)] + [f"eos106_{k}" for k in range(120)], dtype="S")
+        g["x"], g["u"] = a["x"][()], a["u"][()]
+    assert show_main(["--frames", str(f), "--out", str(tmp_path / "o")]) == 0
+    assert {p.name for p in (tmp_path / "o").glob("*.png")} == {"interesting.png", "nicer.png"}
+    res = json.loads((tmp_path / "o" / "showcase.json").read_text())
+    assert set(res["nicer"]["pulsars"]) == {"J0437−4715", "J0030+0451", "J0740+6620", "J1231−1411"}
