@@ -1514,3 +1514,32 @@ For each relation (§9): the share of the leading EOS direction in the breaking 
   - The four M₀/M sets with R/R_TOV and C become 0.018–0.035 % with one EOS number that follows ε_TOV (correlation 0.85–0.88), i.e. the normalisation.
 - **Not yet claims.** Every candidate above has had check 1 only (model-free, two populations). Next: the three-family run (transfers), the RNS resolution check for the five-member sets, then the latent.
 
+### 23.1 Checks of the two five-member candidates (2026-11-21)
+
+`slurm/iboga_candidates_check.sh` (iboga37, 14 min); reports `reports/phase7/round3/candidates/`. Robust σ about the bias (bias), %; test stars inside the fitted range, 98–100 %.
+
+**Between populations** (three-family frames, u ≥ 0.45):
+
+| relation | own fit: EOS/106, pqcd_v1, pqcd_v2 | one fit for all three | EOS/106 → pQCD | pQCD → EOS/106 | pqcd_v1 ↔ v2 |
+|---|---|---|---|---|---|
+| **M₀/M(C, χ, Ī, T/W)**, degree 6 | 0.007, 0.001, 0.001 | 0.012 (+0.014), 0.009 (−0.005), 0.009 (−0.005) | 0.006 (**−0.049**) | 0.010 (**+0.046**) | 0.001 (0.000) both ways |
+| the same, degree 8 / u ≥ 0.2 | 0.007, 0.000 / 0.007, 0.001 | | 0.007 (−0.049) / 0.006 (−0.047) | 0.010 (+0.046) / 0.011 (+0.047) | |
+| M₀/M(C, Ī, T/W), the set of four | 0.018, 0.017, 0.017 | 0.037 (+0.048), 0.025 (−0.016), 0.026 (−0.017) | 0.030 (−0.077) | 0.042 (+0.080) | 0.017 (0.000) |
+| R_p/R_e(C, Ī, χ, Q̄), degree 6 | 0.009, 0.012, 0.012 | 0.011 (+0.002), 0.012 (−0.003), 0.012 (−0.002) | 0.028 (−0.021) | 0.015 (+0.008) | 0.012 (−0.001) |
+| R_p/R_e(C, Ī, T/W), the reference | 0.010, 0.013, 0.013 | 0.014 (−0.003), 0.014 (+0.001), 0.013 (+0.001) | 0.026 (+0.014) | 0.019 (−0.005) | 0.013 (0.000) |
+
+**RNS resolution** (the 20 pQCD and 20 EOS/106 check EOSs; EOS-dependent change of the residuals, robust σ, and its share of the scatter):
+
+| relation | scatter at 151 × 301, pQCD / EOS/106 | 151 → 201: pQCD / EOS/106 | 151 → 101 (pQCD) | 1500 → 3000 table rows (pQCD) | extrapolated scatter (pQCD) |
+|---|---|---|---|---|---|
+| M₀/M(C, χ, Ī, T/W), degree 8 | 0.0006 / 0.0063 | 0.0003 (55 %) / 0.0003 (5 %) | 0.0007 (130 %) | 0.0003 | 0.0008–0.0009 |
+| R_p/R_e(C, Ī, χ, Q̄), degree 8 | 0.0126 / — | 0.0048 (38 %) | 0.0119 (94 %) | 0.0002 | 0.019–0.020 |
+| R_p/R_e(C, Ī, T/W) | 0.0140 / 0.0118 | 0.0024 (17 %) / 0.0017 (14 %) | 0.0059 | 0.0003 | 0.015–0.016 |
+
+**Verdicts.**
+- **M₀/M(C, χ, Ī, T/W) is not one relation for both populations.** Within each it is very tight: in EOS/106 0.0063–0.007 % (the resolution changes it by 5 %, so this is EOS scatter); in pQCD ≤ 0.001 %, which is RNS's own precision (the change with resolution is half to all of it, star by star uncorrelated, −0.09), so there the number is an upper bound. Between EOS/106 and pQCD it is shifted by 0.047–0.049 %, five to fifty times the scatter, while the scatter about that shift stays at 0.006–0.010 %. So the shape is shared and only a constant differs, the same pattern as the other M₀/M relations (§20.5), whose shift is 0.08 %.
+  - In the engine's language it is a relation with one EOS number whose correction function is nearly constant, and the number is set by the population, not by the EOS within it.
+  - Reading: M₀/M = 1 + W/M − T/M − E_int/M with E_int = M_p − M₀ the internal energy, and (χ, Ī, T/W) fix T/M and W/M. So within a population the internal energy is fixed by (C, T/M, W/M) to 10⁻⁵ of M. The shift between populations is a property of how the tables relate ε to the rest-mass density n; not yet traced.
+- **R_p/R_e(C, Ī, χ, Q̄) passes the transfer like R_p/R_e(C, Ī, T/W), but is not tighter.** Its scatter at 151 × 301 is 30–40 % RNS (Q̄ is noisier), and the extrapolated scatter, 0.019–0.020 %, is above the reference's 0.015–0.016 %. Q̄ stands in for the binding energy; nothing is gained. Dropped.
+- **So the engine has produced no new cross-population QUR yet among standard relations.** Its new results are the EOS-number relations (§23) and, within a population, M₀/M(C, χ, Ī, T/W).
+- Not checked: the circumferential-ratio relations (no resolution run has the column), and the latent for sets of five (the latent score is written for three and four observables).
