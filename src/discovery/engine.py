@@ -26,6 +26,10 @@ those that become exact once C_TOV is given (e.g. {M, R, C}: C = (M/R) C_TOV) ar
 
     python -m src.discovery.engine --frames FRAMES.h5 [--u-min 0.45] [--sizes 3 4 5] [--m-max 2] \
         [--pair FIT:EVAL ...] [--workers 20] --out DIR
+    python -m src.discovery.engine --report DIR [DIR ...] --out DIR      # one catalog from several runs
+
+Each finished relation is appended to DIR/relations.jsonl at once, and a rerun with the same --out skips the
+relations already there, so a run that hits its time limit loses nothing.
 """
 from __future__ import annotations
 
@@ -133,7 +137,7 @@ class Hierarchy:
         for _ in range(self.iters):
             Zc = Z - Z.mean(0)                                       # the mean is a part of F_0
             D = np.hstack([P0] + [Zc[g, j:j + 1] * P1 for j in range(self.m)])
-            coef = lstsq(D, y)
+            coef = normal_solve(D, y)
             c0, C = coef[: P0.shape[1]], coef[P0.shape[1]:].reshape(self.m, p1)
             Z = group_solve(P1 @ C.T, y - P0 @ c0, g, n_groups)
             loss = float(np.mean((y - P0 @ c0 - np.einsum("nj,nj->n", P1 @ C.T, Z[g])) ** 2))
@@ -152,6 +156,21 @@ class Hierarchy:
 
     def predict(self, X, zeta_rows):
         return self.base(X) + (np.einsum("nj,nj->n", self.G(X), zeta_rows) if self.m else 0.0)
+
+
+def normal_solve(D, y):
+    """Least squares through the normal equations with unit-norm columns (several times faster than an SVD for
+    the ALS steps; the start, m = 0, keeps the SVD solve)."""
+    s = np.linalg.norm(D, axis=0)
+    s[s == 0] = 1.0
+    A = D / s
+    N = A.T @ A
+    N[np.diag_indices_from(N)] *= 1.0 + 1e-12
+    try:
+        c = np.linalg.solve(N, A.T @ y)
+    except np.linalg.LinAlgError:
+        c = lstsq(A, y)
+    return c / s
 
 
 def per_group_lstsq(P, r, g, n_groups, ridge=1e-8):
@@ -385,7 +404,8 @@ def report(res) -> str:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--frames", required=True)
+    ap.add_argument("--frames")
+    ap.add_argument("--report", nargs="+", type=Path, metavar="DIR", help="only write one catalog from these runs")
     ap.add_argument("--u-min", type=float, default=0.45)
     ap.add_argument("--sizes", type=int, nargs="+", default=[3, 4, 5])
     ap.add_argument("--names", nargs="+", default=list(NAMES))
@@ -399,6 +419,11 @@ def main(argv=None) -> int:
     ap.add_argument("--limit", type=int, default=0, help="only the first N relations (testing)")
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
+    if a.report:
+        return write_report([json.loads((d / "run.json").read_text()) for d in a.report],
+                            [d / "relations.jsonl" for d in a.report], a.out)
+    if not a.frames:
+        ap.error("--frames is required")
     from src.discovery.shape_relations import add_circ_logs
     data, lny, base = load(a.frames, a.u_min)
     add_circ_logs(lny, data)
@@ -410,26 +435,55 @@ def main(argv=None) -> int:
     tasks = [(S, dep, opt) for S, c in subs if c == "relation" for dep in S]
     if a.limit:
         tasks = tasks[: a.limit]
-    print(f"{len(tasks)} relations from {sum(c == 'relation' for _, c in subs)} subsets; workers {a.workers}", flush=True)
-    t0 = time.time()
-    if a.workers > 1:
-        import multiprocessing as mp
-        with mp.get_context("fork").Pool(a.workers) as pool:
-            rels = []
-            for i, r in enumerate(pool.imap_unordered(relation, tasks, chunksize=1)):
-                rels.append(r)
-                if (i + 1) % 50 == 0:
-                    print(f"{i + 1}/{len(tasks)} done, {time.time() - t0:.0f} s", flush=True)
-    else:
-        rels = [relation(t) for t in tasks]
-    res = {"frames": a.frames, "u_min": a.u_min, "names": names, "m_max": a.m_max, "sizes": a.sizes,
-           "n_subsets": sum(c == "relation" for _, c in subs), "n_exact": sum(c == "exact" for _, c in subs),
-           "n_exact_ctov": sum(c == "exact_given_ctov" for _, c in subs), "deg": {str(k): v for k, v in DEG.items()},
-           "pairs": a.pair, "seconds": round(time.time() - t0, 1), "relations": rels}
     a.out.mkdir(parents=True, exist_ok=True)
-    (a.out / "engine.json").write_text(json.dumps(res, indent=1))
+    meta = {"frames": a.frames, "u_min": a.u_min, "names": names, "m_max": a.m_max, "sizes": a.sizes,
+            "n_subsets": sum(c == "relation" for _, c in subs), "n_exact": sum(c == "exact" for _, c in subs),
+            "n_exact_ctov": sum(c == "exact_given_ctov" for _, c in subs), "deg": {str(k): v for k, v in DEG.items()},
+            "pairs": a.pair}
+    (a.out / "run.json").write_text(json.dumps(meta, indent=1))
+    jl = a.out / "relations.jsonl"
+    done = set()
+    if jl.exists():
+        for line in jl.read_text().splitlines():
+            r = json.loads(line)
+            done.add((tuple(r["subset"]), r["dep"]))
+    todo = [t for t in tasks if (tuple(t[0]), t[1]) not in done]
+    print(f"{len(tasks)} relations from {meta['n_subsets']} subsets, {len(done)} already done; workers {a.workers}",
+          flush=True)
+    t0 = time.time()
+    with jl.open("a") as fh:
+        def keep(i, task, r):
+            fh.write(json.dumps(r if r else {"subset": list(task[0]), "dep": task[1], "skipped": True}) + "\n")
+            fh.flush()
+            if (i + 1) % 25 == 0:
+                print(f"{i + 1}/{len(todo)} done, {time.time() - t0:.0f} s", flush=True)
+        if a.workers > 1:
+            import multiprocessing as mp
+            with mp.get_context("fork").Pool(a.workers) as pool:
+                for i, (task, r) in enumerate(pool.imap_unordered(_run_task, todo, chunksize=1)):
+                    keep(i, task, r)
+        else:
+            for i, task in enumerate(todo):
+                keep(i, task, relation(task))
+    return write_report([meta], [jl], a.out)
+
+
+def _run_task(task):
+    return task, relation(task)
+
+
+def write_report(metas, files, out):
+    rels = []
+    for f in files:
+        rels += [r for r in (json.loads(x) for x in f.read_text().splitlines()) if not r.get("skipped")]
+    m0 = metas[0]
+    res = {**m0, "sizes": sorted({s for m in metas for s in m["sizes"]}),
+           "n_subsets": sum(m["n_subsets"] for m in metas), "n_exact": sum(m["n_exact"] for m in metas),
+           "n_exact_ctov": sum(m["n_exact_ctov"] for m in metas), "relations": rels}
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "engine.json").write_text(json.dumps(res, indent=1))
     md = report(res)
-    (a.out / "engine.md").write_text(md)
+    (out / "engine.md").write_text(md)
     print(md)
     return 0
 

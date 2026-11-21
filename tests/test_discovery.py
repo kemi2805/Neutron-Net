@@ -1086,3 +1086,9 @@ def test_engine_hierarchy_finds_one_eos_number_and_drops_identities(tmp_path):
     m0 = rels[("M0_M", ("chi", "Ibar"))]                                 # M0/M carries the EOS parameter a
     assert m0["levels"][1]["measured"]["robust"] < 0.2 * m0["levels"][0]["test"]["robust"]
     assert "zeta_features" in m0["levels"][1] and "How many relations" in (tmp_path / "o" / "engine.md").read_text()
+    n = len((tmp_path / "o" / "relations.jsonl").read_text().splitlines())
+    assert engine_main(["--frames", str(f), "--sizes", "3", "--names", "chi", "Ibar", "TW", "M0_M", "--m-max", "1",
+                        "--workers", "1", "--u-min", "0.2", "--out", str(tmp_path / "o")]) == 0     # resumes: nothing redone
+    assert len((tmp_path / "o" / "relations.jsonl").read_text().splitlines()) == n
+    assert engine_main(["--report", str(tmp_path / "o"), str(tmp_path / "o"), "--out", str(tmp_path / "r")]) == 0
+    assert (tmp_path / "r" / "engine.md").exists()
