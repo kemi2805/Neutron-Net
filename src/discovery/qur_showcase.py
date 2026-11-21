@@ -201,8 +201,9 @@ def nicer(out):
     axes[0].set_title("Pulse-profile axis ratio, EOS/106 test EOSs (grey: below our slowest rotating stars)",
                       color=TEXT, fontsize=9, loc="left")
     axes[1].set_title("The same, relative to the flattening", color=TEXT, fontsize=9, loc="left")
-    axes[0].legend(fontsize=7.5, frameon=False, loc="upper left", bbox_to_anchor=(0.26, 0.97))
-    fig.tight_layout()
+    h, lab = axes[0].get_legend_handles_labels()
+    fig.legend(h, lab, loc="lower center", ncol=4, fontsize=8, frameon=False)
+    fig.tight_layout(rect=(0, 0.07, 1, 1))
     fig.savefig(out / "nicer.png", dpi=150, facecolor=SURFACE)
     plt.close(fig)
     return res
