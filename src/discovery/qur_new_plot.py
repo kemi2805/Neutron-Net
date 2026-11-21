@@ -60,7 +60,7 @@ SPECS = {
              "fname": "new_qur_rpre", "ylim": 0.25,
              "title": "New QUR: R_p/R_e(C, Ī, T/W). Ī explains the EOS spread that compactness and T/W leave"},
     "chi": {"dep": "chi", "base": ("Ibar", "TW"), "extra": "Qbar", "slice": ("Ibar", 8.0, 0.02, "rel"),
-            "fname": "new_qur_chi", "ylim": 0.15,
+            "boxes": ("TW", (0.04, 0.07, 0.11), 0.03), "fname": "new_qur_chi", "ylim": 0.15,
             "title": "New QUR: χ(Ī, T/W, Q̄). The quadrupole explains the EOS spread that Ī and T/W leave"},
 }
 LABEL = {"Rp_Re": "R_p/R_e", "chi": "χ", "Ibar": "Ī", "TW": "T/W", "C": "C", "Qbar": "Q̄"}
@@ -87,7 +87,7 @@ def draw(data, lny, base, spec, out):
     te0 = stars(data, lny, base, names, "test", "pqcd")
     norm = LogNorm(*np.quantile(np.exp(te0[ex][in_band(te0)]), [0.01, 0.99]))
     band_txt = f"{LABEL[sname]} = {sval:g} ± {swid:g}" if smode == "abs" else f"{LABEL[sname]} = {sval:g} ± {100 * swid:g} %"
-    fig, axes = plt.subplots(2, 2, figsize=(12, 7.4), facecolor=SURFACE, sharex="col",
+    fig, axes = plt.subplots(2, 2, figsize=(12, 7.4), facecolor=SURFACE, sharex=False if spec.get("boxes") else "col",
                              gridspec_kw={"height_ratios": [3, 1.3]})
     res = {"spec": {k: v for k, v in spec.items() if k != "title"}}
     for col, fam in enumerate(("pqcd", "eos106")):
@@ -100,8 +100,31 @@ def draw(data, lny, base, spec, out):
         o = np.argsort(E[band])[::-1]
         Y2 = np.exp(P2.predict(np.column_stack([te[n][band] for n in b2])))
         dev = 100 * (Y[band] / Y2 - 1)
-        sc = ax.scatter(X[band][o], dev[o], c=E[band][o], cmap=cmap, norm=norm, s=6, lw=0)
-        for q in (0.1, 0.5, 0.9):
+        if spec.get("boxes"):
+            # the extra member as the x axis, at fixed slice and fixed values of the other input (on the stars' manifold)
+            bname, bvals, bwid = spec["boxes"]
+            ramp = ["#9cc3ef", "#2a78d6", "#18508f"]
+            B = np.exp(te[bname])[band]
+            for bv, colr in zip(bvals, ramp):
+                m = np.abs(np.log(B / bv)) < bwid
+                if m.sum() < 20:
+                    continue
+                ax.scatter(E[band][m], dev[m], s=7, color=colr, lw=0, alpha=0.8)
+                eg = np.geomspace(E[band][m].min(), E[band][m].max(), 120)
+                vals = {sname: np.full(120, np.log(sval)), bname: np.full(120, np.log(bv)), ex: np.log(eg)}
+                curve = P3.predict(np.column_stack([vals[n] for n in ins])) - P2.predict(np.column_stack([vals[n] for n in b2]))
+                ax.plot(eg, 100 * np.expm1(curve), color=colr, lw=2.4,
+                        path_effects=[pe.Stroke(linewidth=4, foreground=SURFACE), pe.Normal()],
+                        label=f"{LABEL[bname]} = {bv:g} ± {100 * bwid:g} %  ({m.sum()} stars)")
+            ax.set_xscale("log")
+            ax.xaxis.set_major_locator(LogLocator(base=10, subs=(1.0, 1.5, 2.0, 3.0, 5.0)))
+            ax.xaxis.set_major_formatter(ScalarFormatter())
+            ax.xaxis.set_minor_formatter(NullFormatter())
+            ax.set_xlabel(LABEL[ex], color=TEXT, fontsize=9)
+            sc = None
+        else:
+            sc = ax.scatter(X[band][o], dev[o], c=E[band][o], cmap=cmap, norm=norm, s=6, lw=0)
+        for q in ((0.1, 0.5, 0.9) if not spec.get("boxes") else ()):
             ev = float(np.quantile(E[band], q))
             near = band & (np.abs(np.log(E / ev)) < 0.03)
             if near.sum() < 20:
@@ -116,7 +139,7 @@ def draw(data, lny, base, spec, out):
         ax.axhline(0, color=TEXT2, lw=0.8)
         two = f"{LABEL[dep]}({', '.join(LABEL[n] for n in b2)})"
         ax.set_ylabel(f"{LABEL[dep]} relative to {two} (%)", color=TEXT, fontsize=9)
-        ax.legend(fontsize=8, frameon=False, loc="lower left", title=f"new relation at {LABEL[sname]} = {sval:g} and",
+        ax.legend(fontsize=8, frameon=False, loc="best", title=f"new relation at {LABEL[sname]} = {sval:g} and",
                   title_fontsize=8)
         r3 = np.expm1(P3.predict(np.column_stack([te[n] for n in ins])) - te[dep])
         r2 = np.expm1(P2.predict(np.column_stack([te[n] for n in b2])) - te[dep])
@@ -132,12 +155,14 @@ def draw(data, lny, base, spec, out):
                 f"P99 {100 * s3[2]:.2f} %\nwithout {LABEL[ex]}, {two}: robust {100 * s2:.2f} %",
                 transform=rx.transAxes, va="top", fontsize=7.5, color=TEXT2)
         res[fam] = {"robust": s3[0], "offset": s3[1], "p99": s3[2], "two_input_robust": s2, "band_stars": int(band.sum())}
-        for x in (ax, rx):
+        for x in ((ax, rx) if not spec.get("boxes") else (rx,)):
             x.set_xscale("log")
             x.xaxis.set_major_locator(LogLocator(base=10, subs=(1.0, 2.0, 5.0)))
             x.xaxis.set_major_formatter(ScalarFormatter())
             x.xaxis.set_minor_formatter(NullFormatter())
-    cb = fig.colorbar(sc, ax=axes[0, :].tolist(), pad=0.01, fraction=0.03)
+    import matplotlib.cm as cm
+    cb = fig.colorbar(sc if sc is not None else cm.ScalarMappable(norm=norm, cmap=cmap),
+                      ax=(axes[0, :] if sc is not None else axes[1, :]).tolist(), pad=0.01, fraction=0.03)
     cb.set_label(LABEL[ex], color=TEXT, fontsize=9)
     cb.ax.tick_params(labelsize=8, colors=TEXT2)
     cb.ax.yaxis.set_major_formatter(ScalarFormatter())
