@@ -1122,3 +1122,41 @@ def test_formulas_fit_a_family_qur_and_tag_the_families(tmp_path):
     assert abs(abs(e1["other"]["E2"]["bias"]) - 0.005) < 1e-3                  # chi = sqrt(2 Ibar T/W W/M)
     md = (tmp_path / "o" / "QURS.md").read_text()
     assert "ℓ_Ī = ln(Ī /" in md and "| term | a |" in md
+
+
+def test_short_formulas_and_plots(tmp_path):
+    """short_formulas: on toy frames with families 'pqcd' and 'eos106' (W/M shifted by 1 % in the second) the short
+    formula is no longer than v1, within 2x of the best fit, and predict_log reproduces its accuracy; the catalog and
+    the three plots are written."""
+    import json
+    import h5py
+    from src.discovery.formulas import main as formulas_main
+    from src.discovery.short_formulas import main as short_main
+    from src.discovery.qur_plots import main as plots_main
+    fa, fb, f = tmp_path / "a.h5", tmp_path / "b.h5", tmp_path / "ab.h5"
+    _write_family(fa, 60, (0.0, 1.0), seed=1)
+    _write_family(fb, 60, (0.0, 1.0), seed=2, shift=0.01)
+    with h5py.File(fa, "r") as a, h5py.File(fb, "r") as b, h5py.File(f, "w") as g:
+        g.attrs["channel_names"] = list(a.attrs["channel_names"])
+        for k in ("frames", "valid_mask", "stable_mask", "split", "eos_features"):
+            g[k] = np.concatenate([a[k][()], b[k][()]])
+        g["eos_ids"] = np.array([f"pqcd_{k}" for k in range(60)] + [f"eos106_{k}" for k in range(60)], dtype="S")
+        g["x"], g["u"] = a["x"][()], a["u"][()]
+        g["eos_features"].attrs["feature_names"] = list(a["eos_features"].attrs["feature_names"])
+    rel = {"subset": ["chi", "Ibar", "TW"], "dep": "chi", "inputs": ["Ibar", "TW"], "levels": [{"m": 0, "test": {"robust": 2e-5}}]}
+    for d in ("c1", "c2"):
+        (tmp_path / d).mkdir()
+        (tmp_path / d / "relations.jsonl").write_text(json.dumps(rel) + "\n")
+    assert formulas_main(["--frames", str(f), "--catalog", f"pqcd={tmp_path / 'c1'}", f"eos106={tmp_path / 'c2'}",
+                          "--u-min", "0.2", "--workers", "1", "--out", str(tmp_path / "v1")]) == 0
+    assert short_main(["--frames", str(f), "--v1", str(tmp_path / "v1" / "formulas.json"), "--u-min", "0.2",
+                       "--workers", "1", "--out", str(tmp_path / "v2")]) == 0
+    S = {x["family"]: x for x in json.loads((tmp_path / "v2" / "short_formulas.json").read_text())["formulas"] if x}
+    s = S["pqcd"]
+    assert s["n_terms"] <= s["v1_terms"] and s["within_tol"] and s["test"]["robust"] <= 2 * 2e-5
+    assert len(s["pareto"]) == 15 and s["tags"] == ["pQCD"] and abs(abs(s["other"]["eos106"]["bias"]) - 0.005) < 1e-3
+    md = (tmp_path / "v2" / "QURS.md").read_text()
+    assert "χ(Ī, T/W)" in md and "    " in md
+    assert plots_main(["--frames", str(f), "--short", str(tmp_path / "v2" / "short_formulas.json"), "--u-min", "0.2",
+                       "--out", str(tmp_path / "plots")]) == 0
+    assert {p.name for p in (tmp_path / "plots").glob("*.png")} == {"overview.png", "pareto.png", "residuals.png"}
