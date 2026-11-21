@@ -16,7 +16,8 @@ set -uo pipefail
 REPO=${REPO:-/mnt/rafast/miler/codes/Neutron-Net-v2latent}
 VENV=${VENV:-/mnt/rafast/miler/python-env/rns-qur}
 cd "$REPO" && source "$VENV/bin/activate"
-export PYTHONPATH=. OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK:-20} OPENBLAS_NUM_THREADS=${SLURM_CPUS_PER_TASK:-20}
+T=${THREADS:-${SLURM_CPUS_PER_TASK:-20}}   # THREADS=1 for modules that run their own worker processes (engine)
+export PYTHONPATH=. OMP_NUM_THREADS=$T OPENBLAS_NUM_THREADS=$T
 echo "host=$(hostname) repo=$(git describe --always --dirty) python=$(python -V 2>&1) $(date +%F_%T)"
 echo "cmd: python -m $*"
 /usr/bin/time -v python -u -m "$@" 2> >(grep -E "Elapsed|Maximum resident|Traceback|Error|error" >&2)

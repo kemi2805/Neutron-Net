@@ -1046,3 +1046,43 @@ def test_circumferential_axis_ratio_and_published_shape_functions(tmp_path):
     rows = [x for x in res["rows"] if x["dep"] == "Rpc"]
     assert {tuple(x["inputs"]) for x in rows} >= {("C", "sigma"), ("C", "Ibar", "chi"), ("C", "Ibar", "TW")}
     assert "flat_robust" in rows[0] and "Published shape functions" in (tmp_path / "o" / "shape_relations.md").read_text()
+
+
+def test_engine_hierarchy_finds_one_eos_number_and_drops_identities(tmp_path):
+    """engine: a relation with one EOS-dependent term is universal at m = 1 (not at m = 0), its EOS number is the
+    generating parameter, and it is measured from the other half of a test EOS's stars; exact identities and
+    subsets exact given C_TOV are classified; the end-to-end run finds the toy frames' exact chi(Ibar, T/W)."""
+    import json
+    from src.discovery.engine import Hierarchy, classify, halves, main as engine_main, measured_residuals
+    rng = np.random.default_rng(0)
+    n_eos, per = 80, 120
+    a = rng.uniform(0, 1, n_eos)
+    g = np.repeat(np.arange(n_eos), per)
+    X = rng.uniform(0, 1, (n_eos * per, 2))
+    F0 = 0.3 * X[:, 0] - 0.2 * X[:, 1] ** 2 + 0.1 * X[:, 0] * X[:, 1]
+    F1 = 0.01 * (1 + X[:, 0] ** 2 - 0.5 * X[:, 1])
+    y = F0 + a[g] * F1
+    H0 = Hierarchy(6, 3, 0).fit(X, y, g, n_eos)
+    H1 = Hierarchy(6, 3, 1).fit(X, y, g, n_eos)
+    r0 = y - H0.base(X)
+    r1 = y - H1.predict(X, H1.zeta[g])
+    assert np.std(r0) > 1e-3 and np.std(r1) < 1e-7
+    assert abs(np.corrcoef(H1.zeta[:, 0], a)[0, 1]) > 0.9999
+    ix, iu = rng.integers(0, 64, len(y)), rng.integers(0, 32, len(y))
+    rm = measured_residuals(H1, X, y, g, halves(ix, iu))                 # the EOS number from the other half
+    assert np.nanmax(np.abs(rm)) < 1e-6
+    names = ["M_over_MTOV", "R_e_over_RTOV", "Rp_over_Re", "chi", "eta", "I_bar", "Omega_over_OmegaK", "T_W", "M0_over_M"]
+    assert classify(("chi", "Ibar", "MOmega"), names) == "exact"
+    assert classify(("M", "R", "C"), names) == "exact_given_ctov"
+    assert classify(("chi", "Ibar", "TW"), names) == "relation"
+    f = tmp_path / "f.h5"
+    _write_family(f, 120, (0.0, 1.0), seed=1)
+    assert engine_main(["--frames", str(f), "--sizes", "3", "--names", "chi", "Ibar", "TW", "M0_M", "--m-max", "1",
+                        "--workers", "1", "--u-min", "0.2", "--out", str(tmp_path / "o")]) == 0
+    res = json.loads((tmp_path / "o" / "engine.json").read_text())
+    rels = {(r["dep"], tuple(r["inputs"])): r for r in res["relations"] if r}
+    exact = rels[("chi", ("Ibar", "TW"))]
+    assert exact["levels"][0]["test"]["robust"] < 1e-4                  # W/M(Ibar, chi) is exact in the toy
+    m0 = rels[("M0_M", ("chi", "Ibar"))]                                 # M0/M carries the EOS parameter a
+    assert m0["levels"][1]["measured"]["robust"] < 0.2 * m0["levels"][0]["test"]["robust"]
+    assert "zeta_features" in m0["levels"][1] and "How many relations" in (tmp_path / "o" / "engine.md").read_text()
