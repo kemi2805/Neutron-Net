@@ -8,6 +8,8 @@ new_qur_rpre.png, two columns (pQCD stars | EOS/106 stars), both with the relati
   top     for the stars with C = c +- dc: R_p/R_e relative to the two-input relation R_p/R_e(C, T/W), against T/W,
           coloured by Ibar (the EOS spread that C and T/W leave); curves: the new relation at that C and three values
           of Ibar, relative to the same two-input relation. The stars follow the curve of their colour.
+          The curves are drawn only where stars with that Ibar exist (bins of 0.04 in ln T/W with >= 3 such stars,
+          at the bins' median C), so a polynomial is never shown off the stars' manifold.
   bottom  relation − RNS (%) for all test stars of the family, against T/W, coloured by Ibar; with the scatter of the
           two-input relation R_p/R_e(C, T/W) for comparison.
 The relation is the degree-8 polynomial in (ln C, ln Ibar, ln T/W) fitted on the pQCD train EOSs (the best fit; the
@@ -172,10 +174,19 @@ def draw(data, lny, base, spec, out):
             near = band & (np.abs(np.log(E / ev)) < 0.03)
             if near.sum() < 20:
                 continue
-            xg = np.geomspace(X[near].min(), X[near].max(), 150)
-            vals = {sname: np.full(150, np.log(sval)), xname: np.log(xg), ex: np.full(150, np.log(ev))}
+            # evaluate the relation only where stars with this value of the extra member exist: in bins of ln x
+            # (width 0.04) holding at least 3 such stars, at the bin's median slice value and x (no curve between grid
+            # rows or outside the stars' range, where a polynomial in three inputs is unconstrained)
+            lx, ls_ = te[xname][near], te[sname][near]
+            edges = np.arange(lx.min(), lx.max() + 0.04, 0.04)
+            k = np.digitize(lx, edges)
+            pts = [(np.median(ls_[k == b]), np.median(lx[k == b])) for b in np.unique(k) if (k == b).sum() >= 3]
+            if len(pts) < 2:
+                continue
+            sv, xv = np.array(pts).T
+            vals = {sname: sv, xname: xv, ex: np.full(len(xv), np.log(ev))}
             curve = P3.predict(np.column_stack([vals[n] for n in ins])) - P2.predict(np.column_stack([vals[n] for n in b2]))
-            ax.plot(xg, 100 * np.expm1(curve), color=cmap(norm(ev)), lw=2.4,
+            ax.plot(np.exp(xv), 100 * np.expm1(curve), color=cmap(norm(ev)), lw=2.2, marker="o", ms=3.5,
                     path_effects=[pe.Stroke(linewidth=4, foreground=SURFACE), pe.Normal()], label=f"{LABEL[ex]} = {ev:.3g}")
         ttl = f"all {FAM[fam]} test stars" if spec.get("added") else f"{FAM[fam]} test stars with {band_txt}"
         ax.set_title(ttl + ("" if fam == "pqcd" else " (relation fitted on pQCD)"), color=TEXT, fontsize=9.5, loc="left")
@@ -200,7 +211,8 @@ def draw(data, lny, base, spec, out):
         s2 = robust(r2 - np.median(r2))
         rx.text(0.01, 0.97, f"all {FAM[fam]} test stars: robust {100 * s3[0]:.3f} %, offset {100 * s3[1]:+.3f} %, "
                 f"P99 {100 * s3[2]:.2f} %\nwithout {LABEL[ex]}, {two}: robust {100 * s2:.2f} %",
-                transform=rx.transAxes, va="top", fontsize=7.5, color=TEXT2)
+                transform=rx.transAxes, va="top", fontsize=7.5, color=TEXT2,
+                bbox={"facecolor": SURFACE, "alpha": 0.85, "edgecolor": "none", "pad": 1.5})
         res[fam] = {"robust": s3[0], "offset": s3[1], "p99": s3[2], "two_input_robust": s2, "band_stars": int(band.sum())}
         for x in ((ax, rx) if not (spec.get("boxes") or spec.get("added")) else (rx,)):
             x.set_xscale("log")
@@ -212,6 +224,12 @@ def draw(data, lny, base, spec, out):
                       ax=(axes[0, :] if sc is not None else axes[1, :]).tolist(), pad=0.01, fraction=0.03)
     cb.set_label(LABEL[xname] if spec.get("added") else LABEL[ex], color=TEXT, fontsize=9)
     cb.ax.tick_params(labelsize=8, colors=TEXT2)
+    lo_, hi_ = cb.mappable.norm.vmin, cb.mappable.norm.vmax
+    nice = [v * 10.0 ** e for e in range(-4, 4) for v in (1, 1.5, 2, 3, 4, 5, 6, 7, 8)]
+    ticks = [v for v in nice if lo_ <= v <= hi_]
+    if len(ticks) > 7:
+        ticks = ticks[::(len(ticks) + 6) // 7]
+    cb.set_ticks(ticks)
     cb.ax.yaxis.set_major_formatter(ScalarFormatter())
     cb.ax.yaxis.set_minor_formatter(NullFormatter())
     fig.suptitle(f"{spec['title']} ({100 * res['pqcd']['two_input_robust']:.2f} % → {100 * res['pqcd']['robust']:.3f} % in pQCD)",

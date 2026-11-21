@@ -122,6 +122,7 @@ def finish(fig, axes, out):
         ax.set_xscale("log")
         ax.set_xlabel("|relative error| (%)", color=TEXT, fontsize=8.5)
         ax.set_ylabel("share of stars", color=TEXT, fontsize=8.5)
+        ax.set_ylim(0, ax.get_ylim()[1] * 1.45)                 # room for the legend above the histograms
         ax.legend(fontsize=7, frameon=False, loc="upper left")
         ax.set_xlim(1e-5, 20)
     fig.suptitle("Test stars of the EOS families, u ≥ 0.45 (spin from moderate to mass shedding)", color=TEXT,
