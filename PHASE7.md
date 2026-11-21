@@ -1544,6 +1544,32 @@ For each relation (§9): the share of the leading EOS direction in the breaking 
 - **So the engine has produced no new cross-population QUR yet among standard relations.** Its new results are the EOS-number relations (§23) and, within a population, M₀/M(C, χ, Ī, T/W).
 - Not checked: the circumferential-ratio relations (no resolution run has the column), and the latent for sets of five (the latent score is written for three and four observables).
 
+### 23.2 One EOS number across populations: the three-family run (2026-11-21)
+
+The engine on the three-family frames (EOS/106 with Q̄, pqcd_v1, pqcd_v2; 2324 relations, 13 min to 2 h 41 min per subset size), with transfers for every relation whose plain scatter is below 1 %: F₀ (m = 0) or F₀ and F₁ (m = 1) fitted on one population, the EOS number ζ re-measured on the other population's stars (other half of each EOS). Catalog `reports/phase7/round3/engine/three/`. 642 relations have both transfers EOS/106 → pQCD and pQCD → EOS/106; ratios to the scatter of the population's own fits (1284 transfers):
+
+| ratio | median | quartiles | share below 1 |
+|---|---|---|---|
+| plain relation transferred / own plain relation (scatter about the offset) | 1.56 | 1.36–1.93 | 0.01 |
+| offset of the plain relation / own plain scatter | 1.19 | 0.56–1.94 | 0.43 |
+| one EOS number, F from the other population / own plain relation | 0.89 | 0.62–1.43 | 0.57 |
+| one EOS number, F from the other population / one EOS number, own F | 1.84 | 1.48–2.70 | 0.03 |
+
+- **Between populations the relations differ in shape, not only in level:** fitted on one and scored on the other, the scatter about the offset is 1.56× the own fit's.
+- **One EOS number, measured in the other population, makes up for that difference about as well as refitting:** the transferred m = 1 relation is as tight as the population's own plain relation (median 0.89×; better for 57 %). So the plain relation of one population plus one number per EOS predicts the other population.
+- **But the correction function F₁ is not shared:** with F₁ fitted in the population itself, m = 1 is 1.84× tighter than with F₁ from the other one. A single universal "relation plus one EOS number" across populations does not exist at the m = 1 level.
+
+| relation | own: plain, one number (pQCD / EOS/106) | transferred: plain about its offset (offset), one number |
+|---|---|---|
+| χ(Ī, T/W) | 0.139, 0.060 / 0.105, 0.051 | 0.173 (+0.059), 0.081 / 0.167 (−0.070), 0.069 |
+| M₀/M(M/M_TOV, χ) | 0.98, 0.067 / 0.78, 0.072 | 1.09 (−0.88), 0.082 / 0.98 (+0.70), 0.089 |
+| χ(Ī, T/W, Q̄) | 0.019, 0.008 / 0.013, 0.006 | 0.022 (+0.011), 0.011 / 0.018 (−0.014), 0.009 |
+| R_p/R_e(C, Ī, T/W) | 0.013, 0.008 / 0.010, 0.007 | 0.026 (+0.014), 0.014 / 0.019 (−0.005), 0.011 |
+| M₀/M(C, Ī, T/W) | 0.017, 0.006 / 0.018, 0.007 | 0.029 (−0.077), 0.024 / 0.042 (+0.080), 0.026 |
+| M₀/M(C, χ, Ī, T/W) | 0.0006, 0.0008 / 0.0069, 0.0033 | 0.006 (−0.049), 0.030 / 0.010 (+0.046), 0.015 |
+
+(Transferred columns: EOS/106 → pQCD / pQCD → EOS/106; %.) This supports the user's rule (§24): a QUR is a property of an EOS family, and its coefficients are family-specific.
+
 ## 24. The QUR catalog per EOS family (2026-11-21)
 
 User decision: a QUR only has to hold in one EOS family; family-specific relations are kept, tagged with their family, and given as formulas. Catalog: **`QURS.md`** (repository root), from `src/discovery/formulas.py`; fitted formulas in `reports/phase7/round3/formulas/v1/formulas.json`; CPU job on iboga01, 18 min.
