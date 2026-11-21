@@ -1590,3 +1590,23 @@ User decision: a QUR only has to hold in one EOS family; family-specific relatio
 - **Some relations collapse when shortened:** M₀/M(R_e/R_TOV, C), M₀/M(M/M_TOV, C) and others become M₀/M(C) with two terms, ln M₀/M = 0.146 + 0.151 (C/0.23 − 1), 0.46 % (pQCD); the binding-energy–compactness relation (Lattimer & Prakash 2001 for static stars), here for rotating ones. After merging such duplicates the catalog has 58 pQCD and 103 EOS/106 entries.
 - **The tightest relations cannot be shortened.** With 15 terms χ(Ī, T/W, Q̄) is 0.059 % (best 0.019 %), R_p/R_e(Ī, T/W, C) 0.10 % (best 0.013 %), M₀/M(C, χ, Ī, T/W) 0.073 % (best 0.0006 %), with maxima of 1.5–2.8 %; for these use `QURS_precise.md`.
 - **Plots:** `overview.png` (scatter against length, per family; filled: holds in both families), `pareto.png` (scatter against number of terms for six headline relations), `residuals.png` (eight headline formulas on the test stars of both families: median and 1–99 % band; the population offset of M₀/M(χ, Ī, T/W, C), −0.1 %, is visible).
+
+### 24.2 The most interesting QURs, and what NICER could use (2026-11-21)
+
+`src/discovery/qur_showcase.py`; figures `reports/phase7/round3/formulas/showcase/{interesting,nicer}.png`, numbers in `showcase.json`.
+
+**interesting.png** (error distributions on the test stars, u ≥ 0.45): (a) circumferential-type axis ratio, R_pc(C, σ) 0.64 % against R_pc(C, Ī, χ) 0.006 % (EOS/106); (b) χ(Ī, T/W) 0.14 % against χ(Ī, T/W, Q̄) 0.018 %, the latter 0.017 % (offset +0.014 %) with the pQCD fit on EOS/106; (c) M₀/M(C) 0.47 % against M₀/M(C, χ, Ī, T/W) 0.0006 % in pQCD, and on EOS/106 a narrow peak at the population offset (−0.046 %, scatter 0.010 %); (d) M₀/M(M/M_TOV, χ) fitted on pQCD and scored on EOS/106: 0.97 % (offset −0.7 %), with one EOS number 0.089 %.
+
+**NICER.** A NICER pulse-profile fit samples M, R_e and the spin frequency (plus geometry), so of our relations only those in (C, σ) are drop-in; the tight ones need Ī and χ or T/W, which NICER does not sample. The NICER pulsars have σ ≈ 0.009–0.042 (approximate published M, R_e, spin: J0437−4715 0.009, J0030+0451 0.019, J0740+6620 0.033, J1231−1411 0.042); our grid starts at σ ≈ 0.024 (u = 0.2), so the first two lie just below it.
+
+| circumferential-type axis ratio, EOS/106, C ≥ 0.088, 0.024 ≤ σ ≤ 0.05 | robust | bias | 90th percentile of |error| | of the flattening (90th pct.) |
+|---|---|---|---|---|
+| AlGendy & Morsink 2014 (used by NICER) | 0.077 % | +0.11 % | 0.21 % | ≈ 10 % |
+| Papigkiotis et al. 2025, Eq. (25) | 0.093 % | +0.10 % | 0.22 % | ≈ 10 % |
+| our fit R_pc(C, σ) | 0.041 % | 0.00 % | 0.081 % | ≈ 4 % |
+| our fit R_pc(C, Ī, χ) | 0.0037 % | 0.00 % | 0.0062 % | 0.2–0.35 % |
+
+- At NICER spins the published shape function is good enough: for J0740+6620 (flattening ≈ 1.7 %) an error of ≈ 10 % of the flattening is ≈ 0.2 % of R_e, about 20 m, far below NICER's radius uncertainty of order 1 km. Our (C, σ) fit halves the error and removes a +0.1 % bias, which does not matter for current NICER data.
+- The errors of the published forms grow with spin (0.5–2 % of the ratio at σ = 0.1–0.3, i.e. ≳ 500 Hz for typical stars), where our (C, σ) fit is 2–5× and R_pc(C, Ī, χ) 50–300× better. Relevant for fast spinners and for more precise future missions; using the Ī relation would need Ī as a parameter tied to M and R by a further relation, not tested.
+- Indirect use: from a NICER mass and radius, M₀/M(C) gives the baryon mass to 0.47 % within a family (a binding-energy–compactness relation of the known type).
+- Caveats: the circumferential ratio exists only in EOS/106 until the pQCD rerun is in; the pulsar values are approximate; below σ = 0.024 we have no rotating stars.
