@@ -3,8 +3,9 @@
     python -m src.discovery.qur_new_plot --frames THREE_FAMILY.h5 --out DIR [--c 0.20 --dc 0.004]
 
 new_qur_rpre.png, two columns (pQCD stars | EOS/106 stars), both with the relation fitted on pQCD:
-  top     R_p/R_e against T/W for the stars with C = c +- dc, coloured by Ibar; curves: the relation at that C and at
-          three values of Ibar. At fixed C and T/W the spread of R_p/R_e is the EOS, and Ibar accounts for it.
+  top     for the stars with C = c +- dc: R_p/R_e relative to the two-input relation R_p/R_e(C, T/W), against T/W,
+          coloured by Ibar (the EOS spread that C and T/W leave); curves: the new relation at that C and three values
+          of Ibar, relative to the same two-input relation. The stars follow the curve of their colour.
   bottom  relation − RNS (%) for all test stars of the family, against T/W, coloured by Ibar; with the scatter of the
           two-input relation R_p/R_e(C, T/W) for comparison.
 The relation is the degree-8 polynomial in (ln C, ln Ibar, ln T/W) fitted on the pQCD train EOSs (the best fit; the
@@ -82,7 +83,9 @@ def main(argv=None) -> int:
         C, I, T, R = (np.exp(te[n]) for n in ("C", "Ibar", "TW", "Rp_Re"))
         band = np.abs(C - a.c) < a.dc
         o = np.argsort(I[band])[::-1]
-        sc = ax.scatter(T[band][o], R[band][o], c=I[band][o], cmap=cmap, norm=norm, s=6, lw=0)
+        R2b = np.exp(P2.predict(np.column_stack([te["C"][band], te["TW"][band]])))
+        dev = 100 * (R[band] / R2b - 1)
+        sc = ax.scatter(T[band][o], dev[o], c=I[band][o], cmap=cmap, norm=norm, s=6, lw=0)
         for q in (0.1, 0.5, 0.9):
             iv = float(np.quantile(I[band], q))
             near = band & (np.abs(np.log(I / iv)) < 0.03)
@@ -90,13 +93,15 @@ def main(argv=None) -> int:
                 continue
             tg = np.geomspace(T[near].min(), T[near].max(), 150)
             X = np.column_stack([np.full(150, np.log(a.c)), np.full(150, np.log(iv)), np.log(tg)])
-            ax.plot(tg, np.exp(P3.predict(X)), color=cmap(norm(iv)), lw=2.4,
+            X2 = np.column_stack([np.full(150, np.log(a.c)), np.log(tg)])
+            ax.plot(tg, 100 * np.expm1(P3.predict(X) - P2.predict(X2)), color=cmap(norm(iv)), lw=2.4,
                     path_effects=[pe.Stroke(linewidth=4, foreground=SURFACE), pe.Normal()], label=f"Ī = {iv:.3g}")
         ax.set_xscale("log")
         ax.set_title(f"{FAM[fam]} test stars with C = {a.c:g} ± {a.dc:g}" + ("" if fam == "pqcd" else " (relation fitted on pQCD)"),
                      color=TEXT, fontsize=9.5, loc="left")
-        ax.set_ylabel("R_p / R_e (proper radii)", color=TEXT, fontsize=9)
-        ax.legend(fontsize=8, frameon=False, loc="lower left", title="the relation at", title_fontsize=8)
+        ax.axhline(0, color=TEXT2, lw=0.8)
+        ax.set_ylabel("R_p/R_e relative to R_p/R_e(C, T/W) (%)", color=TEXT, fontsize=9)
+        ax.legend(fontsize=8, frameon=False, loc="lower left", title=f"new relation at C = {a.c:g} and", title_fontsize=8)
         X3 = np.column_stack([te[n] for n in ins])
         r3 = np.expm1(P3.predict(X3) - te["Rp_Re"])
         r2 = np.expm1(P2.predict(np.column_stack([te["C"], te["TW"]])) - te["Rp_Re"])
@@ -121,7 +126,11 @@ def main(argv=None) -> int:
     cb = fig.colorbar(sc, ax=axes[0, :].tolist(), pad=0.01, fraction=0.03)
     cb.set_label("Ī = I/M³", color=TEXT, fontsize=9)
     cb.ax.tick_params(labelsize=8, colors=TEXT2)
-    fig.suptitle("New QUR: the axis ratio is fixed by compactness C, Ī and T/W (0.013 % in pQCD, 0.010 % in EOS/106)",
+    from matplotlib.ticker import NullFormatter as _NF, ScalarFormatter as _SF
+    cb.ax.yaxis.set_major_formatter(_SF())
+    cb.ax.yaxis.set_minor_formatter(_NF())
+    fig.suptitle("New QUR: R_p/R_e(C, Ī, T/W). Ī explains the EOS spread that compactness and T/W leave "
+                 "(0.71 % → 0.013 % in pQCD)",
                  color=TEXT, fontsize=10.5, x=0.01, ha="left")
     a.out.mkdir(parents=True, exist_ok=True)
     fig.savefig(a.out / "new_qur_rpre.png", dpi=150, facecolor=SURFACE, bbox_inches="tight")
