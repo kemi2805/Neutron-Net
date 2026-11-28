@@ -1634,7 +1634,7 @@ User: T/W is not a sensible input (it is not measured; through W = M_p + T − M
 | relation | best fit | short formula (terms) | precise formula (terms) | other family |
 |---|---|---|---|---|
 | pulse-profile axis ratio R_pc(C, σ), the inputs of the published shape functions | — / 0.60 % | 1.13 % (4) | 0.70 % (8) | (no pQCD data yet) |
-| R_pc(C, σ, Ī) (= Gao et al.'s set) | — / 0.0019–0.0061 % | 0.030 % (15) | 0.009 % (40) | |
+| R_pc(C, σ, Ī) (= Gao et al.'s set) | — / 0.0061 % (with Q̄ as well 0.0019 %; corrected 2026-11-28, §25.2) | 0.030 % (15) | 0.009 % (40) | |
 | proper axis ratio R_p/R_e(C, σ, Ī) | 0.050 / 0.036 % | 0.088 / 0.064 % (14–15) | 0.061 / 0.045 % | offset ≈ 0.08–0.10 % |
 | baryon mass M₀/M(C, σ) | 0.23 / 0.22 % | 0.31 / 0.33 % (3) | 0.28 / 0.26 % | offset ≤ 0.04 % |
 | M₀/M(C, σ, Ī) | 0.020 / 0.020 % | 0.074 / 0.065 % (15) | 0.033 / 0.037 % | offset 0.08–0.10 % |
@@ -1643,7 +1643,7 @@ User: T/W is not a sensible input (it is not measured; through W = M_p + T − M
 | I–Q, Ī(χ, Q̄) | 0.24 / 0.18 % | 0.33 / 0.37 % (8–9) | 0.29 / 0.22 % | offset 0.03–0.05 % |
 
 - **What changes against the full catalog:** the shape relations lose the factor 3.6–4 that T/W gave the proper ratio (R_p/R_e: 0.036–0.050 % instead of 0.010–0.013 %), but the pulse-profile ratio needs no T/W (0.002–0.006 %). The four-observable relation survives with T/W as the output.
-- **Equivalent inputs fit differently.** (C, σ, Ī), (C, σ, χ) and (C, Ī, χ) are the same information, but a degree-8 polynomial in their logarithms reaches different scatters (R_pc: 0.0019 % in (χ, C, σ), 0.0061 % in (Ī, C, σ)): the inputs are strongly correlated and the polynomial basis is conditioned differently. The catalog keeps the most accurate form; for R_pc both numbers are at RNS's precision for this ratio.
+- **Equivalent inputs fit differently.** (C, σ, Ī), (C, σ, χ) and (C, Ī, χ) are the same information, but a degree-8 polynomial in their logarithms reaches different scatters (R_pc: 0.0019 % in (χ, C, σ), 0.0061 % in (Ī, C, σ)): the inputs are strongly correlated and the polynomial basis is conditioned differently. The catalog keeps the most accurate form; for R_pc both numbers are at RNS's precision for this ratio. *(Corrected 2026-11-28, §25.2: wrong for the best fits. ln σ = 2 ln χ − 2 ln Ī − 3 ln C, so a full polynomial in the logarithms of one set is one in any other, and the engine gives the same scatter for all four sets: R_pc 0.0061 % in EOS/106, 0.0093 % in pQCD. The 0.0019 % is R_pc(χ, C, Q̄, σ), with Q̄ as well. Equivalent sets differ only in the short and precise formulas, which use linear variables δ = x/x₀ − 1 for some inputs (40 terms: 0.0115–0.0152 % EOS/106, 0.016–0.051 % pQCD). And the R_pc scatters are not at RNS's precision: the resolution check in §25.2 finds them converged.)*
 - **Prior art (from docs/literature.md §2.10–2.11):** Q̄ from (C, χ, Ī) is Papigkiotis et al. 2025's Eq. (17) set (max 2.32 %); the shape from (C, Ī, χ) is Gao et al.'s set (about 1 %); M₀/M of C or Ī alone is the binding-energy relation of Lattimer & Prakash and Jiang et al. New in this list are the accuracies and M₀/M(C, σ, Ī); not new as sets.
 
 ### 25.1 pQCD with the circumferential-type axis ratio, and the plots with measurable inputs (2026-11-23)
@@ -1657,3 +1657,78 @@ User: T/W is not a sensible input (it is not measured; through W = M_p + T − M
   - `meas_qur_rpc.png` (R_pc relative to R_pc(C, σ) at C = 0.20 against σ, by Ī): 0.77 % → 0.009 % (pQCD), EOS/106 0.022 %. The fixed-Ī curves are evaluated only where such stars exist, per grid row (a first version drew them between rows and outside the stars' Ī range, where the polynomial swings by several %).
   - `meas_qur_tw.png` (added variable): correlation −0.976 / −0.974; 0.27 % → 0.030 % (pQCD), EOS/106 0.029 %.
   - Catalog plots: residuals of the eight headline relations; the overview counts relations before merging equivalent input sets (69 / 65 against 47 / 49 catalog entries).
+
+### 25.2 RNS resolution of the R_pc relations (2026-11-28)
+
+The R_pc relations of §25.1 were checked with RNS at other resolutions, as R_p/R_e(C, Ī, T/W) in §20.5 and the shape relations in §20.8. The open question from §25: is the scatter of R_pc(C, Ī, χ) (P023, 0.009 % best fit) the EOS, or RNS?
+
+**Runs** (`slurm/submit_rpc_rescheck.sh`, one call from iota; all on iboga, 16:30–18:20, nothing failed):
+- **RNS builds.** The source with column 37 (Something_with_rns d2ad4c5, `-O3 -march=broadwell`) was built at 101 × 201 and 201 × 401. A rebuild at 151 × 301 is bit-identical to the production binary (SHA-256 f3a42496…). At a test model, column 37 at 101 / 151 / 201 is 9.58770 / 9.58899 / 9.58942.
+- **EOSs.** The 20 pQCD check EOSs of §20.2 (10 per family) at both resolutions, and with 3000-row tables at 151 × 301. The 20 EOS/106 check EOSs of Phase 5 at both resolutions.
+- **Pipeline per run.** Grid, finalize, frames and Phase 5, then `slurm/iboga_rpc_rescheck.sh`, which takes 4 min.
+- **Reports.** `reports/phase7/round3/rpc_resolution/{pqcd,eos106}`.
+- **Consistency.** The reference R_p/R_e(C, Ī, T/W) reproduces §20.5 and §20.8 to the last digit:
+  - pQCD: scatter 0.0140 %; EOS-dependent change 0.0024 / 0.0059 / 0.0003 %; common change +0.012 / −0.030 %; star by star −0.80;
+  - EOS/106: scatter 0.0119 %; EOS-dependent change 0.0017 %.
+
+  These are the earlier RNS results, plus column 37.
+
+**A second method: refit.**
+- **What the fixed fit misses.** §20.2–§20.8 kept the production fit and evaluated it on each variant. Δ_EOS is Δ minus its median over the EOSs at the same node. Stars at one node of different EOSs sit at different (C, Ī, χ), so a resolution-dependent change of the relation itself, a smooth function of the inputs, is counted as EOS-dependent.
+- **What the refit does.** `resolution_check` now also refits every relation in every run on the 20 check EOSs (`refit`). It uses the same stars and degree, and reports:
+  - the in-sample robust σ in each run;
+  - the difference, with a paired bootstrap over EOSs;
+  - for the resolution sequence, the scatter extrapolated for an error that adds in quadrature and converges at second order: s∞² = s₁₅₁² − (s₁₅₁² − s_v²)/(1 − (151/v)⁴).
+- **The fit does not absorb errors.** At 151 × 301 the in-sample refit reproduces the population fit's scatter on these EOSs: 0.0107 / 0.0107 % for P023 (pQCD), 0.0030 / 0.0030 % with Q̄. So it does not absorb an EOS's own errors.
+- **Toy test** (`test_resolution_check_refit_absorbs_…`). W/M is multiplied by 1 + 2 × 10⁻³ ln Ī in every EOS. The fixed fit sees an EOS-dependent change of 2.9 × 10⁻⁴; the refit sees 1 × 10⁻⁷. A 0.1 % offset in every other EOS is seen by both methods.
+- **Out-of-fold refits.** The report also has them: 4 folds by EOS, each EOS scored by a fit to the other 15. They only check the level. A fit to 15 EOSs is poorly constrained off their sheets in input space, and its scatter moves as much with the 3000-row tables as with 101 × 201.
+
+**Results** (degree 8, or as given; u ≥ 0.45; robust σ in %; pQCD / EOS/106):
+
+| relation | scatter at 151 × 301 (population fit, these EOSs) | fixed fit: EOS-dependent change 151 → 201 (share), extrapolated scatter | refit: change of the scatter 151 → 201, 151 → 101 | **refit: extrapolated, from 201 / from 101** |
+|---|---|---|---|---|
+| R_pc(C, σ), degree 12 | 0.812 / 0.499 | 0.0019 (0.2 %), 0.811 / 0.0012, 0.499 | +0.002, −0.001 / 0.000, −0.001 | ≈ production |
+| **R_pc(C, Ī, χ)** = (χ, C, σ) = (Ī, C, σ) (P023) | 0.0107 / 0.0078 | 0.0018 (16 %), 0.0124 / 0.0012 (15 %), 0.0094 | −0.0002 ± 0.0001, +0.0007 ± 0.0002 / −0.0000 ± 0.0001, +0.0006 ± 0.0001 | **0.0105 / 0.0105; 0.0062 / 0.0061** (in-sample 0.0107; 0.0062) |
+| R_pc(χ, C, Q̄) | 0.0112 / 0.0120 | 0.0024 (21 %), 0.0137 / 0.0019 (16 %), 0.0130 | +0.0001, +0.0014 / −0.0001, +0.0009 | 0.0110 / 0.0105; 0.0094 / 0.0094 (0.0109; 0.0096) |
+| R_pc(χ, Q̄, σ) | 0.0141 / 0.0119 | 0.0013 (10 %), 0.0162 / 0.0008 (7 %), 0.0128 | −0.0000, +0.0004 / −0.0000, +0.0004 | 0.0155 / 0.0154; 0.0089 / 0.0088 (0.0155; 0.0090) |
+| **R_pc(χ, C, Q̄, σ)**, degree 6 | 0.0030 / 0.0021 | 0.0022 (75 %), 0.0063 / 0.0016 (76 %), 0.0045 | −0.0001 ± 0.0001, +0.0010 ± 0.0001 / −0.0001 ± 0.0000, +0.0011 ± 0.0001 | **0.0029 / 0.0027; 0.0016 / 0.0013** (0.0030; 0.0017) |
+| R_pc(C, Ī, χ, W/M) (W/M is not measurable) | 0.0012 / 0.0007 | 0.0017 (138 %), 0.0040 / 0.0012 (179 %), 0.0028 | −0.0001, +0.0013 / −0.0001, +0.0013 | 0.0009 / 0.0000; 0.0004 / 0.0000: inconsistent |
+| R_pc(R_p/R_e, C), the conversion | 0.0527 / 0.0371 | 0.0006 (1 %), 0.0524 / 0.0004 (1 %), 0.0371 | −0.0002, +0.0004 / −0.0001, +0.0003 | ≈ production |
+| R_p/R_e(C, Ī, T/W), reference | 0.0140 / 0.0119 | 0.0024 (17 %), 0.0156 / 0.0017 (14 %), 0.0133 | −0.0002, +0.0008 / −0.0000, +0.0005 | 0.0138 / 0.0138; 0.0105 / 0.0104 (0.0141; 0.0105) |
+
+- **The three-input R_pc relations are EOS scatter, both ways.**
+  - At 201 × 401 each scatters as at 151 × 301. The difference for P023 is −0.0002 ± 0.0001 % (pQCD) and −0.0000 ± 0.0001 % (EOS/106).
+  - At 101 × 201 they are 3–13 % wider. So the errors do scale with resolution, and they are already small at 151 × 301.
+  - Extrapolated, the scatter is converged at 151 × 301 to 2 %: 0.0105 % in pQCD, 0.0061–0.0062 % in EOS/106, from both sides of the sequence.
+  - The fixed fit puts the converged value at most 16–20 % higher (0.0124 / 0.0094 %). That is an upper bound, since it also counts the relation's own smooth shift.
+  - p99 and max do not move with resolution in either method.
+  - So the catalog's P023 (best fit 0.009 % pQCD, 0.006 % EOS/106) is an EOS scatter.
+- **The four-input R_pc(χ, C, Q̄, σ) is an EOS scatter too.**
+  - At 201 × 401 its scatter is unchanged (−0.0001 %). At 101 × 201 it is wider by a third (pQCD) to two thirds (EOS/106).
+  - Extrapolated: 0.0027–0.0029 % in pQCD and 0.0013–0.0016 % in EOS/106. The two sides of the sequence agree to 0.0003 %.
+  - So the engine's 0.0027 % (pQCD) and 0.0019 % (EOS/106, 100 test EOSs) stand. RNS's share is ≲ 10 % (pQCD) and ≲ 25 % (EOS/106).
+  - The fixed fit's 0.006 / 0.0045 % is an upper bound.
+- **R_pc(C, Ī, χ, W/M) is not resolved.**
+  - 201 × 401 leaves it unchanged, but 101 × 201 more than doubles it. That is faster growth than a second-order error in quadrature allows on top of 0.0010 / 0.0005 %, so the two extrapolations disagree (0.0009 against 0).
+  - What the data support is < 0.004 %, the fixed-fit bound. It is not a relation with measurable inputs anyway.
+- **Table density** (1500 → 3000 rows, pQCD):
+  - Nothing changes in 19 of 20 EOSs: ≤ 0.001 % in R_pc(C, Ī, χ).
+  - In pqcd_v2 SMP00417 (M_TOV = 2.86), the lightest stars (x ≈ 0.30) move by up to 1 × 10⁻⁴ in M, R_e, Ī and Q̄. R_pc itself moves by ≤ 3 × 10⁻⁵. The R_pc residuals of these stars move by up to 0.016 % (P023) and 0.095 % (R_pc(C, σ)).
+  - That is the 0.013 % Δ_EOS p99 of the d3000 run, and +0.0002 / +0.0003 % in the refitted scatter (three / four inputs).
+- **Absolute level.**
+  - Every R_pc relation moves by +0.009 to +0.012 % from 151 to 201 and by −0.022 to −0.030 % from 151 to 101. The ratio is 2.4–2.5 (second order: 2.84).
+  - Extrapolated, converged stars lie +0.02 % above a fit to 151 × 301 data: P023 +0.022 % from 201 and +0.019 % from 101; EOS/106 +0.023 % and +0.020 %.
+  - The shift comes mostly through the inputs. From 151 to 201, M changes by 1.3 × 10⁻⁴ (median); R_pc changes by 3–9 × 10⁻⁵.
+  - Universality is not affected. Formulas fitted at 151 × 301 predict R_pc ≈ 0.02 % low: half the short formula's robust error (0.041 %), twice the best fit's scatter. This is the same pattern as R_p/R_e in §20.5 and §20.8.
+- **What this means for §20.2–§20.8.**
+  - The RNS shares and converged scatters there come from the fixed fit, so they are upper bounds.
+  - R_p/R_e(C, Ī, T/W) refitted: 0.0141 → 0.0139 % at 201 × 401, extrapolated 0.0138 % (pQCD); §20.5 had 0.0156 / 0.0153 %. EOS/106: 0.0105 % at both resolutions.
+  - §20.5's statement that the scatter below u = 0.7 is at RNS's precision, and §20.8's statement that R_p/R_e(C, Ī, χ, W/M) is, were not refitted.
+  - Open: rerun the §20.8 check (`resolution_check --aux`) with the refit, overall and by u band.
+
+**Status of R_pc(C, Ī, χ) = P023 (triple check).**
+- **Check 1, model-free:** passed in both populations (§25.1).
+- **Check 2, second sample and resolution:** passed. The pQCD formula holds on EOS/106 with an offset of +0.008–0.009 %, about its own scatter, like r_p/r_e(C, Ī, χ) in §20.8. The scatter is the EOS in both populations, converged at 151 × 301 to 2 % (refit; the fixed fit's bound is 20 %).
+- **Check 3, latent:** open. The production decoders were trained before frames carried R_pc (schema 4). A decoder with R_pc and C_TOV as channels is needed, which is a GPU job.
+
+**R_pc(χ, C, Q̄, σ):** check 1 passed (engine, both populations); check 2 passed for resolution and for pqcd_v1 ↔ pqcd_v2 (0.003 / 0.002 %). Check 3 is open, as above.
