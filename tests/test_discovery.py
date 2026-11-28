@@ -857,6 +857,38 @@ def test_transfer_of_any_relation_is_scored_inside_the_fitted_range(tmp_path):
     assert len(rr) == 1 and rr[0]["deg"] == 3 and rr[0]["delta"]["max"] < 1e-6
 
 
+def test_resolution_check_takes_the_circumferential_axis_ratio(tmp_path):
+    """Frames with Rp_circ_over_Re (schema 4): resolution_check scores relations of Rpc, with sigma as an input;
+    an identical rerun gives Delta = 0, and Rpc 0.1 % higher in one EOS only shows up as an EOS-dependent change."""
+    import json
+    import h5py
+    from src.discovery.resolution_check import main as res_main
+    fa = tmp_path / "a.h5"
+    _write_family(fa, 60, (0.0, 1.0), seed=3)
+    with h5py.File(fa, "r+") as h:
+        names = list(h.attrs["channel_names"])
+        F = h["frames"][()]
+        rp = F[:, names.index("Rp_over_Re")].astype(float)
+        rpc = 1 - 0.8 * (1 - rp)                                        # a smooth function of the shape
+        del h["frames"]
+        h["frames"] = np.concatenate([F, rpc[:, None].astype(np.float32)], axis=1)
+        h.attrs["channel_names"] = names + ["Rp_circ_over_Re"]
+    _variant_of(fa, tmp_path / "same.h5", "E3_")
+    _variant_of(fa, tmp_path / "bump.h5", "E3_")
+    with h5py.File(tmp_path / "bump.h5", "r+") as g:
+        F = g["frames"][()]
+        F[0, -1] *= 1.001
+        g["frames"][...] = F
+    rel = ["--rel", "Rpc:C,sigma,chi@3", "--rel", "Rpc:Rp_Re@3"]
+    assert res_main(["--frames", str(fa), "--variant", f"same={tmp_path / 'same.h5'}:E3_",
+                     "--variant", f"bump={tmp_path / 'bump.h5'}:E3_", *rel, "--out", str(tmp_path / "r")]) == 0
+    res = json.loads((tmp_path / "r" / "resolution_check.json").read_text())
+    same, bump = res["variants"]["same"], res["variants"]["bump"]
+    assert len(same) == 2 and all(r["delta"]["max"] < 1e-6 for r in same)
+    assert all(1e-4 < r["delta"]["max"] < 2e-3 for r in bump)
+    assert "Rpc" in res["channels"]["bump"]
+
+
 def test_ctov_channel_makes_compactness_a_decoder_output(tmp_path):
     """With C_TOV as a frame channel, C and sigma are monomials of channels (no head), the data values are
     unchanged, and the latent step takes C_TOV and its Jacobian from the representation itself."""

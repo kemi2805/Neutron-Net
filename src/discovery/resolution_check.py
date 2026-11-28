@@ -24,6 +24,7 @@ d ln e_c = d ln e_TOV; its effect on r, (dr / d ln x) d ln e_TOV, is estimated a
 
 PREFIX + the variant's EOS id must be the production id (frames of one family carry bare ids).
 --aux: coordinate radii of a frames file (shape_relations aux), for relations with rr = r_p/r_e or Ci = M/r_e.
+Rpc (circumferential-type axis ratio) is available whenever the frames carry Rp_circ_over_Re.
 """
 from __future__ import annotations
 
@@ -45,14 +46,17 @@ RELATIONS = [("chi", ("Ibar", "TW", "Qbar"), 10), ("WM", ("Ibar", "chi", "Qbar")
              ("Ibar", ("chi", "TW", "Qbar"), 10),
              ("chi", ("Ibar", "TW"), 12), ("WM", ("Ibar", "chi"), 12), ("Ibar", ("Qbar", "chi"), 12),
              ("chi", ("TW", "Qbar"), 12), ("WMQ", ("Ibar", "chi"), 5), ("WMQ", ("Ibar", "chi"), 6)]
-OBS = ("M", "R", "chi", "Ibar", "TW", "Qbar", "WM", "WMQ", "C", "Rp_Re", "rr")
+OBS = ("M", "R", "chi", "Ibar", "TW", "Qbar", "WM", "WMQ", "C", "Rp_Re", "rr", "Rpc", "sigma")
 U_BANDS = ((0.45, 0.6), (0.6, 0.8), (0.8, 0.95), (0.95, 1.01))
 MIN_EOS_PER_NODE = 5
 
 
 def load_logs(path, u_min, aux=None, **kw):
-    """quad_scan.load, plus the coordinate-radius logs when the frames file has an aux file."""
+    """quad_scan.load, plus the circumferential-type axis ratio Rpc where the frames carry it (schema 4) and the
+    coordinate-radius logs when the frames file has an aux file."""
+    from src.discovery.shape_relations import add_circ_logs
     d, l, b = load(path, u_min, **kw)
+    add_circ_logs(l, d)
     if aux and str(path) in aux:
         from src.discovery.shape_relations import add_coordinate_logs
         add_coordinate_logs(l, d, aux[str(path)])
