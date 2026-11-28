@@ -889,6 +889,35 @@ def test_resolution_check_takes_the_circumferential_axis_ratio(tmp_path):
     assert "Rpc" in res["channels"]["bump"]
 
 
+def test_resolution_check_refit_absorbs_a_change_that_is_a_function_of_the_inputs(tmp_path):
+    """W/M scaled by (1 + 2e-3 ln Ibar) in every EOS: the fixed production fit sees an EOS-dependent change (stars at
+    one node have different Ibar), a refit does not. W/M 0.1 % higher in every other EOS: both see it."""
+    import h5py
+    from src.discovery.resolution_check import run
+    fa = tmp_path / "a.h5"
+    _write_family(fa, 60, (0.0, 1.0), seed=5)
+    for name, fn in (("smooth", lambda F, names, k: F[names.index("I_bar")]),
+                     ("bump", lambda F, names, k: None)):
+        _variant_of(fa, tmp_path / f"{name}.h5", "E5_")
+        with h5py.File(tmp_path / f"{name}.h5", "r+") as g:
+            names = list(g.attrs["channel_names"])
+            F = g["frames"][()].astype(np.float64)
+            for k in range(len(F)):
+                ib = F[k, names.index("I_bar")]
+                s = (1 + 2e-3 * np.log(ib)) if name == "smooth" else (1 + 1e-3 * (k % 2))
+                F[k, names.index("T_W")] /= s                    # T/W = chi^2 / (2 Ibar W/M): W/M times s
+            g["frames"][...] = F.astype(np.float32)
+    rel = [("WM", ("Ibar", "chi"), 3)]
+    res = run(str(fa), [("smooth", [(str(tmp_path / "smooth.h5"), "E5_")]), ("bump", [(str(tmp_path / "bump.h5"), "E5_")])],
+              u_min=0.45, relations=rel)
+    fixed = {v: res["variants"][v][0] for v in ("smooth", "bump")}
+    re = {v: res["refit"][v][0] for v in ("smooth", "bump")}
+    assert fixed["smooth"]["delta_eos"]["robust"] > 1e-4
+    assert re["smooth"]["delta_out_of_fold"]["robust"] < 0.05 * fixed["smooth"]["delta_eos"]["robust"]
+    assert re["bump"]["n_scored"] > 0 and re["bump"]["delta_out_of_fold"]["p99"] > 5e-4
+    assert re["smooth"]["out_of_fold"]["var"]["robust"] < 2 * re["smooth"]["out_of_fold"]["prod"]["robust"] + 1e-6
+
+
 def test_ctov_channel_makes_compactness_a_decoder_output(tmp_path):
     """With C_TOV as a frame channel, C and sigma are monomials of channels (no head), the data values are
     unchanged, and the latent step takes C_TOV and its Jacobian from the representation itself."""

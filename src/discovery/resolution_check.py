@@ -49,6 +49,7 @@ RELATIONS = [("chi", ("Ibar", "TW", "Qbar"), 10), ("WM", ("Ibar", "chi", "Qbar")
 OBS = ("M", "R", "chi", "Ibar", "TW", "Qbar", "WM", "WMQ", "C", "Rp_Re", "rr", "Rpc", "sigma")
 U_BANDS = ((0.45, 0.6), (0.6, 0.8), (0.8, 0.95), (0.95, 1.01))
 MIN_EOS_PER_NODE = 5
+REFIT_FOLDS = 4
 
 
 def load_logs(path, u_min, aux=None, **kw):
@@ -185,6 +186,54 @@ def compare(A, fits, ln_x, u, k_rich=None, keep=None):
     return out
 
 
+def refit(A, relations, k_rich=None, folds=REFIT_FOLDS):
+    """Each relation refitted in each run, on the variant's EOSs alone (same stars and same EOS folds in both runs).
+    compare() keeps the production fit, so it counts as EOS-dependent any change that is a smooth function of the
+    inputs: stars at one node of different EOSs sit at different inputs. A refit absorbs such a change, so this is
+    the scatter one would quote from data at the variant's resolution. Out of fold, every EOS is scored by a fit to
+    the other folds (stars inside their input range only), so no fit absorbs an EOS's own error.
+    k_rich: also r_prod + k (r_var - r_prod), out of fold, the scatter extrapolated to infinite resolution."""
+    fold = np.arange(len(A["ids"])) % folds
+    out = []
+    for dep, ins, deg in relations:
+        if any(n not in A["P"] or n not in A["V"] for n in (dep,) + tuple(ins)):
+            continue
+        X = {t: np.stack([L[n] for n in ins], -1) for t, L in (("prod", A["P"]), ("var", A["V"]))}
+        y = {"prod": A["P"][dep], "var": A["V"][dep]}
+        m = A["bP"] & A["bV"]
+        for t in X:
+            m = m & np.isfinite(y[t]) & np.isfinite(X[t]).all(-1)
+        F = np.broadcast_to(fold[:, None, None], m.shape)
+        r_in = {t: np.full(m.shape, np.nan) for t in X}
+        r_cv = {t: np.full(m.shape, np.nan) for t in X}
+        scored = np.zeros(m.shape, bool)
+        for f in range(folds):
+            tr, te = m & (F != f), m & (F == f)
+            if tr.sum() < 10 or not te.any():
+                continue
+            inside = np.ones(m.shape, bool)
+            for t in X:
+                lo, hi = X[t][tr].min(0), X[t][tr].max(0)
+                inside &= ((X[t] >= lo) & (X[t] <= hi)).all(-1)
+            scored |= te & inside
+        for t in X:
+            r_in[t][m] = y[t][m] - Polynomial(deg).fit(X[t][m], y[t][m]).predict(X[t][m])
+            for f in range(folds):
+                tr, te = m & (F != f), m & (F == f) & scored
+                if tr.sum() < 10 or not te.any():
+                    continue
+                r_cv[t][te] = y[t][te] - Polynomial(deg).fit(X[t][tr], y[t][tr]).predict(X[t][te])
+        D = r_cv["var"] - r_cv["prod"]
+        row = {"dep": dep, "inputs": list(ins), "deg": deg, "folds": folds, "n_stars": int(m.sum()),
+               "n_scored": int(scored.sum()), "in_sample": {t: summary(r_in[t][m]) for t in X},
+               "out_of_fold": {t: summary(r_cv[t][scored]) for t in X}, "delta_out_of_fold": summary(D[scored])}
+        if k_rich is not None:
+            row["k_rich"] = k_rich
+            row["converged_out_of_fold"] = summary((r_cv["prod"] + k_rich * D)[scored])
+        out.append(row)
+    return out
+
+
 def channel_diffs(A, u):
     """Relative change of each observable between the runs at the same node, by u band."""
     U = np.broadcast_to(u[None, None, :], A["bP"].shape)
@@ -281,6 +330,28 @@ def report(res) -> str:
                 L.append(f"| {label(r['dep'], r['inputs'], r['deg'])} | {f3(r['r_prod_eos_nodes'])} | {f3(r['r_at_variant'])} | "
                          f"**{f3(r['r_converged'])}** | {r['corr_delta_eos_r_prod']:+.2f} |")
             L.append("")
+    for v, rows in res.get("refit", {}).items():
+        if not rows:
+            continue
+        conv = "converged_out_of_fold" in rows[0]
+        n_eos = res["variants"][v][0]["n_eos"] if res["variants"].get(v) else "the"
+        L += [f"## {v}, each run refitted on these EOSs", "",
+              f"The relation fitted anew in each run on the {n_eos} EOSs of this check (a refit absorbs a numerical change "
+              "that is a smooth function of the inputs, which the production fit above counts as EOS-dependent). "
+              f"Out of fold: {rows[0]['folds']} folds by EOS, each EOS scored by the fit to the others, inside their input "
+              "range; the same stars in both runs. Robust σ / p99 / max in %." +
+              (f" Converged: r_prod + {rows[0]['k_rich']:.2f} (r_var − r_prod), out of fold." if conv else ""), "",
+              "| relation | stars scored | in sample: production | in sample: variant | out of fold: production | "
+              "out of fold: variant | change, robust / p99 |" + (" converged |" if conv else ""),
+              "|---" * (8 if conv else 7) + "|"]
+        f3 = lambda q: f"{pct(q['robust'])} / {pct(q['p99'], '.3f')} / {pct(q['max'], '.3f')}"
+        for r in rows:
+            L.append(f"| {label(r['dep'], r['inputs'], r['deg'])} | {r['n_scored']} of {r['n_stars']} | "
+                     f"{pct(r['in_sample']['prod']['robust'])} | {pct(r['in_sample']['var']['robust'])} | "
+                     f"{f3(r['out_of_fold']['prod'])} | {f3(r['out_of_fold']['var'])} | "
+                     f"{pct(r['delta_out_of_fold']['robust'])} / {pct(r['delta_out_of_fold']['p99'], '.3f')} |" +
+                     (f" **{f3(r['converged_out_of_fold'])}** |" if conv else ""))
+        L.append("")
     if res.get("sequence"):
         s0 = res["sequence_spec"]
         L += [f"## Convergence ({s0['coarse']} → {s0['mid']} → {s0['fine']})", "",
@@ -337,6 +408,7 @@ def run(frames, variants, u_min=0.45, seq=None, mid=151, max_train=400_000, rela
         k = ks.get(name)
         fields[name] = {}
         res["variants"][name] = compare(A, fits, np.log(data.x), data.u, k, keep=fields[name])
+        res.setdefault("refit", {})[name] = refit(A, relations, k)
         res["channels"][name] = channel_diffs(A, data.u)
         res.setdefault("specs", {})[name] = [list(s) for s in specs]
     if seq:
