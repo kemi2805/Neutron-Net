@@ -242,13 +242,14 @@ def refit(A, relations, k_rich=None, folds=REFIT_FOLDS, n_boot=REFIT_BOOT):
             b = np.concatenate([per[e][1] for e in idx])
             sp, sv = robust(a), robust(b)
             conv = np.sqrt(max(sp ** 2 - kk * (sp ** 2 - sv ** 2), 0.0)) if kk is not None else np.nan
-            return sv - sp, conv
+            return sv - sp, conv - sp
         boot = np.array([stats(rng.integers(0, len(per), len(per))) for _ in range(n_boot)])
         d0, c0 = stats(range(len(per)))
         row["in_sample_difference"] = {"value": float(d0), "boot_std": float(boot[:, 0].std())}
-        if kk is not None:
+        if kk is not None:              # the correction converged - production and its spread (not the EOS sampling)
             row["k_rich"] = k_rich
-            row["converged_in_sample"] = {"value": float(c0), "boot_std": float(boot[:, 1].std())}
+            row["converged_in_sample"] = {"value": float(row["in_sample"]["prod"]["robust"] + c0),
+                                          "correction": float(c0), "boot_std": float(boot[:, 1].std())}
         out.append(row)
     return out
 
@@ -357,8 +358,9 @@ def report(res) -> str:
         L += [f"## {v}, each run refitted on these EOSs", "",
               f"The relation fitted anew in each run on the {n_eos} EOSs of this check (a refit absorbs a numerical change "
               "that is a smooth function of the inputs, which the production fit above counts as EOS-dependent). "
-              "In sample: robust σ in %, difference variant − production ± bootstrap over EOSs" +
-              (", and extrapolated to infinite resolution (error in quadrature, second order)" if conv else "") +
+              "In sample: robust σ in %, difference variant − production ± bootstrap over EOSs (paired)" +
+              (", and extrapolated to infinite resolution (error in quadrature, second order; ± of the correction)"
+               if conv else "") +
               f". Out of fold ({rows[0]['folds']} folds by EOS, each EOS scored by the fit to the others inside their "
               "input range; robust σ / p99 / max): a check of the level only, since a fit to 15 EOSs moves with small "
               "data changes.", "",
