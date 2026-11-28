@@ -916,6 +916,8 @@ def test_resolution_check_refit_absorbs_a_change_that_is_a_function_of_the_input
     assert re["smooth"]["delta_out_of_fold"]["robust"] < 0.05 * fixed["smooth"]["delta_eos"]["robust"]
     assert re["bump"]["n_scored"] > 0 and re["bump"]["delta_out_of_fold"]["p99"] > 5e-4
     assert re["smooth"]["out_of_fold"]["var"]["robust"] < 2 * re["smooth"]["out_of_fold"]["prod"]["robust"] + 1e-6
+    assert abs(re["smooth"]["in_sample_difference"]["value"]) < 1e-6
+    assert re["bump"]["in_sample_difference"]["value"] > 1e-4 > re["bump"]["in_sample_difference"]["boot_std"]
 
 
 def test_ctov_channel_makes_compactness_a_decoder_output(tmp_path):
