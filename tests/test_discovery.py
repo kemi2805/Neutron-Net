@@ -920,6 +920,28 @@ def test_resolution_check_refit_absorbs_a_change_that_is_a_function_of_the_input
     assert re["bump"]["in_sample_difference"]["value"] > 1e-4 > re["bump"]["in_sample_difference"]["boot_std"]
 
 
+def test_resolution_check_refit_by_spin_band(tmp_path):
+    """W/M 0.1 % higher in every other EOS, only at u >= 0.7: the refit's spin bands put the change there."""
+    import h5py
+    from src.discovery.resolution_check import report, run
+    fa = tmp_path / "a.h5"
+    _write_family(fa, 60, (0.0, 1.0), seed=5)
+    _variant_of(fa, tmp_path / "hi.h5", "E5_")
+    with h5py.File(tmp_path / "hi.h5", "r+") as g:
+        names = list(g.attrs["channel_names"])
+        F = g["frames"][()].astype(np.float64)
+        hi = np.asarray(g["u"][()]) >= 0.7
+        for k in range(len(F)):
+            F[k, names.index("T_W"), :, hi] /= 1 + 1e-3 * (k % 2)
+        g["frames"][...] = F.astype(np.float32)
+    res = run(str(fa), [("hi", [(str(tmp_path / "hi.h5"), "E5_")])], u_min=0.45, relations=[("WM", ("Ibar", "chi"), 3)])
+    b = res["refit"]["hi"][0]["by_u"]
+    lo_d, hi_d = (abs(b[k]["in_sample_difference"]["value"]) for k in ("0.0-0.7", "0.7-1.0"))
+    assert hi_d > 1e-4 and lo_d < 0.3 * hi_d
+    assert b["0.0-0.7"]["n_stars"] > 0 and b["0.7-1.0"]["n_stars"] > 0
+    assert "By spin" in report(res)
+
+
 def test_ctov_channel_makes_compactness_a_decoder_output(tmp_path):
     """With C_TOV as a frame channel, C and sigma are monomials of channels (no head), the data values are
     unchanged, and the latent step takes C_TOV and its Jacobian from the representation itself."""

@@ -51,6 +51,7 @@ U_BANDS = ((0.45, 0.6), (0.6, 0.8), (0.8, 0.95), (0.95, 1.01))
 MIN_EOS_PER_NODE = 5
 REFIT_FOLDS = 4
 REFIT_BOOT = 200
+REFIT_BANDS = ((0.0, 0.7), (0.7, 1.01))     # spin bands of the refit (u)
 
 
 def load_logs(path, u_min, aux=None, **kw):
@@ -187,7 +188,7 @@ def compare(A, fits, ln_x, u, k_rich=None, keep=None):
     return out
 
 
-def refit(A, relations, k_rich=None, folds=REFIT_FOLDS, n_boot=REFIT_BOOT):
+def refit(A, relations, k_rich=None, folds=REFIT_FOLDS, n_boot=REFIT_BOOT, u=None):
     """Each relation refitted in each run, on the variant's EOSs alone (same stars and same EOS folds in both runs).
     compare() keeps the production fit, so it counts as EOS-dependent any change that is a smooth function of the
     inputs: stars at one node of different EOSs sit at different inputs. A refit absorbs such a change, so this is
@@ -198,7 +199,8 @@ def refit(A, relations, k_rich=None, folds=REFIT_FOLDS, n_boot=REFIT_BOOT):
         s_inf^2 = s_p^2 - (s_p^2 - s_v^2) / (1 - (m/v)^4), (m/v)^2 = 1 - 1/k.
       * Out of fold: every EOS scored by a fit to the other folds (stars inside their input range only), so no fit
         absorbs an EOS's own error. A fit to 15 of 20 EOSs is poorly constrained off their sheets in input space, so
-        small data changes move its predictions for the others: a check of the level, not of small changes."""
+        small data changes move its predictions for the others: a check of the level, not of small changes.
+      * u (the frames' u nodes): the in-sample numbers also by spin band (REFIT_BANDS), from the same global fit."""
     fold = np.arange(len(A["ids"])) % folds
     out = []
     for dep, ins, deg in relations:
@@ -234,22 +236,33 @@ def refit(A, relations, k_rich=None, folds=REFIT_FOLDS, n_boot=REFIT_BOOT):
                "n_scored": int(scored.sum()), "in_sample": {t: summary(r_in[t][m]) for t in X},
                "out_of_fold": {t: summary(r_cv[t][scored]) for t in X}, "delta_out_of_fold": summary(D[scored])}
         kk = 1.0 / (1.0 - (1.0 - 1.0 / k_rich) ** 2) if k_rich is not None else None
-        per = [(r_in["prod"][e][m[e]], r_in["var"][e][m[e]]) for e in range(len(m))]
-        rng = np.random.default_rng(0)
+        U = np.broadcast_to(np.asarray(u)[None, None, :], m.shape) if u is not None else np.zeros(m.shape)
+        bands = [(None, np.ones(m.shape, bool))] + ([(f"{lo}-{min(hi, 1.0)}", (U >= lo - 1e-9) & (U < hi))
+                                                     for lo, hi in REFIT_BANDS] if u is not None else [])
+        for name, sel in bands:
+            ms = m & sel
+            per = [(r_in["prod"][e][ms[e]], r_in["var"][e][ms[e]]) for e in range(len(m))]
+            if not any(len(a) for a, _ in per):
+                continue
+            rng = np.random.default_rng(0)
 
-        def stats(idx):
-            a = np.concatenate([per[e][0] for e in idx])
-            b = np.concatenate([per[e][1] for e in idx])
-            sp, sv = robust(a), robust(b)
-            conv = np.sqrt(max(sp ** 2 - kk * (sp ** 2 - sv ** 2), 0.0)) if kk is not None else np.nan
-            return sv - sp, conv - sp
-        boot = np.array([stats(rng.integers(0, len(per), len(per))) for _ in range(n_boot)])
-        d0, c0 = stats(range(len(per)))
-        row["in_sample_difference"] = {"value": float(d0), "boot_std": float(boot[:, 0].std())}
-        if kk is not None:              # the correction converged - production and its spread (not the EOS sampling)
+            def stats(idx):
+                a = np.concatenate([per[e][0] for e in idx])
+                b = np.concatenate([per[e][1] for e in idx])
+                sp, sv = robust(a), robust(b)
+                conv = np.sqrt(max(sp ** 2 - kk * (sp ** 2 - sv ** 2), 0.0)) if kk is not None else np.nan
+                return sv - sp, conv - sp, sp
+            boot = np.array([stats(rng.integers(0, len(per), len(per))) for _ in range(n_boot)])
+            d0, c0, sp0 = stats(range(len(per)))
+            tgt = row if name is None else row.setdefault("by_u", {}).setdefault(name, {"n_stars": int(ms.sum())})
+            if name is not None:
+                tgt["in_sample_prod_robust"] = float(sp0)
+            tgt["in_sample_difference"] = {"value": float(d0), "boot_std": float(boot[:, 0].std())}
+            if kk is not None:          # the correction converged - production and its spread (not the EOS sampling)
+                tgt["converged_in_sample"] = {"value": float(sp0 + c0), "correction": float(c0),
+                                              "boot_std": float(boot[:, 1].std())}
+        if kk is not None:
             row["k_rich"] = k_rich
-            row["converged_in_sample"] = {"value": float(row["in_sample"]["prod"]["robust"] + c0),
-                                          "correction": float(c0), "boot_std": float(boot[:, 1].std())}
         out.append(row)
     return out
 
@@ -375,6 +388,25 @@ def report(res) -> str:
                      (f" **{pct(ci['value'])} ± {pct(ci['boot_std'])}** |" if conv else "") +
                      f" {f3(r['out_of_fold']['prod'])} | {f3(r['out_of_fold']['var'])} | {r['n_scored']} of {r['n_stars']} |")
         L.append("")
+        names = list(rows[0].get("by_u", {}))
+        if names:
+            L += ["By spin (same fit, in sample): production, difference ± bootstrap" + (", converged ± (correction)" if conv else "") +
+                  "; robust σ in %.", "",
+                  "| relation | " + " | ".join(f"u {b}: production | difference" + (" | converged" if conv else "") for b in names) + " |",
+                  "|---" * (1 + len(names) * (3 if conv else 2)) + "|"]
+            for r in rows:
+                cells = []
+                for b in names:
+                    q = r["by_u"].get(b)
+                    if q is None:
+                        cells += ["—"] * (3 if conv else 2)
+                        continue
+                    di, ci = q["in_sample_difference"], q.get("converged_in_sample")
+                    cells += [pct(q["in_sample_prod_robust"]), f"{pct(di['value'], '+.4f')} ± {pct(di['boot_std'])}"]
+                    if conv:
+                        cells.append(f"**{pct(ci['value'])} ± {pct(ci['boot_std'])}**")
+                L.append(f"| {label(r['dep'], r['inputs'], r['deg'])} | " + " | ".join(cells) + " |")
+            L.append("")
     if res.get("sequence"):
         s0 = res["sequence_spec"]
         L += [f"## Convergence ({s0['coarse']} → {s0['mid']} → {s0['fine']})", "",
@@ -431,7 +463,7 @@ def run(frames, variants, u_min=0.45, seq=None, mid=151, max_train=400_000, rela
         k = ks.get(name)
         fields[name] = {}
         res["variants"][name] = compare(A, fits, np.log(data.x), data.u, k, keep=fields[name])
-        res.setdefault("refit", {})[name] = refit(A, relations, k)
+        res.setdefault("refit", {})[name] = refit(A, relations, k, u=data.u)
         res["channels"][name] = channel_diffs(A, data.u)
         res.setdefault("specs", {})[name] = [list(s) for s in specs]
     if seq:
