@@ -942,6 +942,33 @@ def test_resolution_check_refit_by_spin_band(tmp_path):
     assert "By spin" in report(res)
 
 
+def test_resolution_check_smooth_correction_keeps_the_population_fit(tmp_path):
+    """W/M scaled by (1 + 2e-3 ln Ibar), a function of the inputs: removing a degree-1 fit to Delta leaves nothing.
+    W/M 0.1 % higher in every other EOS: no smooth function of the inputs removes it, at any degree."""
+    import h5py
+    from src.discovery.resolution_check import report, run
+    fa = tmp_path / "a.h5"
+    _write_family(fa, 60, (0.0, 1.0), seed=5)
+    for name in ("smooth", "bump"):
+        _variant_of(fa, tmp_path / f"{name}.h5", "E5_")
+        with h5py.File(tmp_path / f"{name}.h5", "r+") as g:
+            names = list(g.attrs["channel_names"])
+            F = g["frames"][()].astype(np.float64)
+            for k in range(len(F)):
+                ib = F[k, names.index("I_bar")]
+                F[k, names.index("T_W")] /= (1 + 2e-3 * np.log(ib)) if name == "smooth" else (1 + 1e-3 * (k % 2))
+            g["frames"][...] = F.astype(np.float32)
+    res = run(str(fa), [("smooth", [(str(tmp_path / "smooth.h5"), "E5_")]), ("bump", [(str(tmp_path / "bump.h5"), "E5_")])],
+              u_min=0.45, relations=[("WM", ("Ibar", "chi"), 3)])
+    sm, bu = (res["smooth"][v][0]["by_degree"] for v in ("smooth", "bump"))
+    fixed = res["variants"]["smooth"][0]["delta_eos"]["robust"]
+    assert sorted(sm, key=int) == ["0", "1", "2", "3"]
+    assert sm["0"]["delta_robust"] > 0.5 * fixed and sm["1"]["delta_robust"] < 0.05 * fixed
+    assert abs(sm["1"]["all"]["difference"]["value"]) < 0.05 * fixed
+    assert min(q["delta_robust"] for q in bu.values()) > 3e-4
+    assert "smooth part of Δ removed" in report(res)
+
+
 def test_ctov_channel_makes_compactness_a_decoder_output(tmp_path):
     """With C_TOV as a frame channel, C and sigma are monomials of channels (no head), the data values are
     unchanged, and the latent step takes C_TOV and its Jacobian from the representation itself."""

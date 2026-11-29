@@ -52,6 +52,7 @@ MIN_EOS_PER_NODE = 5
 REFIT_FOLDS = 4
 REFIT_BOOT = 200
 REFIT_BANDS = ((0.0, 0.7), (0.7, 1.01))     # spin bands of the refit (u)
+SMOOTH_DEGREES = (0, 1, 2, 4, 6)             # degrees of the smooth part of Delta removed (plus the relation's own)
 
 
 def load_logs(path, u_min, aux=None, **kw):
@@ -267,6 +268,59 @@ def refit(A, relations, k_rich=None, folds=REFIT_FOLDS, n_boot=REFIT_BOOT, u=Non
     return out
 
 
+def smooth_corrected(A, fits, u, k_rich=None, degrees=SMOOTH_DEGREES, n_boot=REFIT_BOOT):
+    """The production (population) fit kept, and from Delta = r_var - r_prod only a smooth function of the inputs
+    removed: a polynomial g of degree d in the production inputs, fitted on these EOSs to Delta itself. The fixed fit
+    removes the node median of Delta (a function of the node, not of the inputs), so it counts the relation's own
+    smooth shift as EOS-dependent; the refit removes a fit to r, so with few EOSs it also absorbs part of the EOS
+    scatter (in-sample sigma below the population's). This one leaves r_prod, the population's residuals, alone.
+    Delta' = Delta - g(X); scatter at the variant robust(r_prod + Delta'), its change, and with k_rich the scatter
+    extrapolated in quadrature at second order, as in refit(); paired bootstrap over EOSs (g kept). Reported for
+    d in `degrees` and the relation's degree: where Delta' stops falling with d, the smooth shift is removed and the
+    rest is the EOS-dependent numerical change."""
+    U = np.broadcast_to(np.asarray(u)[None, None, :], A["bP"].shape)
+    kk = 1.0 / (1.0 - (1.0 - 1.0 / k_rich) ** 2) if k_rich is not None else None
+    bands = [("all", np.ones(U.shape, bool))] + [(f"{lo}-{min(hi, 1.0)}", (U >= lo - 1e-9) & (U < hi))
+                                                for lo, hi in REFIT_BANDS]
+    out = []
+    for (dep, ins, deg), P in fits.items():
+        if any(n not in A["P"] or n not in A["V"] for n in (dep,) + tuple(ins)):
+            continue
+        rp, rv = residual_field(P, A["P"], dep, ins), residual_field(P, A["V"], dep, ins)
+        X = np.stack([A["P"][n] for n in ins], -1)
+        m = A["bP"] & A["bV"] & np.isfinite(rp) & np.isfinite(rv) & np.isfinite(X).all(-1)
+        D = rv - rp
+        row = {"dep": dep, "inputs": list(ins), "deg": deg, "n_stars": int(m.sum()), "by_degree": {}}
+        for d in sorted({g for g in degrees if g <= deg} | {deg}):
+            Dc = np.full(m.shape, np.nan)
+            Dc[m] = D[m] - Polynomial(d).fit(X[m], D[m]).predict(X[m])
+            q = {"delta_robust": robust(Dc[m]), "delta_p99": float(np.quantile(np.abs(Dc[m]), 0.99))}
+            for name, sel in bands:
+                ms = m & sel
+                per = [(rp[e][ms[e]], (rp + Dc)[e][ms[e]]) for e in range(len(m))]
+                if not any(len(a) for a, _ in per):
+                    continue
+                rng = np.random.default_rng(0)
+
+                def stats(idx):
+                    a = np.concatenate([per[e][0] for e in idx])
+                    b = np.concatenate([per[e][1] for e in idx])
+                    sp, sv = robust(a), robust(b)
+                    conv = np.sqrt(max(sp ** 2 - kk * (sp ** 2 - sv ** 2), 0.0)) if kk is not None else np.nan
+                    return sv - sp, conv - sp, sp
+                boot = np.array([stats(rng.integers(0, len(per), len(per))) for _ in range(n_boot)])
+                d0, c0, sp0 = stats(range(len(per)))
+                b = {"prod": float(sp0), "difference": {"value": float(d0), "boot_std": float(boot[:, 0].std())}}
+                if kk is not None:
+                    b["converged"] = {"value": float(sp0 + c0), "correction": float(c0), "boot_std": float(boot[:, 1].std())}
+                q[name] = b
+            row["by_degree"][str(d)] = q
+        if kk is not None:
+            row["k_rich"] = k_rich
+        out.append(row)
+    return out
+
+
 def channel_diffs(A, u):
     """Relative change of each observable between the runs at the same node, by u band."""
     U = np.broadcast_to(u[None, None, :], A["bP"].shape)
@@ -407,6 +461,32 @@ def report(res) -> str:
                         cells.append(f"**{pct(ci['value'])} ± {pct(ci['boot_std'])}**")
                 L.append(f"| {label(r['dep'], r['inputs'], r['deg'])} | " + " | ".join(cells) + " |")
             L.append("")
+    for v, rows in res.get("smooth", {}).items():
+        if not rows:
+            continue
+        conv = "k_rich" in rows[0]
+        L += [f"## {v}, production fit, smooth part of Δ removed", "",
+              "The population fit kept (its residuals are the scatter above); from Δ only a polynomial of degree d in the "
+              "production inputs removed, fitted to Δ on these EOSs (d = 0: the common offset). Δ' robust, and the "
+              "scatter with r_prod + Δ': production, difference ± bootstrap" +
+              (", extrapolated (quadrature, second order; ± of the correction), overall and by spin" if conv else "") +
+              "; robust σ in %. Where Δ' stops falling with d, the relation's own smooth shift is removed.", "",
+              "| relation | d | Δ' robust | Δ' p99 | production | difference |" +
+              (" **converged** | u < 0.7: production, converged | u ≥ 0.7: production, converged |" if conv else "") ,
+              "|---" * (9 if conv else 6) + "|"]
+        for r in rows:
+            for d, q in r["by_degree"].items():
+                a = q["all"]
+                cells = [pct(q["delta_robust"]), pct(q["delta_p99"]), pct(a["prod"]),
+                         f"{pct(a['difference']['value'], '+.4f')} ± {pct(a['difference']['boot_std'])}"]
+                if conv:
+                    cells.append(f"**{pct(a['converged']['value'])} ± {pct(a['converged']['boot_std'])}**")
+                    for bn in (f"{lo}-{min(hi, 1.0)}" for lo, hi in REFIT_BANDS):
+                        bq = q.get(bn)
+                        cells.append(f"{pct(bq['prod'])}, {pct(bq['converged']['value'])} ± {pct(bq['converged']['boot_std'])}"
+                                     if bq else "—")
+                L.append(f"| {label(r['dep'], r['inputs'], r['deg'])} | {d} | " + " | ".join(cells) + " |")
+        L.append("")
     if res.get("sequence"):
         s0 = res["sequence_spec"]
         L += [f"## Convergence ({s0['coarse']} → {s0['mid']} → {s0['fine']})", "",
@@ -464,6 +544,7 @@ def run(frames, variants, u_min=0.45, seq=None, mid=151, max_train=400_000, rela
         fields[name] = {}
         res["variants"][name] = compare(A, fits, np.log(data.x), data.u, k, keep=fields[name])
         res.setdefault("refit", {})[name] = refit(A, relations, k, u=data.u)
+        res.setdefault("smooth", {})[name] = smooth_corrected(A, fits, data.u, k)
         res["channels"][name] = channel_diffs(A, data.u)
         res.setdefault("specs", {})[name] = [list(s) for s in specs]
     if seq:
