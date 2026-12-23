@@ -78,3 +78,32 @@ def test_infer_latents_freezes_decoder_and_is_deterministic(data):
     assert l1 == l2
     for p, b in zip(m.decoder.parameters(), before):
         assert p.requires_grad and torch.equal(p, b) and p.grad is None
+
+
+def test_film_once_per_code_and_chunked_code_fit_are_the_same_function():
+    """The CPU path (FiLM factors once per code, code fits accumulated over pixel chunks) gives the values and
+    gradients of the plain forward pass, for the training step and for the code fits."""
+    from src.data.frames import PixelSet
+    from src.models.neural_field import _loss_backward_chunked, masked_mse
+    torch.manual_seed(0)
+    K, P = 20, 600
+    m = AutoDecoder(n_codes=K, n_channels=5, latent_dim=4, hidden=32, n_layers=4, n_freqs=3, film_hidden=16).double()
+    with torch.no_grad():
+        m.decoder.film[-1].bias.normal_(0, 0.1)
+    eos = torch.sort(torch.randint(0, K, (P,)))[0]
+    px = PixelSet(eos=eos, x=torch.rand(P).double() * 0.9 + 0.35, u=torch.rand(P).double(),
+                  target=torch.randn(P, 5).double(), mask=torch.rand(P, 5) > 0.2, eos_index=np.arange(K))
+    plain = m.decoder(m.codes(eos), px.x, px.u)
+    assert torch.allclose(m(eos, px.x, px.u), plain, atol=1e-13)                 # P > K: the per-code path
+
+    def grads(pred):
+        m.zero_grad()
+        masked_mse(pred, px.target, px.mask).backward()
+        return torch.cat([p.grad.flatten() for p in m.parameters()])
+    g0, g1 = grads(m.decoder(m.codes(eos), px.x, px.u)), grads(m(eos, px.x, px.u))
+    assert g0.norm() > 0 and (g0 - g1).norm() < 1e-12 * g0.norm()
+    z = torch.randn(K, 4).double().requires_grad_(True)
+    (masked_mse(m.decoder(z[eos], px.x, px.u), px.target, px.mask) + 1e-3 * z.pow(2).sum(1).mean()).backward()
+    a, z.grad = z.grad.clone(), None
+    _loss_backward_chunked(m.decoder, z, px, 1e-3, chunk=70)
+    assert (a - z.grad).norm() < 1e-12 * a.norm()

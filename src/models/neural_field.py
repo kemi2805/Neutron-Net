@@ -69,10 +69,21 @@ class NeuralField(nn.Module):
         c = torch.stack([xx.reshape(-1), u.reshape(-1)], dim=-1)
         return 2.0 * (c - self.lo) / (self.hi - self.lo) - 1.0
 
-    def forward(self, z: torch.Tensor, x: torch.Tensor, u: torch.Tensor) -> torch.Tensor:
-        """z: (B, d) or (d,); x, u: (B,) -> (B, C)."""
+    def forward(self, z: torch.Tensor, x: torch.Tensor, u: torch.Tensor, index: torch.Tensor | None = None) -> torch.Tensor:
+        """z: (B, d) or (d,); x, u: (B,) -> (B, C). With ``index`` (B,), z is (K, d) and pixel b has the code
+        z[index[b]]: the same function as z[index], with the FiLM factors computed once per code instead of
+        once per pixel (on a CPU they are the most expensive part)."""
         c = self.coords(x, u)
         b = c.shape[0]
+        if index is not None:
+            film = self.film(z).view(-1, self.n_layers, 2, self.hidden)
+            h = self.inp(self.enc(c))
+            for i in range(self.n_layers):
+                if i:
+                    h = self.layers[i - 1](h)
+                g = film[:, i].index_select(0, index)
+                h = self.act(h * (1.0 + g[:, 0]) + g[:, 1])
+            return self.out(h)
         z = z.reshape(-1, self.latent_dim).expand(b, -1)
         film = self.film(z).view(b, self.n_layers, 2, self.hidden)
         h = self.act(self.inp(self.enc(c)) * (1.0 + film[:, 0, 0]) + film[:, 0, 1])
@@ -89,6 +100,8 @@ class AutoDecoder(nn.Module):
         self.decoder = NeuralField(latent_dim, n_channels, **field_kwargs)
 
     def forward(self, eos: torch.Tensor, x: torch.Tensor, u: torch.Tensor) -> torch.Tensor:
+        if eos.device.type == "cpu" and len(eos) > self.codes.num_embeddings:
+            return self.decoder(self.codes.weight, x, u, index=eos)      # same function, FiLM once per code
         return self.decoder(self.codes(eos), x, u)
 
 
@@ -100,6 +113,18 @@ def decode_grid(decoder: NeuralField, z: torch.Tensor, x: torch.Tensor, u: torch
     zz = z[:, None, :].expand(k, p, z.shape[1]).reshape(k * p, -1)
     out = decoder(zz, xx.reshape(-1).repeat(k), uu.reshape(-1).repeat(k))
     return out.view(k, nx, nu, -1).permute(0, 3, 1, 2)
+
+
+def _loss_backward_chunked(decoder, z, pixels, latent_reg: float, chunk: int = 8192) -> None:
+    """Gradient of the full-batch loss of :func:`infer_latents` in z, accumulated over pixel chunks: the same sum,
+    normalised by the full batch's mask count, but in pieces that stay in a CPU's cache."""
+    total = pixels.mask.sum().to(z.dtype).clamp_min(1.0)
+    (latent_reg * z.pow(2).sum(1).mean()).backward()
+    for i in range(0, len(pixels), chunk):
+        s = slice(i, i + chunk)
+        ids, local = torch.unique(pixels.eos[s], return_inverse=True)
+        err = (decoder(z[ids], pixels.x[s], pixels.u[s], index=local) - pixels.target[s]) ** 2
+        ((err * pixels.mask[s].to(z.dtype)).sum() / total).backward()
 
 
 def infer_latents(
@@ -125,10 +150,13 @@ def infer_latents(
     try:
         with torch.enable_grad():
             for _ in range(steps):
-                pred = decoder(z[pixels.eos], pixels.x, pixels.u)
-                loss = masked_mse(pred, pixels.target, pixels.mask) + latent_reg * z.pow(2).sum(1).mean()
                 opt.zero_grad(set_to_none=True)
-                loss.backward()
+                if device.type == "cpu":
+                    _loss_backward_chunked(decoder, z, pixels, latent_reg)
+                else:
+                    pred = decoder(z[pixels.eos], pixels.x, pixels.u)
+                    loss = masked_mse(pred, pixels.target, pixels.mask) + latent_reg * z.pow(2).sum(1).mean()
+                    loss.backward()
                 opt.step()
         with torch.no_grad():
             rec = masked_mse(decoder(z[pixels.eos], pixels.x, pixels.u), pixels.target, pixels.mask).item()

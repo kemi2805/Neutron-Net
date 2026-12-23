@@ -25,7 +25,7 @@ def main() -> None:
     ap.add_argument("--config", required=True)
     ap.add_argument("--data", required=True)
     ap.add_argument("--latent", type=int, default=16)
-    ap.add_argument("--steps", type=int, default=60)
+    ap.add_argument("--steps", type=int, default=30)
     ap.add_argument("--device", default="auto")
     a = ap.parse_args()
     cfg = yaml.safe_load(open(a.config))
@@ -54,7 +54,7 @@ def main() -> None:
             break
     dt = (time.time() - t0) / (n - 10)
     per_epoch = math.ceil(len(tr) / bs)
-    k = 5
+    k = 2
     t0 = time.time()
     infer_latents(model.decoder, va, k, float(tc["val_infer_lr"]), float(tc["latent_reg"]))
     dv = (time.time() - t0) / k
