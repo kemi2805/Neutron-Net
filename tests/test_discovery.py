@@ -844,6 +844,41 @@ def test_quad_search_with_the_circumferential_axis_ratio(tmp_path):
     assert m["Rpc"] < 1e-4
 
 
+def test_decoder_check_flags_a_decoder_with_too_steep_z_derivatives(tmp_path):
+    """The spread over the EOSs of a good representation matches the RNS stars' node by node; one whose z-derivatives
+    are 30 % too steep, with the same values, is flagged although its reconstruction error is the same."""
+    from types import SimpleNamespace
+    from src.data.frames import ChannelNormalizer, load_frames
+    from src.discovery.decoder_check import check, flag, report
+    from src.discovery.representations import PCARep
+    f = tmp_path / "d.h5"
+    _write_family(f, 300, (0.0, 1.0), seed=6, qbar_noise=0.0)
+    d = load_frames(f)
+    norm = ChannelNormalizer.fit(d, "train")
+    ids = list(d.eos_ids)
+    ref = SimpleNamespace(data=d, channel_names=list(d.channel_names), mean=norm.mean, std=norm.std,
+                          train_ids=[ids[i] for i in d.indices("train")], test_ids=[ids[i] for i in d.indices("test")])
+    reps = []
+    for i in range(4):
+        r = PCARep(ref, 3)
+        r.label = f"r{i}"
+        reps.append(r)
+    good = reps[3].log_jacobians
+
+    def steep(k, ix, iu):
+        v, J = good(k, ix, iu)
+        J = J.copy()
+        J[:, :, 2:] *= 1.3
+        return v, J
+    reps[3].log_jacobians = steep
+    res = [check(r, str(f), ("chi", "Ibar", "TW")) for r in reps]
+    for n in ("chi", "Ibar", "TW"):
+        assert abs(res[0]["names"][n]["ratio"] - 1) < 0.08, (n, res[0]["names"][n])
+        assert res[3]["names"][n]["err_robust"] == res[0]["names"][n]["err_robust"]
+    assert {b[0] for b in flag(res)} == {"r3"} and flag(res[:3]) == []
+    assert "r3 chi" in report(res, str(f))
+
+
 def test_network_free_analyses_run_without_pytorch(tmp_path):
     """The fits on the RNS frames must run where PyTorch is not installed (the rns-qur environment on iboga):
     with `import torch` failing, quad_scan, resolution_check, closed_form_quad and quad_search's measure and
