@@ -188,13 +188,14 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--config", default="configs/default.yaml")
     p.add_argument("--epochs", type=int, help="override train.epochs")
+    p.add_argument("--seed", type=int, help="override seed (code init and batch order)")
     p.add_argument("--device", help="auto | cpu | mps | cuda")
     p.add_argument("--out-dir", help="override out_dir")
     p.add_argument("--data", help="override data.path")
     p.add_argument("--resume", help="'auto' (out_dir/last.pt if present) or a checkpoint path")
     a = p.parse_args()
     cfg = yaml.safe_load(Path(a.config).read_text())
-    for key, val in (("device", a.device), ("out_dir", a.out_dir), ("resume", a.resume)):
+    for key, val in (("device", a.device), ("out_dir", a.out_dir), ("resume", a.resume), ("seed", a.seed)):
         if val is not None:
             cfg[key] = val
     if a.epochs is not None:
