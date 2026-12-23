@@ -799,6 +799,51 @@ def test_quad_search_latent_measure_compare(tmp_path):
                   "--out", str(tmp_path / "c")]) == 0
 
 
+def test_quad_search_with_the_circumferential_axis_ratio(tmp_path):
+    """--names adds R_pc (channel Rp_circ_over_Re): an exact R_pc(C, Ibar, chi) is resolved by the latent step and
+    recovered by the fits; the default enumeration does not change when the frames carry the channel."""
+    import json
+    import h5py
+    from types import SimpleNamespace
+    from src.data.frames import ChannelNormalizer, load_frames
+    from src.discovery.quad_search import QUAD_NAMES, latent, main as qmain, usable
+    from src.discovery.representations import PCARep
+    f = tmp_path / "r.h5"
+    _write_family(f, 60, (0.0, 1.0), seed=5, qbar_noise=0.0)
+    with h5py.File(f, "r+") as h:
+        n = list(h.attrs["channel_names"])
+        F = h["frames"][()].astype(float)
+        ch = lambda c: F[:, n.index(c)]                                              # noqa: E731
+        ctov = np.broadcast_to(h["eos_features"][:, 0][:, None, None], ch("chi").shape)
+        C, ibar, chi = ctov * ch("M_over_MTOV") / ch("R_e_over_RTOV"), ch("I_bar"), ch("chi")
+        with np.errstate(invalid="ignore"):
+            rpc = np.exp(-0.9 * chi ** 2 * (1 + 0.3 * np.log(C / 0.2) + 0.2 * np.log(ibar / 10)))
+        rpc = np.where(chi > 0, rpc, 1.0)
+        del h["frames"]
+        h["frames"] = np.concatenate([F, rpc[:, None], ctov[:, None]], 1).astype(np.float32)
+        h.attrs["channel_names"] = n + ["Rp_circ_over_Re", "C_TOV"]
+    d = load_frames(f)
+    assert "Rpc" not in usable(QUAD_NAMES, d.channel_names) and usable(("Rpc",), d.channel_names) == ["Rpc"]
+    assert exponents("Rpc", d.channel_names) == ([0.0] * (len(d.channel_names) - 2) + [1.0, 0.0], 0.0)
+    norm = ChannelNormalizer.fit(d, "train")
+    ids = list(d.eos_ids)
+    ref = SimpleNamespace(data=d, channel_names=list(d.channel_names), mean=norm.mean, std=norm.std,
+                          train_ids=[ids[i] for i in d.indices("train")], test_ids=[ids[i] for i in d.indices("test")])
+    rep = PCARep(ref, 3)
+    rep.label = "pca3"
+    names = ("chi", "Ibar", "C", "Rpc")
+    lat = latent(rep, str(f), u_min=0.45, names=names)
+    assert lat["ctov"] == "decoder channel" and len(lat["quads"]) == 4 and lat["floor"]["Rpc"] < 0.02
+    q = {r["dep"]: r["scatter"] for r in lat["quads"]}
+    assert q["Rpc"] is not None and q["Rpc"] < 0.01
+    assert qmain(["measure", "--frames", str(f), "--names", *names, "--deg", "5", "--deg-triple", "5",
+                  "--out", str(tmp_path / "m")]) == 0
+    mea = json.loads((tmp_path / "m" / "measured.json").read_text())
+    assert mea["names"] == list(names) and len(mea["quads"]) == 4
+    m = {r["dep"]: r["robust"] for r in mea["quads"]}
+    assert m["Rpc"] < 1e-4
+
+
 def test_network_free_analyses_run_without_pytorch(tmp_path):
     """The fits on the RNS frames must run where PyTorch is not installed (the rns-qur environment on iboga):
     with `import torch` failing, quad_scan, resolution_check, closed_form_quad and quad_search's measure and

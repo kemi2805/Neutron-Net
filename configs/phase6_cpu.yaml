@@ -1,0 +1,35 @@
+# configs/phase6.yaml for CPU nodes: identical training, but one validation (at the end) instead of eight.
+# Validation fits codes for the val EOSs with the decoder frozen, from zero and without random numbers: it does not
+# touch the training, only the log and best.pt (every analysis uses last.pt). On a CPU it costs hours.
+seed: 0
+device: auto
+out_dir: runs/phase6/default
+resume: auto
+tensorboard: false
+
+data:
+  path: /work/astro/miler/neutron_net/data/frames_eos106_64x32.h5
+  synthetic_if_missing: false
+
+model:
+  latent_dim: 16
+  hidden: 256
+  n_layers: 6
+  n_freqs: 8
+  film_hidden: 128
+  log_x: true
+  code_init_std: 0.1
+
+train:
+  epochs: 400
+  batch_size: 8192      # pixels per step
+  lr: 2.0e-3
+  lr_codes: 1.0e-2
+  min_lr_frac: 0.01
+  weight_decay: 1.0e-5
+  latent_reg: 1.0e-5
+  val_every: 400
+  val_infer_steps: 300
+  val_infer_lr: 2.0e-2
+  ckpt_every: 50
+  stop_after: null

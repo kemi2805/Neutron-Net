@@ -51,6 +51,7 @@ EXTRA = {
     "OmK": ({"Omega_over_OmegaK": 1}, 0),
     "eta": ({"eta": 1}, 0),
     "CTOV": ({CTOV_CHANNEL: 1}, 0),
+    "Rpc": ({"Rp_circ_over_Re": 1}, 0),      # circumferential-type axis ratio R(mu=1)/R(mu=0), frames schema 4
 }
 # observables that are undefined or identically 0 / 1 on the static row (u = 0)
 NOT_STATIC = {"Rp_Re", "chi", "Ibar", "TW", "MOmega", "sigma", "Qbar"}

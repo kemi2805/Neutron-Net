@@ -24,6 +24,9 @@ Three steps, kept apart so that the prediction exists before the measurement:
 Extra fourth members (--extra) are tried only on the FOCUS triples: Omega/Omega_K and eta (left out of the
 search: coordinates at mass shedding) and the EOS constant ln C_TOV (from the head on the codes).
 
+Frames with the circumferential-type axis ratio (channel Rp_circ_over_Re) can add it to the enumeration with
+--names M R Rp_Re chi Ibar TW M0_M C Qbar Rpc (latent and measure alike; PHASE7 section 26).
+
     python -m src.discovery.quad_search latent RUN_DIR --frames F.h5 --out DIR [--u-min 0.45]
     python -m src.discovery.quad_search measure --frames F.h5 --out DIR [--u-min 0.45] [--deg 8]
     python -m src.discovery.quad_search compare --measured DIR/measured.json --latent A/latent.json B/latent.json --out DIR
@@ -185,7 +188,9 @@ def measure(frames_path: str, u_min: float = 0.45, names=QUAD_NAMES, extras=EXTR
     data, lny, base = load(frames_path, u_min)
     chan = list(data.channel_names)
     ln_ctov = np.log(data.eos_features[:, data.feature_names.index("C_TOV")].astype(float))
-    names = [n for n in usable(names, chan) if n in lny and np.isfinite(lny[n][base]).any()]
+    names = usable(names, chan)
+    lny.update(data_logs(data.frames, chan, ln_ctov, [n for n in names if n not in lny]))    # e.g. Rpc
+    names = [n for n in names if np.isfinite(lny[n][base]).any()]
     extras = usable(extras, chan)
     lny.update(data_logs(data.frames, chan, ln_ctov, [n for n in extras if n not in lny]))
     quads, tris, fq = subsets(names, extras)
@@ -361,6 +366,7 @@ def main(argv=None) -> int:
     for a in (a1, a2):
         a.add_argument("--frames", required=True)
         a.add_argument("--u-min", type=float, default=0.45)
+        a.add_argument("--names", nargs="+", default=list(QUAD_NAMES), help="observables to enumerate")
         a.add_argument("--out", type=Path, required=True)
     a3 = sub.add_parser("compare")
     a3.add_argument("--measured", type=Path, required=True)
@@ -371,14 +377,14 @@ def main(argv=None) -> int:
     if a.cmd == "latent":
         from src.data.frames import load_frames
         from src.discovery.representations import DecoderRep
-        res = latent(DecoderRep(a.run, load_frames(a.frames), a.device), a.frames, a.u_min, subsample=a.subsample)
+        res = latent(DecoderRep(a.run, load_frames(a.frames), a.device), a.frames, a.u_min, names=tuple(a.names), subsample=a.subsample)
         (a.out / "latent.json").write_text(json.dumps(res, indent=1))
         top = sorted([r for r in res["quads"] if r["scatter"] is not None and r["frac"] >= 0.5], key=lambda r: r["scatter"])[:12]
         print(f"{res['run']}: {res['n_stars']} stars, {len(res['quads'])} (quadruple, dependent) pairs; tightest by the latent:")
         for r in top:
             print(f"  {lab(r['subset'], r['dep']):40s} {pct(r['scatter'])} %  resolvable {r['frac']:.2f}  plane ratio {r['lam_ratio']:.2f}")
     elif a.cmd == "measure":
-        res = measure(a.frames, a.u_min, deg=a.deg, deg_triple=a.deg_triple, log=lambda s: print(s, flush=True))
+        res = measure(a.frames, a.u_min, names=tuple(a.names), deg=a.deg, deg_triple=a.deg_triple, log=lambda s: print(s, flush=True))
         (a.out / "measured.json").write_text(json.dumps(res, indent=1))
     else:
         mea = json.loads(a.measured.read_text())
