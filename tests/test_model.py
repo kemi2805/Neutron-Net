@@ -107,3 +107,26 @@ def test_film_once_per_code_and_chunked_code_fit_are_the_same_function():
     a, z.grad = z.grad.clone(), None
     _loss_backward_chunked(m.decoder, z, px, 1e-3, chunk=70)
     assert (a - z.grad).norm() < 1e-12 * a.norm()
+
+
+def test_multistart_code_fits_in_worker_processes_match_the_serial_fit():
+    """One EOS per single-threaded process gives the codes, errors and winners of the same groups fitted in turn;
+    with equal star counts per EOS (as in the frames) also those of all EOSs fitted together."""
+    from src.data.frames import PixelSet
+    from src.models.neural_field import infer_latents_multistart
+    torch.manual_seed(1)
+    K, P = 5, 400
+    dec = NeuralField(3, 4, hidden=16, n_layers=3, n_freqs=2, film_hidden=8)
+    bank = torch.randn(12, 3)
+    eos = torch.arange(K).repeat_interleave(P // K)
+    x, u = torch.rand(P) * 0.9 + 0.35, torch.rand(P)
+    with torch.no_grad():
+        target = dec(torch.randn(K, 3)[eos], x, u)
+    px = PixelSet(eos=eos, x=x, u=u, target=target, mask=torch.ones(P, 4, dtype=torch.bool), eos_index=np.arange(K))
+    kw = dict(steps=60, screen=32)
+    z0, r0, i0 = infer_latents_multistart(dec, px, bank, 2, max_rows=1, **kw)
+    z1, r1, i1 = infer_latents_multistart(dec, px, bank, 2, workers=2, **kw)
+    z2, r2, i2 = infer_latents_multistart(dec, px, bank, 2, **kw)
+    assert torch.allclose(z0, z1, atol=1e-5) and abs(r0 - r1) < 1e-5 * r0
+    assert torch.allclose(z2, z1, atol=1e-3) and abs(r2 - r1) < 1e-3 * r2
+    assert i0["winner_counts"] == i1["winner_counts"] == i2["winner_counts"]

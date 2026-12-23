@@ -87,11 +87,11 @@ def _decode(model, z, data: FramesData, device) -> np.ndarray:
 
 def evaluate(model, norm: ChannelNormalizer, data: FramesData, train_ids, test_ids, k_pca: int,
              device, infer_steps: int, infer_lr: float, latent_reg: float, seed: int = 0,
-             keep: dict | None = None, infer_starts: int = 0, pca: bool = True) -> dict:
+             keep: dict | None = None, infer_starts: int = 0, pca: bool = True, infer_workers: int = 1) -> dict:
     """Scores as described in the module docstring. ``keep``, if given, receives the inferred test
     codes and predicted test frames (physical units) as numpy arrays. ``infer_starts`` > 0 fits every
     code from z = 0 and from that many learned training codes (``infer_latents_multistart``); for
-    train_refit the bank leaves out the EOS being refitted. ``pca=False`` skips the PCA-k baseline,
+    train_refit the bank leaves out the EOS being refitted; ``infer_workers``: processes for these fits (CPU). ``pca=False`` skips the PCA-k baseline,
     which does not depend on the decoder (src.eval.reinfer copies it from the scored run)."""
     model = model.to(device)
     starts_info = {}
@@ -100,7 +100,7 @@ def evaluate(model, norm: ChannelNormalizer, data: FramesData, train_ids, test_i
         if infer_starts <= 0:
             return infer_latents(model.decoder, px, infer_steps, infer_lr, latent_reg)[0]
         z, _, info = infer_latents_multistart(model.decoder, px, bank, infer_starts, infer_steps, infer_lr,
-                                              latent_reg, seed=seed)
+                                              latent_reg, seed=seed, workers=infer_workers)
         starts_info[tag] = info
         return z
 

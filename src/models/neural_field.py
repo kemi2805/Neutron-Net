@@ -180,6 +180,13 @@ def _per_code_se(decoder, z, pixels, chunk: int = 1 << 18) -> tuple[torch.Tensor
     return se, cnt
 
 
+def _fit_group(job):
+    """One group of :func:`infer_latents_multistart` (top level, so that worker processes can run it)."""
+    decoder, rep, steps, lr, latent_reg, init = job
+    zg, _ = infer_latents(decoder, rep, steps, lr, latent_reg, init=init)
+    return (zg, *_per_code_se(decoder, zg, rep))
+
+
 def infer_latents_multistart(
     decoder: NeuralField,
     pixels,
@@ -191,12 +198,18 @@ def infer_latents_multistart(
     screen: int = 128,
     seed: int = 0,
     max_rows: int = 400_000,
+    workers: int = 1,
 ) -> tuple[torch.Tensor, float, dict]:
     """Codes from several starts: z = 0 and, per EOS, the ``n_starts`` codes of ``bank`` (e.g. the
     learned training codes) that fit a random subset of ``screen`` of its pixels best. Every start is
     refined exactly as in :func:`infer_latents`; per EOS the start with the lowest masked MSE over
     all its pixels is kept. EOS are fitted in groups of at most ``max_rows`` replicated pixels (GPU
-    memory). Returns the codes, their MSE over all pixels and which start won."""
+    memory). ``workers`` > 1 (CPU only): one EOS per group, fitted by that many single-threaded
+    processes. Returns the codes, their MSE over all pixels and which start won."""
+    if workers > 1:
+        if pixels.target.device.type != "cpu":
+            raise ValueError("workers > 1 is for CPU runs")
+        max_rows = 1
     device = pixels.target.device
     bank = bank.to(device)
     K, S = pixels.n_codes, n_starts + 1
@@ -232,7 +245,7 @@ def infer_latents_multistart(
     z_all = torch.empty(K, S, bank.shape[1], device=device)
     se = torch.empty(K, S, device=device)
     cnt = torch.empty(K, S, device=device)
-    for grp in groups:
+    def group_job(grp):
         g_t = torch.as_tensor(grp, device=device)
         local = torch.full((K,), -1, dtype=torch.long, device=device)
         local[g_t] = torch.arange(len(grp), device=device)
@@ -243,9 +256,19 @@ def infer_latents_multistart(
             x=pixels.x[sel].repeat_interleave(S), u=pixels.u[sel].repeat_interleave(S),
             target=pixels.target[sel].repeat_interleave(S, 0), mask=pixels.mask[sel].repeat_interleave(S, 0),
             eos_index=np.repeat(np.asarray(pixels.eos_index)[grp], S))
-        zg, _ = infer_latents(decoder, rep, steps, lr, latent_reg, init=init[g_t].reshape(len(grp) * S, -1))
-        s_, c_ = _per_code_se(decoder, zg, rep)
-        z_all[g_t], se[g_t], cnt[g_t] = zg.reshape(len(grp), S, -1), s_.reshape(len(grp), S), c_.reshape(len(grp), S)
+        return decoder, rep, steps, lr, latent_reg, init[g_t].reshape(len(grp) * S, -1)
+
+    def store(results):
+        for grp, (zg, s_, c_) in zip(groups, results):
+            g_t = torch.as_tensor(grp, device=device)
+            z_all[g_t], se[g_t], cnt[g_t] = zg.reshape(len(grp), S, -1), s_.reshape(len(grp), S), c_.reshape(len(grp), S)
+
+    if workers > 1:
+        import multiprocessing as mp
+        with mp.get_context("spawn").Pool(workers, initializer=torch.set_num_threads, initargs=(1,)) as pool:
+            store(pool.imap(_fit_group, map(group_job, groups)))
+    else:
+        store(map(_fit_group, map(group_job, groups)))
     z_all, se, cnt = z_all.reshape(K * S, -1), se.reshape(-1), cnt.reshape(-1)
     mse = (se / cnt.clamp_min(1.0)).reshape(K, S)
     win = mse.argmin(1)

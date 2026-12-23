@@ -25,7 +25,8 @@ from src.eval.capacity_sweep import evaluate
 from src.train import load_data, load_model, pick_device
 
 
-def reinfer(run: Path, out: Path, starts: int = 4, steps: int = 1000, device: str = "auto") -> dict:
+def reinfer(run: Path, out: Path, starts: int = 4, steps: int = 1000, device: str = "auto",
+            workers: int = 1) -> dict:
     run, out = Path(run), Path(out)
     if run.resolve() == out.resolve():
         raise ValueError("--out must differ from RUN_DIR")
@@ -43,7 +44,7 @@ def reinfer(run: Path, out: Path, starts: int = 4, steps: int = 1000, device: st
     t0 = time.perf_counter()
     res = evaluate(model, norm, data, train_ids, test_ids, int(cfg["model"]["latent_dim"]), dev, steps,
                    float(cfg["train"]["val_infer_lr"]), float(cfg["train"]["latent_reg"]),
-                   seed=int(cfg.get("seed", 0)), keep=keep, infer_starts=starts, pca=False)
+                   seed=int(cfg.get("seed", 0)), keep=keep, infer_starts=starts, pca=False, infer_workers=workers)
     np.savez_compressed(out / "test_predictions.npz", **keep)
     prev = json.loads((run / "results.json").read_text()) if (run / "results.json").exists() else {}
     for tag, v in prev.get("results", {}).items():      # the PCA-k baseline does not depend on the codes
@@ -63,8 +64,9 @@ def main(argv=None) -> int:
     ap.add_argument("--starts", type=int, default=4)
     ap.add_argument("--steps", type=int, default=1000)
     ap.add_argument("--device", default="auto")
+    ap.add_argument("--workers", type=int, default=1, help="CPU only: processes for the code fits, one EOS each")
     a = ap.parse_args(argv)
-    s = reinfer(a.run, a.out, a.starts, a.steps, a.device)
+    s = reinfer(a.run, a.out, a.starts, a.steps, a.device, a.workers)
     r = s["results"]
     print(json.dumps({k: v["nmse"] for k, v in r.items() if isinstance(v, dict) and "nmse" in v}, indent=1))
     print(json.dumps(r.get("infer_starts"), indent=1))

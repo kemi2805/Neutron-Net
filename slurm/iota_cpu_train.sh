@@ -44,7 +44,7 @@ train)
   python -u -m src.train --config configs/phase6_cpu.yaml --data "$data" --seed "$seed" --epochs "$EPOCHS" \
       --device cpu --resume auto --out-dir "$run" ;;
 fit)
-  python -u -m src.eval.reinfer "$run" --out "${run}_ms4" --starts 4 --device cpu \
+  python -u -m src.eval.reinfer "$run" --out "${run}_ms4" --starts 4 --device cpu --workers ${SLURM_CPUS_PER_TASK:-20} \
   && python -u -m src.discovery.quad_search latent "${run}_ms4" --frames "$data" --u-min "$U_MIN" --names $NAMES \
       --device cpu --out "$W/quad_search/$pop/M_z16_s${seed}_ms4" ;;
 esac
