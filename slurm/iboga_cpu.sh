@@ -21,4 +21,4 @@ export PYTHONPATH=. OMP_NUM_THREADS=$T OPENBLAS_NUM_THREADS=$T
 echo "host=$(hostname) repo=$(git describe --always --dirty) python=$(python -V 2>&1) $(date +%F_%T)"
 echo "cmd: python -m $*"
 /usr/bin/time -v python -u -m "$@" 2> >(grep -E "Elapsed|Maximum resident|Traceback|Error|error" >&2)
-echo "exit=$? $(date +%T)"
+rc=$?; echo "exit=$rc $(date +%T)"; exit $rc      # so that a job chained with afterok stops on a failure
