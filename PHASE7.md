@@ -1891,14 +1891,105 @@ The pQCD fit on EOS/106 is off by +0.04 % (M₀/M), +0.8 % (Ī, χ), +1.0 % (Q̄
 
 **Applied to 11 stars, 22 published analyses** (`scripts/observed_stars.py`, `scripts/qur_applications.py`; table `slow_spin/stars/applications.md`). The measurement dominates: I is known to 6–55 % (typically 10–20 %), the relation adds 2.2 %. Different analyses of PSR J0437−4715 give I = 1.36 to 1.84 × 10⁴⁵ g cm². The relation's own error matters only once M and R are known to about 1 %.
 
-**The shape used in pulse-profile modelling.** On both families our stars are flatter than AlGendy & Morsink's (2014) formula by 6–11 % of the flattening for 0.17 ≤ C ≤ 0.275 (3–6 % at C = 0.15). In the polar radius that is 5–45 m.
+**The shape used in pulse-profile modelling.** On both families our stars are flatter than AlGendy & Morsink's (2014) formula by 6–11 % of the flattening for 0.17 ≤ C ≤ 0.275 (3–6 % at C = 0.15); 5–10 % and 3–5 % after the correction of §28. In the polar radius that is 5–45 m.
 
 - Mauviard et al. (arXiv 2609.00172) refitted that formula for PSR J1614−2230 with another code and 1000 other EOSs: same direction, "a few percent", and a radius larger by about 180 m. This answers part of §20.10's open question: the bias of the published shapes is not special to EOS/106 or to RNS.
-- **Open:** their formula and ours agree to about 1 % at C = 0.20 and differ by 5–7 % for C = 0.23–0.275 (theirs is rounder).
-- Missing for use in a pulse-profile code: R(θ) between pole and equator with its slope, and the surface gravity g(θ).
+- Their formula and ours agree to about 1 % at C = 0.20 and differ by 5–7 % for C = 0.23–0.275 (theirs is rounder). Explained in §28: they use only 1.94 M☉ stars.
+- R(θ) between pole and equator and the surface gravity g(θ): §28.
 
 **Links between measurements.** PSR J0737−3039B: if it formed in an electron-capture supernova, M_b = 1.366–1.375 M☉ and M₀/M(C) give R = 11.75 −0.40 +0.44 km; with M_b = 1.360 ± 0.002 M☉ (mass loss) 12.6 ± 0.5 km. PSR J0737−3039A: I to 10 % would give R to ± 0.8 km, I to 3 % to ± 0.3 km.
 
 **The EOS sets.** Both have M_TOV ≥ 2.19 M☉ (medians 2.41 pQCD, 2.39 EOS/106). The revision of PSR J0348+0432 from 2.01 to 1.806 ± 0.037 M☉ (Saffer et al. 2025) does not touch them. EOSs with 2.0 < M_TOV < 2.19 M☉, allowed by PSR J0740+6620 (2.08 ± 0.07 M☉), are not covered.
 
 **Checks.** Test with known functions; the short formulas agree with the full fits to within the scatter; radius and mass values copied by script from the tables; all 333 arXiv numbers exist and belong to the authors named; masses compared with the abstracts wherever those quote one. Not done: posterior samples (M and R are treated as uncorrelated), a resolution study of the slow rows.
+
+## 28. The shape and gravity of the surface (2026-12-24)
+
+**Question.** Why does our flattening differ by 5–7 % from Mauviard et al. (arXiv 2609.00172), and what are R(θ) and g(θ) over the whole surface, as pulse-profile codes need them?
+
+**Definitions.** θ from the rotation axis; R(θ) circumferential-type radius (§20.10), R_e at the equator, R_p at the pole; C = GM/(R_e c²), σ = Ω²R_e³/(GM), δ = C/0.2 − 1, ι = I/(M R_e²) = Ī C², ζ = 10 (ι − 0.35), g₀ = GM/(R_e² √(1 − 2C)). F = 1 − R_p/R_e, E = g_e/g₀ − 1, A = g_p/g₀ − 1.
+
+### The formulas (M ≥ 1 M☉, 0.10 ≤ C ≤ 0.31, σ ≤ 0.25; fitted on 1600 pQCD EOSs)
+
+**1. Pole and equator fix the whole surface** (no free coefficient; tag: both families):
+
+    R(θ)⁻³ = R_e⁻³ sin²θ + R_p⁻³ cos²θ          g(θ)³ = g_e³ sin²θ + g_p³ cos²θ
+
+With exact end points the largest error over θ is 1.0 × 10⁻⁴ of R (median; 1 m) and 1.7 × 10⁻³ of g. For R any other integer exponent is at least 5 times worse; for g the exponent 4 is as good as 3.
+
+**2. From M, R_e and the spin alone** (pQCD fit; flattening 3.1 % / 5.4 % on held-out EOSs, +1.5 % bias on EOS/106; tag: both families, the scatter is the EOS dependence):
+
+    F = σ (0.6459 − 0.183 δ − 0.2615 δ² − 0.4313 σ + 1.277 δ³σ + 0.655 σ²)
+    E = σ (−0.5681 + 0.1363 δ − 0.1963 δ² + 0.1827 δ³ − 0.448 σ + 0.6514 σ²)
+    A = σ (0.8506 − 0.2284 δ − 0.3542 δ⁴ − 0.03811 σ − 0.5105 δ³σ + 1.817 δ²σ²)
+
+**3. With the moment of inertia, short** (6 numbers, exact Newtonian limit; flattening 1.2 % / 2.6 %, at zero spin ≤ 3 % for every star with C < 0.29, up to 9 % above; tag: both families):
+
+    F = σ D(ι) (1 − 2.418 C)(1 − 0.4211 σ),      D(ι) = (5/2) / [1 + (5/2 − 15ι/4)²]
+    E = F − σ (3/2 − 1.023 C − 1.919 C²)
+    A = σ (1 − 0.3705 C − 2.042 C²)
+
+At C → 0 these are the Darwin–Radau relation of planetary science and Clairaut's theorem. The limit was not imposed on F in the first trial: a free straight line gave D(ι)(1.0016 − 2.425 C). The second line holds without a spin correction to 1–2.5 % up to σ = 0.25.
+
+**4. With the moment of inertia, precise** (flattening 0.15 % / 0.5 %; tag: both families):
+
+    F = σ D(ι) (0.5314 − 0.4303 δ − 0.2414 σ + 0.2903 δσ + 0.1332 σ² − 0.04754 ζ + 0.01789 ζ²)
+    E = σ (−0.6863 − 0.2037 δ − 0.06692 δ² − 0.2324 σ + 0.2158 ζ − 0.07746 ζσ − 0.01221 δζ²)
+    A = σ (0.8915 − 0.06087 δ − 0.08827 ζ − 0.03969 δζ)
+
+Largest error over θ, median over the stars; "slow" is σ < 0.1 and 0.18 ≤ C ≤ 0.28, where the published formulas apply (EOS/106 stars, formulas fitted on pQCD):
+
+| formula | flattening: bias, scatter, slow | R(θ), slow (10⁻⁴) | g(θ), slow (10⁻³) |
+|---|---|---|---|
+| 2, (C, σ) | +0.6 %, 2.6 % | 4.1 | 0.8 |
+| 3, short with ι | +0.6 %, 0.8 % | 1.7 | 0.7 |
+| 4, precise with ι | +0.1 %, 0.2 % | 0.6 | 0.6 |
+| AlGendy & Morsink 2014 | −5.9 %, 2.8 % | 15.6 | 2.8 |
+| Mauviard et al. 2026 | −0.6 %, 4.5 % | 9.0 | 1.9 |
+
+**This is P023.** Since χ = Ī √(σC³), a relation in (C, σ, Ī) is one in (C, Ī, χ): formulas 3 and 4 are the slow-spin side of R_pc(C, Ī, χ) (§§20.10, 25.2, 26; found by the search at σ ≥ 0.15, 0.006–0.009 % of R_pc). What §28 adds is its physical origin: P023 is the relativistic Darwin–Radau relation.
+
+**Why ι.** At first order in Ω² the surface is a level surface of the exterior field, which C, Ī and Q̄ determine, and Q̄ follows from Ī. The mass as a third input halves the scatter within a family (3.0 → 1.4 %) but shifts by −2 % and +3 % on the other family; Ī transfers.
+
+**Prior work.** Gao, Shao & Steinhoff (2023, ApJ 954, 16) already tie the axis ratio to Ī and the radius (e/(R_e Ω) as a function of ln Ī, ≤ 1 % in e, i.e. 2 % in the flattening; other coordinates for fast rotation) and name the shape at all latitudes as the next step. AlGendy & Morsink (2014) fit shape and gravity in C and σ. Papigkiotis et al. (2025, arXiv 2501.18544) describe R(θ), its slope and g(θ) with neural networks in C, σ and the eccentricity (or R_p/R_e), so the pole radius must be known (< 0.25 % in R up to mass shedding). New here, as far as two literature searches show: the angular rule, the Darwin–Radau and Clairaut forms with relativistic factors, and the 0.15 % relation at finite spin tested across EOS families. A careful search is needed before claiming this in a paper. Gao et al. find a different relation for bare quark stars; ours is for neutron stars.
+
+### Why Mauviard et al. differ
+
+They fitted one star, 1.94 M☉, with EOSs that may end just above it. Our families all have M_TOV ≥ 2.19 M☉, and §27 used all masses. At C = 0.25 and σ → 0, (1 − R_pc)/σ is:
+
+| stars | value |
+|---|---|
+| our two families, all masses | 0.577 |
+| our two families, 1.94 ± 0.07 M☉ | 0.562 ± 0.010 |
+| 1.94 M☉, random EOSs with M_TOV ≥ 1.94 M☉ (below) | 0.539 ± 0.011 |
+| Mauviard et al. | 0.545 |
+
+So about half of the difference is the mass of the star and half is the EOSs. (All values from the slow-rotation solver, so free of the static-star error below; the differences to Mauviard et al. are now 4.5 / 5.9 / 5.3 % at C = 0.23 / 0.25 / 0.275.) Our families contain no 1.94 M☉ star with C > 0.27 at all, although PSR J1614−2230 is measured at C = 0.284: there formula 2 rests on heavier stars. The random EOSs are piecewise polytropes with 5 segments above 0.16 fm⁻³, causal, 862 kept of 11,600; the star is solved with our Hartle–Thorne code, without RNS (`tools/flattening_soft_eos.py`). They return Mauviard et al.'s formula to +0.7 % at C = 0.20–0.22, −0.4 % at 0.22–0.24, −0.8 % at 0.24–0.26 and −2 % at 0.26–0.30, with a scatter of 1–2 %. Their code, RNS and our solver therefore agree.
+
+**Consequence: a formula in C and σ alone always contains a choice of EOSs.** On the 335 random EOSs with M_TOV < 2.19 M☉ (1.94 M☉ stars, σ → 0; formulas fitted on pQCD), bias and scatter of the flattening:
+
+| formula | M_TOV < 2.19 M☉ | M_TOV ≥ 2.19 M☉ (527 EOSs) |
+|---|---|---|
+| 2, (C, σ) | **+7.2 %**, 2.7 % | +2.6 %, 2.5 % |
+| 3, short with ι | −0.3 %, 0.7 % | +0.6 %, 0.3 % |
+| 4, precise with ι | +0.3 %, 0.3 % | +0.04 %, 0.2 % |
+
+Formulas 3 and 4 hold for EOSs that no fit has seen; the polar gravity A is the weakest part (bias up to 1.5 %, 2.5 % for the EOS/106 fit). Formula 2 does not hold for them. Its error of 3 % is valid only for EOSs like ours, with M_TOV ≥ 2.19 M☉.
+
+### Checks
+
+- **RNS option `-S`** (Something_with_rns, PATCHES change 10, tag `rns-surface-verified`): output unchanged without it; the Komar integrals of M and J over the surface return the volume integrals to ≤ 3 × 10⁻⁴ and ≤ 8 × 10⁻⁴; 17 new tests, all 339 pass.
+- **Independent slow-rotation solver** (`hartle.py: solve_surface`): exact Newtonian values for an N = 1 polytrope (flattening 15/(2π²) = 0.760, E = −0.740, A = +1.000, to ≤ 2 × 10⁻³); Gao et al.'s published relation to −1.4 ± 1.0 %.
+- **RNS's error at slow rotation.** Its general solver gives a static star that is not quite spherical: the pole is 0.5–5 × 10⁻⁴ too low (median 1.8 × 10⁻⁴), 2 % of the flattening at σ = 0.015. The same static star is now computed next to every sequence and subtracted. R_pc in the older data (column 37, §§20–27) contains this error; §27's pQCD formula is 0.9–1.4 % too high at σ = 0.01–0.02 and 0.3–0.7 % at σ = 0.04–0.1 on its own family, below its scatter of 3 %.
+- **Formula 4 four ways:** pQCD → EOS/106 (+0.04 % bias, 0.15 % scatter) and EOS/106 → pQCD (−0.01 %, 0.12 %); the slow-rotation solver at zero spin, all 3000 EOSs (bias ≤ 0.12 %, scatter 0.24 %); 201×401 against 151×301 (+0.1 %, 0.07 %); random EOSs of a third kind at zero spin (above; +0.04 to +0.3 %, 0.2–0.3 %).
+- Data: 3000 EOSs × 12 central densities × 12 axis ratios = 432,000 models, no failure (`tools/surface_run.py`; iota `rns_grid/surface/{pqcd1,pqcd2,eos106}.h5`). Fits: `src/discovery/surface_shape.py`, test `tests/test_surface_shape.py`; results `reports/phase7/round3/surface/`.
+
+### For the observed stars
+
+`surface/stars.md`: 22 analyses of 11 stars. For the NICER pulsars our pole lies up to 21 m below AlGendy & Morsink's and within 10 m of Mauviard et al.'s where theirs applies; the relation itself is uncertain by 2–11 m (formula 2), and its pole is up to 7 % of the flattening too low if the EOS ends below 2.19 M☉ (6 m for J1614−2230, 17 m for J0740+6620). That is small next to the present radius errors of about 1 km. The equatorial gravity is lower than g₀ by 0.5–3 %, the polar gravity higher by 1–4 %.
+
+**For a pulse-profile code** that samples an EOS, Ī is known at every step, and formula 4 with the angular rule replaces the published shapes at 0.2 % of the flattening. Without an EOS, formula 2 is the choice for M_TOV ≥ 2.19 M☉ and Mauviard et al.'s for a 1.94 M☉ star.
+
+Figure: `surface/surface_shape.png` (left: flattening against C; right: the same divided by D(ι)).
+
+**Open.** A formula 2 for M_TOV between 2.0 and 2.19 M☉ needs such EOSs in the families. Codes form the tilt of the surface normal as (1 − 2M/R)^(−1/2) d ln R/dθ. Against RNS's radial direction the tilt is smaller by 5 % (C = 0.12) to 20 % (C = 0.28), 0.1–0.5° for observed spins. Part of this is the choice of coordinates, since the star's quadrupole also bends the rays; only a ray-tracing comparison can say what it does to a pulse profile.
