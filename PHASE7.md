@@ -2075,3 +2075,22 @@ Figure: `surface_low/surface_mtov.png` (left: 1.94 M☉ stars; right: error agai
 Resolution: 201×401 against 151×301 for 20 new EOSs of each family, flattening +0.08 %, scatter 0.07 %. Fits and tests: `reports/phase7/round3/surface_low/{all,soft,stiff,eos106}`; scripts `surface_coverage.py`, `surface_mtov_figure.py`, `surface_stars.py`. Data on iota: `EOS/pqcd_v{1,2}_low`, `rns_grid/surface/pqcd{1,2}low.h5`.
 
 **Open.** The new EOSs have surface runs only, not the full (ε_c, r_ratio) grids, so the catalogues of §§24–25 still rest on M_TOV ≥ 2.2 M☉.
+
+## 30. Why our EOSs miss the 10 km stars, and the M_TOV cut (2026-12-24)
+
+**Small radii.** Four published central values (§29) have R = 9.9–10.3 km. Within the 68 % intervals the picture is milder. Share of our pQCD EOSs with M_TOV ≥ 2.0 M☉ (in brackets ≥ 2.2) inside the interval at the central mass: Aql X-1 7.0 % (1.0), J1614−2230 1.3 % (0), J0614−3329 0.2 % (0; Miller et al. 2026 for the same star: 17 %), J1231−1411 of Qi+ 2025 none (Salmi+ 2024b find 12.6 km for the same star). The softest 1 % of our EOSs lie 0.6–2.0 upper errors above the four central values. No EOS can match all central values: at 1.44 M☉ J0614−3329 gives 10.3 km and J0030+0451 (Miller+ 2019) 13.0 km.
+
+- **Physics allows about 10 km, but only just.** Smallest radii with our low-density EOSs, causality, pQCD and a single stable branch (soft plateau from 1.1 n_s, then a constant c_s²; scan of 2300 EOSs):
+
+| M_TOV cut | largest c_s² | R at 1.44 M☉ | R at 1.94 M☉ |
+|---|---|---|---|
+| ≥ 2.0 M☉ | 1.0 / 0.7 / 0.5 | 9.5 / 10.1 / 10.6 km | 9.3 / 9.9 / 10.6 km |
+| ≥ 2.2 M☉ | 1.0 / 0.7 / 0.5 | 10.1 / 10.9 / 11.6 km | 10.2 / 11.1 / 11.8 km |
+
+  Such an EOS has c_s² ≈ 0.05 up to 3–4 n_s and then c_s² ≈ 0.7–1. This is close to a strong phase transition, which our families leave out.
+- **The prior almost never draws this.** Our sampler's prior repeated with 16,337 EOSs (M_TOV ≥ 2.0; same radii as the families: median 13.51 against 13.48 km at 1.44 M☉): 0.13 % have R(1.44) < 11.3 km, one has < 10.8 km, none reaches 10.06 km at 1.94 M☉ (smallest 10.47). The few compact ones have c_s² = 0.08, 0.21, 0.54, 0.60 on 1.1–2, 2–3, 3–4, 4–6 n_s (average EOS: 0.26, 0.35, 0.32, 0.26). Putting more sound-speed nodes at the star's densities changes little (0.25 %). More random EOSs would not fill the region; it needs a targeted set.
+
+**The cut on M_TOV.** The old lower limit of 2.2 M☉ was too high, 2.0 M☉ is right. With J0740+6620 at 2.08 ± 0.07 M☉ an EOS with M_TOV = 2.15 M☉ is allowed (weight 0.84). Weighting the sampler's prior with this mass, 31 % of the weight lies below 2.2 M☉ and 1.2 % below 2.0. We have no upper cut. GW170817 suggests M_TOV ≤ 2.24 +0.07 −0.11 M☉ if the remnant collapsed to a black hole (Musolino et al. 2024, arXiv 2307.03225); 71 % of the old families lie above 2.31 M☉, 42 % with the new EOSs. PSR J0952−0607 (2.35 ± 0.11 M☉, model-dependent; Romani et al., arXiv 2512.05099) points the other way (M_TOV > 2.27 M☉ at 1σ). So no hard upper cut, but errors should be quoted by M_TOV group. The catalogues of §§24–25 rest on M_TOV ≥ 2.2 M☉ and need the 2.0–2.2 EOSs.
+
+Scripts and output: `reports/phase7/round3/compact_eos/`. The sampling widens the pQCD matching window to 3 % in p and 4 % in n; the TOV integration agrees with `tov.py` to 0.1 % in R and 0.3 % in M_TOV.
+
