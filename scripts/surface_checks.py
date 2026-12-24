@@ -15,12 +15,17 @@ import numpy as np
 from src.discovery import slow_spin
 from src.discovery import surface_shape as ss
 
-NAMES = (ss.TWO, ss.THREE, ss.COMPACT)
+NAMES = (ss.TWO, ss.MASS, ss.THREE, ss.COMPACT)
+GROUPS = ((0, 2.0), (2.0, 2.2), (2.2, 9))      # M_TOV
 
 
 def line(name, r):
     q = ss.summary(r)
     return f"  {name:46s} bias {100*q['bias']:+6.2f} %  robust {100*q['robust']:5.2f} %  p95 {100*q['p95']:5.2f} %  max {100*q['max']:6.2f} %"
+
+
+def third(name, M, iota):
+    return M if name == ss.MASS else iota
 
 
 def zero_spin(fit, C, iota):
@@ -37,14 +42,14 @@ def main():
     ap.add_argument("--slow", type=Path)
     a = ap.parse_args()
     J = json.loads(a.fit.read_text())
-    fits = {n: J[n]["fit"] for n in NAMES}
+    fits = {n: J[n]["fit"] for n in NAMES if n in J}
     print("1. zero spin: fit / Hartle-Thorne - 1, all stars")
     names = {"F": "flat", "E": "g_eq", "A": "g_pole"}
     data = {p.stem: ss.load(p) for p in a.data}
     for f, d in data.items():
         h = d["ht"]
         for n, fit in fits.items():
-            z = zero_spin(fit, h["C"], h["Ibar"] * h["C"] ** 2)
+            z = zero_spin(fit, h["C"], third(n, h["M"], h["Ibar"] * h["C"] ** 2))
             for q, k in names.items():
                 print(line(f"{f}, {n.split(' (')[0]}, {q}", z[q] / h[k] - 1))
     if a.soft:
@@ -52,10 +57,10 @@ def main():
         C, iota = t["C"], t["Ibar"] * t["C"] ** 2
         lo, hi = J["C_range"]
         print(f"2. random soft EOSs, stars of 1.937 Msun, {len(t)} EOSs, M_TOV {t['M_TOV'].min():.2f}-{t['M_TOV'].max():.2f}")
-        for lab, k in (("M_TOV < 2.19", t["M_TOV"] < 2.19), ("M_TOV >= 2.19", t["M_TOV"] >= 2.19)):
-            k = k & (C >= lo) & (C <= hi)
+        for a_, b_ in GROUPS:
+            lab, k = f"M_TOV {a_}-{b_}", (t["M_TOV"] >= a_) & (t["M_TOV"] < b_) & (C >= lo) & (C <= hi)
             for n, fit in fits.items():
-                z = zero_spin(fit, C[k], iota[k])
+                z = zero_spin(fit, C[k], third(n, t["M"][k], iota[k]))
                 for q, c in names.items():
                     print(line(f"{lab} ({k.sum()}), {n.split(' (')[0]}, {q}", z[q] / t[c][k] - 1))
             z = -(0.615 - 2.0 * C[k] - 0.0539 / C[k] ** 2 + 0.00079 / C[k] ** 4)

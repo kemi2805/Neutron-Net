@@ -16,6 +16,8 @@ planetary science times a relativistic factor:
 
     F = sigma D(iota) P(delta, iota, sigma),    D = (5/2) / (1 + (5/2 - 15 iota/4)^2)
 
+The mass is the other measured input: `MASS` uses m = M/Msun - 1.6 as third variable, F = sigma P(delta, m, sigma).
+
 The compact set has the exact Newtonian limits (Darwin-Radau; Clairaut's theorem gives E = F - 3 sigma/2, A = sigma):
 
     F = sigma D(iota) (1 - a C)(1 - k sigma)
@@ -39,11 +41,12 @@ RNS_UNITS = (2.9979e10, 6.6732e-8, 1.987e33)   # c, G, Msun of rns.c
 QUANT = ("F", "E", "A")
 DEG_C, DEG_S = 5, 2
 POWER_R, POWER_G = -3, 3
-TOL = {False: 1.03, True: 1.25}                # how much worse than the full polynomial the short formula may be
+TOL = {False: 1.03, True: 1.25, "M": 1.05}                # how much worse than the full polynomial the short formula may be
 SUP = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
 
 
-TWO, THREE = "two inputs (C, sigma)", "three inputs (C, sigma, iota)"
+TWO, THREE, MASS = "two inputs (C, sigma)", "three inputs (C, sigma, iota)", "with the mass (C, sigma, M)"
+M_SPLIT = 2.2                                  # Msun; errors are also given for EOSs with M_TOV below and above
 COMPACT, MIXED = "compact (C, sigma, iota)", "two inputs, compact gravity"
 
 
@@ -86,20 +89,22 @@ def terms(third):
 
 
 def factor(q, s, iota, third):
-    return np.asarray(s) * (darwin_radau(iota) if third and q == "F" else 1.0)
+    return np.asarray(s) * (darwin_radau(iota) if third is True and q == "F" else 1.0)
 
 
-def basis(T, C, s, iota):
-    x, z = np.asarray(C) / 0.2 - 1, 10 * (np.asarray(iota) - 0.35) if iota is not None else 0
+def basis(T, C, s, extra, third=True):
+    """extra: iota, or the mass in Msun for third = "M"."""
+    x = np.asarray(C) / 0.2 - 1
+    z = 0 if extra is None else np.asarray(extra) - 1.6 if third == "M" else 10 * (np.asarray(extra) - 0.35)
     return np.stack([x**i * np.asarray(s) ** j * (z**k if k else 1) for i, j, k in T], -1)
 
 
 def fit_one(d, q, third=False, tol=1.03):
     """Fewest terms whose rms relative error is within tol of the full polynomial's; every spin row has the same weight."""
-    T = terms(third)
-    fac = factor(q, d["sigma"], d["iota"], third)
+    T, extra = terms(third), d["M" if third == "M" else "iota"]
+    fac = factor(q, d["sigma"], extra, third)
     w = 1 / np.abs(d[q]) / np.sqrt(np.bincount(d["row"], minlength=64)[d["row"]])
-    A, y = basis(T, d["C"], d["sigma"], d["iota"]) * (fac * w)[:, None], d[q] * w
+    A, y = basis(T, d["C"], d["sigma"], extra, third) * (fac * w)[:, None], d[q] * w
     N, b, yy = A.T @ A, A.T @ y, float(y @ y)
     rms = lambda k: max(yy - b[k] @ np.linalg.lstsq(N[np.ix_(k, k)], b[k], rcond=None)[0], 0) ** 0.5
     lim = tol * max(rms(list(range(len(T)))), 1e-5 * yy**0.5)
@@ -115,8 +120,9 @@ def fit_one(d, q, third=False, tol=1.03):
     return {"quantity": q, "third": third, "terms": [T[k] for k in keep], "coef": co.tolist()}
 
 
-def value(r, C, s, iota=None):
-    return factor(r["quantity"], s, iota, r["third"]) * (basis(r["terms"], C, s, iota) @ np.array(r["coef"]))
+def value(r, C, s, extra=None):
+    """extra: iota (or the mass in Msun) for the fits with a third input."""
+    return factor(r["quantity"], s, extra, r["third"]) * (basis(r["terms"], C, s, extra, r["third"]) @ np.array(r["coef"]))
 
 
 def between(equator, pole, mu, power):
@@ -178,9 +184,9 @@ def angular_forms(d, powers=(-5, -4, -3, -2, -1, 1, 2, 3, 4, 5)):
 def formula(r) -> str:
     def mono(i, j, k):
         p = lambda n, e: "" if not e else n + (str(e).translate(SUP) if e > 1 else "")
-        return "·".join(t for t in (p("δ", i), p("ζ", k), p("σ", j)) if t)
+        return "·".join(t for t in (p("δ", i), p("m" if r["third"] == "M" else "ζ", k), p("σ", j)) if t)
     P = " ".join(f"{c:+.4g}" + (f" {mono(*t)}" if any(t) else "") for t, c in zip(r["terms"], r["coef"])).lstrip("+")
-    lead = "σ" + ("·D(ι)" if r["third"] and r["quantity"] == "F" else "")
+    lead = "σ" + ("·D(ι)" if r["third"] is True and r["quantity"] == "F" else "")
     return f"{r['quantity']} = {lead}·({P})"
 
 
@@ -225,10 +231,14 @@ def main(argv=None):
         raise SystemExit("every training file needs at least 5 EOSs (every 5th is held out)")
     join = lambda sel: {**{k: np.concatenate([d[k][s] for d, s in zip(data, sel)]) for k in keys}, "mu": data[0]["mu"]}
     tr = join([~h for h in hold])
-    sets = {"held-out EOSs": join(hold), **{p.stem: load(p) for p in a.test}}
+    pick = lambda d, sel: {k: (v[sel] if isinstance(v, np.ndarray) and k not in ("mu", "names") else v) for k, v in d.items()}
+    sets = {"held-out EOSs": join(hold)}
+    soft = sets["held-out EOSs"]["M_TOV"] < M_SPLIT
+    if soft.any() and not soft.all():
+        sets.update({f"  M_TOV {c} {M_SPLIT}": pick(sets["held-out EOSs"], k) for c, k in (("<", soft), (">=", ~soft))})
+    sets.update({p.stem: load(p) for p in a.test})
     # the range the published formulas were made for
-    cut = lambda d: {k: (v[(d["sigma"] <= 0.1) & (d["C"] >= 0.18) & (d["C"] <= 0.28)] if isinstance(v, np.ndarray) and k not in ("mu", "names")
-                         else v) for k, v in d.items()}
+    cut = lambda d: pick(d, (d["sigma"] <= 0.1) & (d["C"] >= 0.18) & (d["C"] <= 0.28))
     sets.update({f"{n}, sigma<0.1": cut(d) for n, d in list(sets.items())})
     out = {"train": [p.stem for p in a.train], "n_models": len(tr["C"]), "C_range": [float(tr["C"].min()), float(tr["C"].max())]}
     af = angular_forms(tr)
@@ -236,7 +246,7 @@ def main(argv=None):
     lines = ["angular form X^p linear in cos^2(theta), pole and equator exact: median of the largest error over theta",
              "  p      " + "".join(f"{p:9d}" for p in af), "  R  1e-4" + "".join(f"{1e4*v[0]:9.2f}" for v in af.values()),
              "  g  1e-4" + "".join(f"{1e4*v[1]:9.2f}" for v in af.values())]
-    fits = {n: {q: fit_one(tr, q, third, TOL[third]) for q in QUANT} for n, third in ((TWO, False), (THREE, True))}
+    fits = {n: {q: fit_one(tr, q, third, TOL[third]) for q in QUANT} for n, third in ((TWO, False), (MASS, "M"), (THREE, True))}
     ht = {k: np.concatenate([d["ht"][k][d["ht"]["eos"] % 5 != 4] for d in data]) for k in data[0]["ht"]}
     fits[COMPACT] = fit_compact(tr, ht)
     fits[MIXED] = {"F": fits[TWO]["F"], "compact": fits[COMPACT]}
@@ -244,7 +254,7 @@ def main(argv=None):
         text = (compact_formula(fit) if name == COMPACT else ["F of the two-input fit, E and A of the compact set"] if name == MIXED
                 else [formula(r) for r in fit.values()])
         lines += [f"\n{name}"] + ["  " + t for t in text]
-        out[name] = {"fit": fit, "errors": {n: judge(d, *shape(fit, d["C"], d["sigma"], d["mu"], d["iota"])) for n, d in sets.items()}}
+        out[name] = {"fit": fit, "errors": {n: judge(d, *shape(fit, d["C"], d["sigma"], d["mu"], d["M" if name == MASS else "iota"])) for n, d in sets.items()}}
     for name, f in (("AlGendy & Morsink 2014", algendy_morsink), ("Mauviard et al. 2026", mauviard)):
         out[name] = {"errors": {n: judge(d, *f(d["C"], d["sigma"], d["mu"])) for n, d in sets.items()}}
     lines.append(f"\n{'':31s}{'data':30s}{'flattening: bias robust p95 %':32s}{'max|dR/R|: med p95 1e-4':26s}{'max|dg/g|: med p95 1e-3':26s}g_eq-g0, g_pole-g0: robust %")

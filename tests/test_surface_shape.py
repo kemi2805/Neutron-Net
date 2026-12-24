@@ -89,3 +89,14 @@ def test_compact_set_is_recovered_and_newtonian():
     # C, sigma -> 0, N = 1 polytrope: F = D(iota), E = F - 3/2, A = 1 (Clairaut)
     i, s = 2 / 3 * (1 - 6 / np.pi**2), 1e-7
     np.testing.assert_allclose(np.array(ss.compact(q, 0.0, s, i)) / s, [ss.darwin_radau(i), ss.darwin_radau(i) - 1.5, 1], rtol=1e-6)
+
+
+def test_mass_as_third_input_is_recovered():
+    rng = np.random.default_rng(3)
+    n = 4000
+    C, s, M = rng.uniform(0.12, 0.3, n), rng.uniform(0.01, 0.25, n), rng.uniform(1.0, 2.4, n)
+    x, m = C / 0.2 - 1, M - 1.6
+    F = s * (0.64 - 0.2 * x + 0.1 * m - 0.3 * s - 0.05 * x * m)
+    r = ss.fit_one({"C": C, "sigma": s, "M": M, "iota": 0 * C, "F": F, "row": np.zeros(n, int)}, "F", "M", 1.05)
+    np.testing.assert_allclose(ss.value(r, C, s, M), F, rtol=1e-4)
+    assert "m" in ss.formula(r) and "D(" not in ss.formula(r)
