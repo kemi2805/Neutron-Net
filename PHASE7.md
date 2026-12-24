@@ -1820,6 +1820,7 @@ P023 is R_pc(C, Ī, χ), the same relation as R_pc(χ, C, σ) and R_pc(Ī, C, σ
 - **Frames:** the R_pc frames of §20.10 / §25.1 with C_TOV appended as in §20.6 (12 channels; pQCD 2000 EOSs, EOS/106 1000). All other channels, the split and the masks are identical to the originals.
 - **Decoders:** the settings of §20.6, nothing tuned: z = 16, 400 epochs, seeds 0–2 per population, test codes with four restarts, u ≥ 0.45.
 - **Trained on CPUs:** Goethe is closed until 2027-01-05. Per run on 20 cores of one iboga node: training 2 h 05 min (EOS/106) and 4 h 25 min (pQCD), code fits and latent score 3 h 05 min and 6 h 10 min. Two changes made this possible, both with tests against the old path: the FiLM factors are computed once per code instead of once per pixel, and the code fits run as one EOS per single-threaded process.
+- **Parallel against serial code fits on the trained decoders** (`scripts/check_parallel_code_fits.py`; seed 0 of each population, 8 test EOSs, 1000 steps, five starts; serial = all EOSs in one batch). The final errors agree to 1.3 × 10⁻⁶ relative. EOS by EOS the codes differ by ≤ 1.7 × 10⁻⁴ (rms size 0.38–0.49) and the predictions by ≤ 0.5 % of the decoder's own error. Which start wins can differ, since several starts reach the same code.
 - **Not blind for P023:** its fits were known before these decoders existed.
 
 **Decoder quality first** (`decoder_check`, the check of §21.7).

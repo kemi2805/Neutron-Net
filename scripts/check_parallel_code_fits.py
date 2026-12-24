@@ -1,4 +1,10 @@
-"""Parallel (one EOS per single-threaded process) against serial code fits on a trained decoder."""
+"""Parallel (one EOS per single-threaded process) against serial code fits on a trained decoder (PHASE7 §26).
+
+Run once per mode on a compute node and compare the codes z and predictions p of the two files (8 EOSs, 1000 steps:
+12 min with 8 processes, 18 min serial with 8 threads):
+
+    python scripts/check_parallel_code_fits.py RUN_DIR N_EOS STEPS par|ser OUT.npz
+"""
 import sys, time, json, torch, numpy as np
 from pathlib import Path
 from src.train import load_model, load_data
