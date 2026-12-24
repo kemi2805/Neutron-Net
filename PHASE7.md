@@ -1901,4 +1901,4 @@ The pQCD fit on EOS/106 is off by +0.04 % (M₀/M), +0.8 % (Ī, χ), +1.0 % (Q̄
 
 **The EOS sets.** Both have M_TOV ≥ 2.19 M☉ (medians 2.41 pQCD, 2.39 EOS/106). The revision of PSR J0348+0432 from 2.01 to 1.806 ± 0.037 M☉ (Saffer et al. 2025) does not touch them. EOSs with 2.0 < M_TOV < 2.19 M☉, allowed by PSR J0740+6620 (2.08 ± 0.07 M☉), are not covered.
 
-**Checks.** Test with known functions; the short formulas agree with the full fits to within the scatter; radius and mass values copied by script from the tables; all 333 arXiv numbers exist and match their first authors; masses compared with the abstracts wherever those quote one. Not done: posterior samples (M and R are treated as uncorrelated), a resolution study of the slow rows.
+**Checks.** Test with known functions; the short formulas agree with the full fits to within the scatter; radius and mass values copied by script from the tables; all 333 arXiv numbers exist and belong to the authors named; masses compared with the abstracts wherever those quote one. Not done: posterior samples (M and R are treated as uncorrelated), a resolution study of the slow rows.
