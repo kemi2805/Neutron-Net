@@ -35,7 +35,10 @@ def _write(path, seed, n_eos=25, n_e=6, n_r=8, n_mu=31):
     with h5py.File(path, "w") as h:
         h["model"], h["surface"], h["mu"] = m, y + err[:, :, None], mu
         h["static"] = np.array([1.0, 1.0, 0.0])[:, None] + err
-        h["ht"], h["M_TOV"], h["eos"] = np.ones((n_eos, n_e, 9)), np.full(n_eos, 2.2), [f"E{i}" for i in range(n_eos)]
+        f0, e0, a0 = (v / 1e-9 for v in _truth(C[..., 0], np.full(C[..., 0].shape, 1e-9), iota[..., 0]))
+        one = np.ones_like(f0)
+        h["ht"] = np.stack([1.6 * one, one, C[..., 0], f0, 0 * one, e0, a0, iota[..., 0] / C[..., 0] ** 2, one], -1)
+        h["M_TOV"], h["eos"] = np.full(n_eos, 2.2), [f"E{i}" for i in range(n_eos)]
         h.attrs.update(model=COLS, ht=["M", "R", "C", "flat", "gauge", "g_eq", "g_pole", "Ibar", "Qbar"])
 
 
@@ -72,3 +75,17 @@ def test_published_formulas_at_the_pole_and_equator():
     np.testing.assert_allclose(g[0], [1 + 0.05 * (-0.791 + 0.1552), 1 + 0.05 * (1.138 - 0.2862)])
     R, _ = ss.mauviard([0.2], [0.05], mu)
     np.testing.assert_allclose(R[0], [1, 1 - 0.05 * 0.63875], atol=1e-6)
+
+
+def test_compact_set_is_recovered_and_newtonian():
+    rng = np.random.default_rng(0)
+    n = 400
+    d = {"C": rng.uniform(0.1, 0.3, n), "sigma": rng.uniform(0.01, 0.25, n), "iota": rng.uniform(0.3, 0.45, n), "row": np.arange(n) % 8}
+    p = {"a": 2.3, "k": 0.35, "b1": 1.1, "b2": 1.8, "c1": 0.5, "c2": 1.7}
+    d["F"], d["E"], d["A"] = ss.compact(p, d["C"], d["sigma"], d["iota"])
+    f, e, a = (v / 1e-9 for v in ss.compact(p, d["C"], np.full(n, 1e-9), d["iota"]))
+    q = ss.fit_compact(d, {"C": d["C"], "Ibar": d["iota"] / d["C"] ** 2, "flat": f, "g_eq": e, "g_pole": a})
+    np.testing.assert_allclose([q[k] for k in p], list(p.values()), rtol=1e-5)
+    # C, sigma -> 0, N = 1 polytrope: F = D(iota), E = F - 3/2, A = 1 (Clairaut)
+    i, s = 2 / 3 * (1 - 6 / np.pi**2), 1e-7
+    np.testing.assert_allclose(np.array(ss.compact(q, 0.0, s, i)) / s, [ss.darwin_radau(i), ss.darwin_radau(i) - 1.5, 1], rtol=1e-6)

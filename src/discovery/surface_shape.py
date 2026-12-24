@@ -16,6 +16,13 @@ planetary science times a relativistic factor:
 
     F = sigma D(iota) P(delta, iota, sigma),    D = (5/2) / (1 + (5/2 - 15 iota/4)^2)
 
+The compact set has the exact Newtonian limits (Darwin-Radau; Clairaut's theorem gives E = F - 3 sigma/2, A = sigma):
+
+    F = sigma D(iota) (1 - a C)(1 - k sigma)
+    E = F - sigma (3/2 - b1 C - b2 C^2),    A = sigma (1 - c1 C - c2 C^2)
+
+with a, b, c from the Hartle-Thorne values of the training stars (zero spin, no RNS) and only k from RNS.
+
     python -m src.discovery.surface_shape --train A.h5 [--train ...] --test B.h5 [--test ...] --out DIR
 """
 from __future__ import annotations
@@ -34,6 +41,10 @@ DEG_C, DEG_S = 5, 2
 POWER_R, POWER_G = -3, 3
 TOL = {False: 1.03, True: 1.25}                # how much worse than the full polynomial the short formula may be
 SUP = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
+
+
+TWO, THREE = "two inputs (C, sigma)", "three inputs (C, sigma, iota)"
+COMPACT, MIXED = "compact (C, sigma, iota)", "two inputs, compact gravity"
 
 
 def darwin_radau(iota):
@@ -61,8 +72,9 @@ def load(path, sigma_max=SIGMA_MAX):
          "R": y[ok][:, 0], "g": y[ok][:, 1], "slope": y[ok][:, 2], "M_TOV": mt[i], "names": eos,
          "raw_F": 1 - surf[ok][:, 0, -1]}
     a = ht.reshape(-1, ht.shape[-1])
-    a = a[np.isfinite(a).all(1) & (a[:, hcol.index("M")] >= M_MIN * 0.97)]
-    d["ht"] = {n: a[:, hcol.index(n)] for n in hcol}
+    k = np.isfinite(a).all(1) & (a[:, hcol.index("M")] >= M_MIN * 0.97)
+    d["ht"] = {n: a[k, hcol.index(n)] for n in hcol}
+    d["ht"]["eos"] = np.repeat(np.arange(len(ht)), ht.shape[1])[k]
     d["F"], d["E"], d["A"] = 1 - d["R"][:, -1], d["g"][:, 0] - 1, d["g"][:, -1] - 1
     return d
 
@@ -113,9 +125,46 @@ def between(equator, pole, mu, power):
     return (a + (b - a) * np.asarray(mu) ** 2) ** (1 / power)
 
 
+def compact(p, C, s, iota, F=None):
+    """(F, E, A) of the compact set; F may come from elsewhere (the two-input formula when iota is unknown)."""
+    C, s = np.asarray(C), np.asarray(s)
+    if F is None:
+        F = s * darwin_radau(iota) * (1 - p["a"] * C) * (1 - p["k"] * s)
+    return F, F - s * (1.5 - p["b1"] * C - p["b2"] * C**2), s * (1 - p["c1"] * C - p["c2"] * C**2)
+
+
+def fit_compact(d, ht):
+    """Relative least squares; ht: Hartle-Thorne values {C, Ibar, flat, g_eq, g_pole} of the training stars."""
+    C = ht["C"]
+    solve = lambda A, y, w: np.linalg.lstsq(A * w[:, None], y * w, rcond=None)[0]
+    DR, CC = darwin_radau(ht["Ibar"] * C**2), np.stack([C, C**2], -1)
+    p = {"a": solve(-(DR * C)[:, None], ht["flat"] - DR, 1 / ht["flat"])[0]}
+    p["b1"], p["b2"] = solve(CC, ht["g_eq"] - ht["flat"] + 1.5, 1 / np.abs(ht["g_eq"]))
+    p["c1"], p["c2"] = solve(-CC, ht["g_pole"] - 1, 1 / ht["g_pole"])
+    F0 = d["sigma"] * darwin_radau(d["iota"]) * (1 - p["a"] * d["C"])
+    w = 1 / d["F"] / np.sqrt(np.bincount(d["row"], minlength=64)[d["row"]])
+    p["k"] = solve(-(F0 * d["sigma"])[:, None], d["F"] - F0, w)[0]
+    return {k: float(v) for k, v in p.items()}
+
+
+def compact_formula(p) -> list:
+    return [f"F = σ·D(ι)·(1 - {p['a']:.4g} C)·(1 - {p['k']:.4g} σ)",
+            f"E = F - σ·(3/2 - {p['b1']:.4g} C - {p['b2']:.4g} C²)",
+            f"A = σ·(1 - {p['c1']:.4g} C - {p['c2']:.4g} C²)"]
+
+
+def quantities(fit, C, s, iota=None):
+    """F, E, A of a polynomial fit {F, E, A}, of the compact set {a, k, ...}, or of the mixture {compact, F}."""
+    if "a" in fit:
+        return compact(fit, C, s, iota)
+    if "compact" in fit:
+        return compact(fit["compact"], C, s, None, F=value(fit["F"], C, s))
+    return tuple(value(fit[q], C, s, iota) for q in QUANT)
+
+
 def shape(fit, C, s, mu, iota=None):
     """R(theta)/R_e and g(theta)/g0 at mu = cos(theta); C, sigma arrays of the same length, result [star, mu]."""
-    F, E, A = (value(fit[q], C, s, iota) for q in QUANT)
+    F, E, A = quantities(fit, C, s, iota)
     return between(np.ones_like(F), 1 - F, mu, POWER_R), between(1 + E, 1 + A, mu, POWER_G)
 
 
@@ -159,7 +208,7 @@ def summary(r):
 def judge(d, R, g):
     """Errors on a data set: flattening (relative), R(theta) and g(theta) (largest error over theta of every star)."""
     F = 1 - R[:, -1]
-    return {"F": summary(F / d["F"] - 1), "R": summary(np.abs(R / d["R"] - 1).max(1)), "g": summary(np.abs(g / d["g"] - 1).max(1))}
+    return {"F": summary(F / d["F"] - 1), "E": summary((g[:, 0] - 1) / d["E"] - 1), "A": summary((g[:, -1] - 1) / d["A"] - 1), "R": summary(np.abs(R / d["R"] - 1).max(1)), "g": summary(np.abs(g / d["g"] - 1).max(1))}
 
 
 def main(argv=None):
@@ -187,18 +236,23 @@ def main(argv=None):
     lines = ["angular form X^p linear in cos^2(theta), pole and equator exact: median of the largest error over theta",
              "  p      " + "".join(f"{p:9d}" for p in af), "  R  1e-4" + "".join(f"{1e4*v[0]:9.2f}" for v in af.values()),
              "  g  1e-4" + "".join(f"{1e4*v[1]:9.2f}" for v in af.values())]
-    for name, third in (("two inputs (C, sigma)", False), ("three inputs (C, sigma, iota)", True)):
-        fit = {q: fit_one(tr, q, third, TOL[third]) for q in QUANT}
-        lines += [f"\n{name}"] + ["  " + formula(r) for r in fit.values()]
+    fits = {n: {q: fit_one(tr, q, third, TOL[third]) for q in QUANT} for n, third in ((TWO, False), (THREE, True))}
+    ht = {k: np.concatenate([d["ht"][k][d["ht"]["eos"] % 5 != 4] for d in data]) for k in data[0]["ht"]}
+    fits[COMPACT] = fit_compact(tr, ht)
+    fits[MIXED] = {"F": fits[TWO]["F"], "compact": fits[COMPACT]}
+    for name, fit in fits.items():
+        text = (compact_formula(fit) if name == COMPACT else ["F of the two-input fit, E and A of the compact set"] if name == MIXED
+                else [formula(r) for r in fit.values()])
+        lines += [f"\n{name}"] + ["  " + t for t in text]
         out[name] = {"fit": fit, "errors": {n: judge(d, *shape(fit, d["C"], d["sigma"], d["mu"], d["iota"])) for n, d in sets.items()}}
     for name, f in (("AlGendy & Morsink 2014", algendy_morsink), ("Mauviard et al. 2026", mauviard)):
         out[name] = {"errors": {n: judge(d, *f(d["C"], d["sigma"], d["mu"])) for n, d in sets.items()}}
-    lines.append(f"\n{'':32s}{'data':34s}{'flattening: bias/robust/p95 [%]':36s}{'max |dR/R| median/p95 [1e-4]':32s}max |dg/g| median/p95 [1e-3]")
+    lines.append(f"\n{'':31s}{'data':30s}{'flattening: bias robust p95 %':32s}{'max|dR/R|: med p95 1e-4':26s}{'max|dg/g|: med p95 1e-3':26s}g_eq-g0, g_pole-g0: robust %")
     for name in [k for k in out if isinstance(out[k], dict) and "errors" in out[k]]:
         for n, e in out[name]["errors"].items():
             F, R, g = e["F"], e["R"], e["g"]
-            lines.append(f"{name:32s}{n:34s}{100*F['bias']:+7.2f} {100*F['robust']:6.2f} {100*F['p95']:6.2f}{'':14s}"
-                         f"{1e4*R['bias']:8.2f} {1e4*R['p95']:8.2f}{'':15s}{1e3*g['bias']:8.2f} {1e3*g['p95']:8.2f}")
+            lines.append(f"{name:31s}{n:30s}{100*F['bias']:+7.2f} {100*F['robust']:6.2f} {100*F['p95']:6.2f}{'':11s}{1e4*R['bias']:7.2f} {1e4*R['p95']:8.2f}"
+                         f"{'':10s}{1e3*g['bias']:7.2f} {1e3*g['p95']:8.2f}{'':10s}{100*e['E']['robust']:6.2f} {100*e['A']['robust']:6.2f}")
     (a.out / "surface_shape.json").write_text(json.dumps(out, indent=1))
     (a.out / "surface_shape.txt").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
