@@ -1460,3 +1460,29 @@ def test_row_groups_keeps_grid_rows_together():
     wide = np.linspace(0.0, 0.3, 300)
     gw = row_groups(wide)
     assert all(np.ptp(wide[gw == k]) <= 0.06 + 1e-12 for k in np.unique(gw)) and len(np.unique(gw)) == 5
+
+
+def test_slow_spin_recovers_known_functions_and_propagates_errors(tmp_path):
+    """Fit on stars that follow exact functions of (C, sigma): the outputs come back, chi obeys its identity, units are
+    right for a textbook star, and M, R errors give the analytic spread of the compactness."""
+    from src.discovery import slow_spin as ss
+    rng = np.random.default_rng(0)
+    C, s = rng.uniform(0.08, 0.3, 6000), rng.uniform(0, 0.25, 6000)
+    s[:300] = 0
+    row = np.where(s == 0, 0, 1 + (s * 20).astype(int))
+    d = {"C": C, "sigma": s, "row": row, "eos": np.zeros(6000, int), "M": np.full(6000, 1.4),
+         "M0_M": np.exp(0.6 * C + 0.1 * C**2 + 0.01 * s), "Ibar": np.exp(4 - 9 * C + 0.2 * s), "Qbar": np.exp(3 - 8 * C),
+         "flat_pc": s * (0.8 - C + 0.1 * s), "flat_p": s * (0.9 - C), "TW": s * (0.3 + 0.2 * C)}
+    ft = ss.fit(d)
+    P = ss.evaluate(ft, C, s)
+    for n in ss.CHANNEL:
+        k = s > 0
+        assert np.abs(P[n][k] / d[n][k] - 1).max() < 1e-4, n
+    assert np.allclose(P["chi"], P["Ibar"] * np.sqrt(s * C**3))
+    assert abs(ss.compactness(1.4, 12.0) - 0.17227) < 1e-4 and abs(ss.spin_parameter(1.4, 12.0, 716.36) - 0.1884) < 5e-4
+    ft["errors"] = ss.errors(ft, d)
+    assert ft["errors"]["Ibar"][-1]["robust"] < 1e-5
+    star = {"name": "x", "M_Msun": "1.4", "M_minus": "0.07", "M_plus": "0.07", "R_km": "12", "R_minus": "0", "R_plus": "0", "spin_Hz": "300"}
+    o = ss.apply(ft, [star])[0]
+    assert o["inside"] == 1.0 and abs((o["C"]["hi"] - o["C"]["lo"]) / 2 / o["C"]["median"] - 0.05) < 0.002
+    assert abs(o["Mb_Msun"]["median"] / (1.4 * np.exp(0.6 * 0.17227 + 0.1 * 0.17227**2)) - 1) < 2e-3
