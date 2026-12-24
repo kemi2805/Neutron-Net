@@ -1263,7 +1263,7 @@ EOS/106 was rerun with the RNS that prints Q̄ and R_p_circ (`-p 5` column 37; S
 | our refit of the Eq. (25) form | all, σ ≤ 0.25 | 0.41, 0.12 | | 2.1, 0.55 | 3.2, 0.87 | |
 
 - **On our stars the published forms are 1.5–3× worse than quoted, and biased.** Their formula makes the stars rounder than RNS does, by 0.14 % at σ ≤ 0.1 and 0.7 % on average over their range, growing with spin. A refit of the same 15-term form removes the bias and leaves 0.41 % (max 3.2 %), the floor of the input set.
-- **Not decided:** whether the bias is the EOS population (EOS/106 is one piecewise-c_s² family; they used 70 CompOSE EOSs) or a difference in the models. The same comparison on pQCD needs the column there (a rerun of a subset).
+- **Not decided:** whether the bias is the EOS population (EOS/106 is one piecewise-c_s² family; they used 70 CompOSE EOSs) or a difference in the models.  (2026-12-24, §27: a third set and another code show the same direction.) The same comparison on pQCD needs the column there (a rerun of a subset).
 - Coefficients from 151 × 301 carry the resolution offset of §20.5, about 0.01–0.03 % in the ratio, far below these differences.
 - The transcription of their coefficients was checked against their own statements: without rotation Eq. (25) gives R_p = R_e to 0.27 % over their C range (quoted ≤ 0.24 %), and at σ = 0.05 Eqs. (25) and AlGendy & Morsink agree to 0.15 %.
 
@@ -1869,3 +1869,36 @@ P023 is R_pc(C, Ī, χ), the same relation as R_pc(χ, C, σ) and R_pc(Ī, C, σ
 - **CPU training reproduces the Goethe decoders:** the same rank correlations and the same scatter for R_p/R_e(C, Ī, T/W).
 
 **Status of P023 (triple check): passed.** Check 1, model-free fits in two populations (§20.10, §25.1). Check 2, transfer between the families with an offset of +0.008 % (§25.1) and RNS resolution by three methods (§25.2, §25.3). Check 3, latent, down to the decoder floor (here). What supports the numbers 0.009 % and 0.006 % is checks 1 and 2 alone.
+
+## 27. QURs for observed neutron stars (2026-12-24)
+
+**Question.** How can the QURs be used with observations, and which neutron stars have been measured, how? Literature report: `reports/Measured neutron stars and QUR use.md`; notes with sources in `research_notes/Measured neutron stars and QUR use/`; table `docs/measured_neutron_stars.csv` (`scripts/ns_catalogue.py`): 675 rows, 292 neutron stars, 86 candidates. 141 have a dynamical mass, 49 a radius from X-ray data, 20 a mass, a radius and a spin.
+
+**What observations give.** Mass, radius and spin give C and σ, nothing else. No star has an independent measurement of I, χ or Q; published values came from universal relations or models themselves. So the tight relations of §25 (P023 and those with Ī, Q̄ as inputs) have no data to act on yet, and no measurement tests them.
+
+**Range.** The catalogue formulas are fitted at u ≥ 0.45 (0.15 ≤ σ ≤ 1.02). Observed stars have σ = 0.01–0.04 (NICER pulsars) and 0.03–0.15 (bursters). `src/discovery/slow_spin.py` therefore refits in (C, σ) from u = 0 to σ = 0.25, M ≥ 1 M☉, on both families (fits on iota, jobs 140741 and 140742, 12 s and 8 s; reports in `reports/phase7/round3/slow_spin/`).
+
+**Formulas, pQCD, δ = C/0.2 − 1** (test EOSs: robust σ / 95th percentile, %; tag: both families, offsets below):
+
+    ln(M₀/M) = 0.12453 + 0.14109 δ                                                       [0.36 / 0.96]
+    ln Ī     = 2.3029 − 1.5763 δ + 0.88131 δ² − 0.37825 δ³ − 0.25934 σ²                  [2.26 / 4.04]
+    ln Q̄     = 1.4321 − 2.0788 δ + 0.46804 δ² − 0.69904 σ + 0.48456 δσ + 4.2622 δ⁴σ      [2.44 / 4.54]
+    1 − R_pc = σ (0.64409 − 0.171 δ − 0.22659 δ² − 0.30508 σ + 1.043 δ³σ)                [3.02 / 5.73]
+    T/W      = σ (0.21432 + 0.037641 δ − 0.036107 δ² − 0.80232 δ²σ + 1.8793 δ⁵σ + 9.7765 δ⁴σ²)  [4.48 / 8.33]
+    χ        = Ī √(σ C³)
+
+The pQCD fit on EOS/106 is off by +0.04 % (M₀/M), +0.8 % (Ī, χ), +1.0 % (Q̄), +1.1 % (1 − R_pc, T/W): below the scatter. M₀ is for RNS's baryon mass, 1.66 × 10⁻²⁴ g.
+
+**Applied to 11 stars, 22 published analyses** (`scripts/observed_stars.py`, `scripts/qur_applications.py`; table `slow_spin/stars/applications.md`). The measurement dominates: I is known to 6–55 % (typically 10–20 %), the relation adds 2.2 %. Different analyses of PSR J0437−4715 give I = 1.36 to 1.84 × 10⁴⁵ g cm². The relation's own error matters only once M and R are known to about 1 %.
+
+**The shape used in pulse-profile modelling.** On both families our stars are flatter than AlGendy & Morsink's (2014) formula by 6–11 % of the flattening for 0.17 ≤ C ≤ 0.275 (3–6 % at C = 0.15). In the polar radius that is 5–45 m.
+
+- Mauviard et al. (arXiv 2609.00172) refitted that formula for PSR J1614−2230 with another code and 1000 other EOSs: same direction, "a few percent", and a radius larger by about 180 m. This answers part of §20.10's open question: the bias of the published shapes is not special to EOS/106 or to RNS.
+- **Open:** their formula and ours agree to about 1 % at C = 0.20 and differ by 5–7 % for C = 0.23–0.275 (theirs is rounder).
+- Missing for use in a pulse-profile code: R(θ) between pole and equator with its slope, and the surface gravity g(θ).
+
+**Links between measurements.** PSR J0737−3039B: if it formed in an electron-capture supernova, M_b = 1.366–1.375 M☉ and M₀/M(C) give R = 11.75 −0.40 +0.44 km; with M_b = 1.360 ± 0.002 M☉ (mass loss) 12.6 ± 0.5 km. PSR J0737−3039A: I to 10 % would give R to ± 0.8 km, I to 3 % to ± 0.3 km.
+
+**The EOS sets.** Both have M_TOV ≥ 2.19 M☉ (medians 2.41 pQCD, 2.39 EOS/106). The revision of PSR J0348+0432 from 2.01 to 1.806 ± 0.037 M☉ (Saffer et al. 2025) does not touch them. EOSs with 2.0 < M_TOV < 2.19 M☉, allowed by PSR J0740+6620 (2.08 ± 0.07 M☉), are not covered.
+
+**Checks.** Test with known functions; the short formulas agree with the full fits to within the scatter; radius and mass values copied by script from the tables; all 333 arXiv numbers exist and match their first authors; masses compared with the abstracts wherever those quote one. Not done: posterior samples (M and R are treated as uncorrelated), a resolution study of the slow rows.
