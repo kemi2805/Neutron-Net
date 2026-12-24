@@ -1481,6 +1481,10 @@ def test_slow_spin_recovers_known_functions_and_propagates_errors(tmp_path):
     assert np.allclose(P["chi"], P["Ibar"] * np.sqrt(s * C**3))
     assert abs(ss.compactness(1.4, 12.0) - 0.17227) < 1e-4 and abs(ss.spin_parameter(1.4, 12.0, 716.36) - 0.1884) < 5e-4
     ft["errors"] = ss.errors(ft, d)
+    # flat_p = sigma (0.9 - C) has exactly two terms, 0.7 - 0.2 delta
+    c = np.array(ft["outputs"]["flat_p"]["short"])
+    assert (c != 0).sum() == 2 and np.allclose(c[:2], [0.7, -0.2], atol=1e-6)
+    assert ft["outputs"]["flat_p"]["formula"] == "1 − R_p/R_e = σ·(0.7 -0.2 δ)"
     assert ft["errors"]["Ibar"][-1]["robust"] < 1e-5
     star = {"name": "x", "M_Msun": "1.4", "M_minus": "0.07", "M_plus": "0.07", "R_km": "12", "R_minus": "0", "R_plus": "0", "spin_Hz": "300"}
     o = ss.apply(ft, [star])[0]

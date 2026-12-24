@@ -90,6 +90,47 @@ def load(path, split=None):
     return out
 
 
+def _system(d, n):
+    """Weighted design matrix and target of output n, and its star selection (relative residuals for every output)."""
+    ok = _select(d, n)
+    w = np.sqrt((1 / np.bincount(d["row"], minlength=d["row"].max() + 1).clip(1))[d["row"][ok]])[:, None]
+    D = design(d["C"][ok], d["sigma"][ok])
+    if n in LOG:
+        return D * w, np.log(d[n][ok]) * w[:, 0]
+    return D * (d["sigma"][ok] / d[n][ok])[:, None] * w, w[:, 0]
+
+
+def short(d, n, tol=1.03):
+    """Fewest terms (greedy) whose rms on the training stars is within tol of the full polynomial's."""
+    A, y = _system(d, n)
+    N, b, yy = A.T @ A, A.T @ y, float(y @ y)
+    rms = lambda k: max(yy - b[k] @ np.linalg.solve(N[np.ix_(k, k)], b[k]), 0) ** 0.5
+    lim = tol * max(yy - b @ np.linalg.lstsq(N, b, rcond=None)[0], (1e-5) ** 2 * yy) ** 0.5       # floor: exact data
+    keep = [0]
+    while rms(keep) > lim and len(keep) < len(b):
+        keep.append(min((j for j in range(len(b)) if j not in keep), key=lambda j: rms(keep + [j])))
+    for j in list(keep):                                             # drop what later terms made superfluous
+        k = [x for x in keep if x != j]
+        if k and rms(k) <= lim:
+            keep = k
+    keep.sort()
+    coef = np.zeros(len(b))
+    coef[keep] = np.linalg.solve(N[np.ix_(keep, keep)], b[keep])
+    return coef
+
+
+def formula(n, coef) -> str:
+    t = []
+    for k, c in enumerate(coef):
+        if c:
+            i, j = k % (DEG_C + 1), k // (DEG_C + 1)
+            m = "·".join(x for x in ("δ" + (f"^{i}" if i > 1 else "") if i else "", "σ" + (f"^{j}" if j > 1 else "") if j else "") if x)
+            t.append(f"{c:+.5g}" + (f" {m}" if m else ""))
+    p = " ".join(t).lstrip("+")
+    name = {"M0_M": "M₀/M", "Ibar": "Ī", "Qbar": "Q̄", "flat_pc": "1 − R_pc", "flat_p": "1 − R_p/R_e", "TW": "T/W"}[n]
+    return f"ln {name} = {p}" if n in LOG else f"{name} = σ·({p})"
+
+
 def _select(d, n):
     return np.isfinite(d[n]) & ((d["sigma"] > 0) | (n in STATIC))
 
@@ -120,17 +161,11 @@ def errors(fit, d) -> dict:
 def fit(d) -> dict:
     out = {"deg": [DEG_C, DEG_S], "sigma_max": SIGMA_MAX, "C_range": [float(d["C"].min()), float(d["C"].max())],
            "M_min": M_MIN, "n_stars": int(len(d["C"])), "n_eos": int(len(np.unique(d["eos"]))), "outputs": {}}
-    w_row = 1 / np.bincount(d["row"], minlength=d["row"].max() + 1).clip(1)
     for n in CHANNEL:
-        if n not in d:
-            continue
-        ok = _select(d, n)
-        D, w = design(d["C"][ok], d["sigma"][ok]), np.sqrt(w_row[d["row"][ok]])
-        if n in LOG:
-            y = np.log(d[n][ok])
-        else:                                                    # relative residuals of sigma * P
-            D, y = D * (d["sigma"][ok] / d[n][ok])[:, None], np.ones(ok.sum())
-        out["outputs"][n] = {"coef": np.linalg.lstsq(D * w[:, None], y * w, rcond=None)[0].tolist()}
+        if n in d:
+            A, y = _system(d, n)
+            c = short(d, n)
+            out["outputs"][n] = {"coef": np.linalg.lstsq(A, y, rcond=None)[0].tolist(), "short": c.tolist(), "formula": formula(n, c)}
     return out
 
 
@@ -174,6 +209,12 @@ def report_fit(ft) -> str:
         o = ft.get("errors_other", {}).get(n)
         if o:
             md.append("| ↳ other family | " + " | ".join("–" if r is None else f"{100 * r['bias']:+.3f} / {100 * r['robust']:.3f}" for r in o) + " |")
+    md += ["", "Short formulas, δ = C/0.2 − 1 (fewest terms within 3 % of the full fit's rms; robust σ / 95th percentile on the test "
+           "EOSs, all σ, %):", ""]
+    for n, o in ft["outputs"].items():
+        e = ft["errors_short"][n][-1]
+        md.append(f"    {o['formula']}      [{100 * e['robust']:.2f} / {100 * e['p95']:.2f}]")
+    md += ["", "χ = Ī √(σ C³) without a fit."]
     return "\n".join(md) + "\n"
 
 
@@ -191,7 +232,9 @@ def main(argv=None) -> int:
     a.out.mkdir(parents=True, exist_ok=True)
     if a.cmd == "fit":
         ft = fit(load(a.frames, "train"))
-        ft["frames"], ft["errors"] = Path(a.frames).name, errors(ft, load(a.frames, "test"))
+        test = load(a.frames, "test")
+        ft["frames"], ft["errors"] = Path(a.frames).name, errors(ft, test)
+        ft["errors_short"] = errors({"outputs": {n: {"coef": o["short"]} for n, o in ft["outputs"].items()}}, test)
         if a.other:
             ft["other"], ft["errors_other"] = Path(a.other).name, errors(ft, load(a.other, "test"))
         (a.out / "slow_spin.json").write_text(json.dumps(ft, indent=1))
