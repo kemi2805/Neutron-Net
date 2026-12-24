@@ -849,7 +849,7 @@ def test_decoder_check_flags_a_decoder_with_too_steep_z_derivatives(tmp_path):
     are 30 % too steep, with the same values, is flagged although its reconstruction error is the same."""
     from types import SimpleNamespace
     from src.data.frames import ChannelNormalizer, load_frames
-    from src.discovery.decoder_check import check, flag, report
+    from src.discovery.decoder_check import check, flag, off_rns, report
     from src.discovery.representations import PCARep
     f = tmp_path / "d.h5"
     _write_family(f, 300, (0.0, 1.0), seed=6, qbar_noise=0.0)
@@ -877,6 +877,10 @@ def test_decoder_check_flags_a_decoder_with_too_steep_z_derivatives(tmp_path):
         assert res[3]["names"][n]["err_robust"] == res[0]["names"][n]["err_robust"]
     assert {b[0] for b in flag(res)} == {"r3"} and flag(res[:3]) == []
     assert "r3 chi" in report(res, str(f))
+    # two of three too steep: the comparison between decoders points at the good one, the one with RNS does not
+    most = [res[0], res[3], {**res[3], "run": "r4"}]
+    assert {b[0] for b in flag(most)} == {"r0"}
+    assert {b[0] for b in off_rns(most)} == {"r3", "r4"} and off_rns(res[:3]) == []
 
 
 def test_network_free_analyses_run_without_pytorch(tmp_path):

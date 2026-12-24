@@ -1810,4 +1810,61 @@ The R_pc relations of §25.1 were checked with RNS at other resolutions, as R_p/
 - **r_p/r_e(C, Ī, χ):** checks 1 and 2 passed. Check 3 is still not possible: r_p/r_e is not a frame channel.
 - **R_p/R_e(C, Ī, χ, W/M):** check 2 is now passed for resolution as well as for family transfer. Its 0.005–0.006 % is an EOS scatter, no longer only "< 0.01 %". Check 3 has not been run (five observables).
 - **χ(Ī, T/W, Q̄):** the resolution part of check 2 now holds in both populations (§20.2 had pQCD only). The family transfer was passed in §20.10.
-- **R_pc(C, Ī, χ) = P023:** check 2 (resolution) is now confirmed by three methods. Check 3 (latent) is still open; it needs a decoder with R_pc and C_TOV as channels.
+- **R_pc(C, Ī, χ) = P023:** check 2 (resolution) is now confirmed by three methods. Check 3 (latent) is still open; it needs a decoder with R_pc and C_TOV as channels. *(Done 2026-12-24, §26: passed down to the decoder floor.)*
+
+## 26. Check 3 for P023: R_pc(C, Ī, χ) in the latent (2026-12-24)
+
+P023 is R_pc(C, Ī, χ), the same relation as R_pc(χ, C, σ) and R_pc(Ī, C, σ), since σ = χ²/(Ī²C³). Checks 1 and 2 were passed in §25.1–25.3. Check 3 needed decoders with R_pc and C_TOV as output channels.
+
+**Set-up** (`slurm/iota_cpu_train.sh`, `configs/phase6_cpu.yaml`; reports in `reports/phase7/round3/rpc_latent/`).
+- **Frames:** the R_pc frames of §20.10 / §25.1 with C_TOV appended as in §20.6 (12 channels; pQCD 2000 EOSs, EOS/106 1000). All other channels, the split and the masks are identical to the originals.
+- **Decoders:** the settings of §20.6, nothing tuned: z = 16, 400 epochs, seeds 0–2 per population, test codes with four restarts, u ≥ 0.45.
+- **Trained on CPUs:** Goethe is closed until 2027-01-05. Per run on 20 cores of one iboga node: training 2 h 05 min (EOS/106) and 4 h 25 min (pQCD), code fits and latent score 3 h 05 min and 6 h 10 min. Two changes made this possible, both with tests against the old path: the FiLM factors are computed once per code instead of once per pixel, and the code fits run as one EOS per single-threaded process.
+- **Not blind for P023:** its fits were known before these decoders existed.
+
+**Decoder quality first** (`decoder_check`, the check of §21.7).
+- **Test stars:** the robust error is 0.004 % in R_pc, 0.013–0.022 % in C, 0.033–0.043 % in Ī and 0.008 % in χ, for all six decoders. Refitted codes of training EOSs reach the error of the learned codes (5.1–5.2 against 4.9–5.1 × 10⁻⁷ on pQCD), so the code fits are not a limit.
+- **EOS/106:** all three decoders have the RNS stars' spread at fixed (x, u) within 20 %, no flag.
+- **pQCD: seed 0 agrees with RNS, seeds 1 and 2 are too steep.** Median ratio to the RNS spread, seeds 0 / 1 / 2: R_pc 0.98 / 1.12 / 1.15, C 1.00 / 1.05 / 1.05, Ī 0.99 / 1.03 / 1.04, χ 0.99 / 1.23 / 1.29, T/W 0.99 / 1.28 / 1.34, R 1.21 / 1.65 / 1.61.
+- **The check itself had a gap.** It compared decoders only with each other, so with two of three off it flagged seed 0, the good one. It now also lists every ratio more than 20 % from 1 (`off_rns`, with a test).
+- **Consequence:** on pQCD, seed 0 is the one to quote. Seeds 1 and 2 give the same result for P023, so nothing below depends on this choice.
+
+**P023** (seeds 0 / 1 / 2; `summary.md`):
+
+| | pQCD | EOS/106 |
+|---|---|---|
+| latent scatter, % | 0.036 / 0.033 / 0.033 | 0.024 / 0.022 / 0.023 |
+| fit on the RNS stars, degree 8, % | 0.0093 | 0.0061 |
+| rank among the 210 sets of four: latent | 6 / 8 / 10 | 2 / 1 / 1 |
+| rank: fits | 1 | 1 |
+| gain over its best three-member subset: latent | 22 / 25 / 25× | 25 / 28 / 25× |
+| gain: fits | 71× | 87× |
+| neighbour R_pc(χ, C, Q̄): latent; fit, % | 0.038 / 0.036 / 0.034; 0.011 | 0.026 / 0.023 / 0.024; 0.010 |
+
+**All 210 sets** (definitions of §20.6; the script reproduces that section's numbers from its reports):
+
+| | pQCD | EOS/106 |
+|---|---|---|
+| rank correlation of latent and fit, all pairs | 0.973–0.975 | 0.976 |
+| the same, only relations measured below 0.1 % (149 / 174) | 0.82–0.83 | 0.88–0.89 |
+| latent / measured below 0.1 % | 1.8–2.2 | 1.7 |
+| the latent's 10 tightest sets among the 15 tightest measured | 8 | 8 |
+| the 20 tightest measured sets inside the latent's 20 tightest | 17–18 | 16–17 |
+| R_p/R_e(C, Ī, T/W) latent, % (§20.6, trained on Goethe) | 0.041–0.045 (0.042–0.047) | 0.030–0.033 (0.031–0.033) |
+
+**Sets that had no pQCD fit.** 80 of the 84 sets with R_pc had never been fitted on pQCD, and the fits were run only after the latent scores were written. They had been fitted on EOS/106 (engine run of 2026-11-21, §23), so the fair baseline is to use the EOS/106 order as the prediction for pQCD:
+
+| predictor of the pQCD fits | rank correlation, 80 sets | below 0.1 % (40 sets) | of the 10 tightest |
+|---|---|---|---|
+| latent, seeds 0 / 1 / 2 | 0.954 / 0.952 / 0.955 | 0.66 / 0.63 / 0.65 | 7 / 8 / 8 |
+| the EOS/106 fits | **0.992** | **0.94** | 8 |
+
+- The latent named the three tightest of them in the right order in all three seeds: M₀/M(T/W, Q̄, R_pc) 0.0107 %, M₀/M(Ī, T/W, R_pc) 0.0121 %, M₀/M(C, T/W, R_pc) 0.0157 % (latent 0.019–0.026 %). All three need T/W as an input, so they are not QURs one could use with measurements.
+- **But the EOS/106 fits predict pQCD better than the latent does.** Once one population is fitted, the latent adds nothing to the ranking in the other. Its use is a first search in a population without fits, and a check that does not share the polynomial fit.
+
+**Reading.**
+- **The latent confirms P023 as far as these decoders reach.** Without any fit, it finds R_pc fixed by (C, Ī, χ) to 0.02–0.04 % in both populations, a gain of 22–28× over every three-member subset, among the 10 tightest of 210 sets in all six decoders.
+- **It cannot confirm the value.** 0.009 % and 0.006 % lie below the floor of the method (0.02–0.04 %); the latent is 3.6–4.0× above the fits for P023 and 1.7–2.2× for tight relations in general. That P023 is the tightest set is the fits' statement; on pQCD the latent places five to nine sets, all with M₀/M as the dependent, before it.
+- **CPU training reproduces the Goethe decoders:** the same rank correlations and the same scatter for R_p/R_e(C, Ī, T/W).
+
+**Status of P023 (triple check): passed.** Check 1, model-free fits in two populations (§20.10, §25.1). Check 2, transfer between the families with an offset of +0.008 % (§25.1) and RNS resolution by three methods (§25.2, §25.3). Check 3, latent, down to the decoder floor (here). What supports the numbers 0.009 % and 0.006 % is checks 1 and 2 alone.

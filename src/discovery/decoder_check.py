@@ -10,7 +10,8 @@ the same grid node. Per observable, over nodes with at least MIN_EOS stable test
     ratio    median over nodes of decoder / RNS, and its 10th and 90th percentiles
 
 A linear decoder with a representative Sigma gives 1. Decoders are compared with each other as well: one whose ratio
-is off the median of its population's decoders by more than TOL is flagged. The error columns are of the
+is off the median of its population's decoders by more than TOL is flagged. That flag points at the wrong decoder when
+most of them are off, so ratios further than TOL_RNS from 1 are listed too (PHASE7 §26). The error columns are of the
 reconstructed test stars (robust sigma and 99th percentile of the relative error, %).
 
     python -m src.discovery.decoder_check RUN_DIR [RUN_DIR ...] --frames F.h5 --out DIR [--names Rpc C Ibar chi]
@@ -29,6 +30,7 @@ from src.discovery.quad_search import data_logs, usable
 NAMES = ("Rpc", "C", "Ibar", "chi", "Qbar", "TW", "M0_M", "Rp_Re", "M", "R")
 MIN_EOS = 20
 TOL = 0.10
+TOL_RNS = 0.20
 
 
 def check(rep, frames_path: str, names=NAMES, u_min: float = 0.45) -> dict:
@@ -82,6 +84,11 @@ def flag(results: list) -> list:
     return bad
 
 
+def off_rns(results: list) -> list:
+    """(run, observable, ratio) where a decoder's spread is off the RNS stars' by more than TOL_RNS."""
+    return [(x["run"], n, v["ratio"]) for x in results for n, v in x["names"].items() if abs(v["ratio"] - 1) > TOL_RNS]
+
+
 def report(results: list, frames: str) -> str:
     md = [f"# Decoder spread over the EOSs against RNS, `{Path(frames).name}`, u ≥ {results[0]['u_min']}", "",
           "| run | observable | spread at fixed (x, u): decoder % | RNS % | ratio, median (10–90 % of nodes) | "
@@ -93,6 +100,9 @@ def report(results: list, frames: str) -> str:
     bad = flag(results)
     md += ["", f"Off the median of the runs by more than {100 * TOL:.0f} %: " +
            ("none" if not bad else "; ".join(f"{r} {n} {v:.3f} against {m:.3f}" for r, n, v, m in bad))]
+    off = off_rns(results)
+    md += ["", f"Off the RNS spread by more than {100 * TOL_RNS:.0f} %: " +
+           ("none" if not off else "; ".join(f"{r} {n} {v:.3f}" for r, n, v in off))]
     return "\n".join(md) + "\n"
 
 
@@ -110,7 +120,7 @@ def main(argv=None) -> int:
     data = load_frames(a.frames)
     res = [check(DecoderRep(r, data, a.device), a.frames, a.names, a.u_min) for r in a.runs]
     a.out.mkdir(parents=True, exist_ok=True)
-    (a.out / "decoder_check.json").write_text(json.dumps({"runs": res, "flagged": flag(res)}, indent=1))
+    (a.out / "decoder_check.json").write_text(json.dumps({"runs": res, "flagged": flag(res), "off_rns": off_rns(res)}, indent=1))
     md = report(res, a.frames)
     (a.out / "decoder_check.md").write_text(md)
     print(md)
