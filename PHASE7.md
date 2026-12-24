@@ -1891,10 +1891,10 @@ The pQCD fit on EOS/106 is off by +0.04 % (M₀/M), +0.8 % (Ī, χ), +1.0 % (Q̄
 
 **Applied to 11 stars, 22 published analyses** (`scripts/observed_stars.py`, `scripts/qur_applications.py`; table `slow_spin/stars/applications.md`). The measurement dominates: I is known to 6–55 % (typically 10–20 %), the relation adds 2.2 %. Different analyses of PSR J0437−4715 give I = 1.36 to 1.84 × 10⁴⁵ g cm². The relation's own error matters only once M and R are known to about 1 %.
 
-**The shape used in pulse-profile modelling.** On both families our stars are flatter than AlGendy & Morsink's (2014) formula by 6–11 % of the flattening for 0.17 ≤ C ≤ 0.275 (3–6 % at C = 0.15); 5–10 % and 3–5 % after the correction of §28. In the polar radius that is 5–45 m.
+**The shape used in pulse-profile modelling.** On both families our stars are flatter than AlGendy & Morsink's (2014) formula by 6–11 % of the flattening for 0.17 ≤ C ≤ 0.275 (3–6 % at C = 0.15); 5–10 % and 3–5 % after the correction of §28; 4–6 % at the measured masses and radii (§29). In the polar radius that is 5–45 m.
 
 - Mauviard et al. (arXiv 2609.00172) refitted that formula for PSR J1614−2230 with another code and 1000 other EOSs: same direction, "a few percent", and a radius larger by about 180 m. This answers part of §20.10's open question: the bias of the published shapes is not special to EOS/106 or to RNS.
-- Their formula and ours agree to about 1 % at C = 0.20 and differ by 5–7 % for C = 0.23–0.275 (theirs is rounder). Explained in §28: they use only 1.94 M☉ stars.
+- Their formula and ours agree to about 1 % at C = 0.20 and differ by 5–7 % for C = 0.23–0.275 (theirs is rounder). Explained in §§28, 29: they use only 1.94 M☉ stars, and our EOSs with M_TOV < 2.19 M☉ were missing.
 - R(θ) between pole and equator and the surface gravity g(θ): §28.
 
 **Links between measurements.** PSR J0737−3039B: if it formed in an electron-capture supernova, M_b = 1.366–1.375 M☉ and M₀/M(C) give R = 11.75 −0.40 +0.44 km; with M_b = 1.360 ± 0.002 M☉ (mass loss) 12.6 ± 0.5 km. PSR J0737−3039A: I to 10 % would give R to ± 0.8 km, I to 3 % to ± 0.3 km.
@@ -1904,6 +1904,8 @@ The pQCD fit on EOS/106 is off by +0.04 % (M₀/M), +0.8 % (Ī, χ), +1.0 % (Q̄
 **Checks.** Test with known functions; the short formulas agree with the full fits to within the scatter; radius and mass values copied by script from the tables; all 333 arXiv numbers exist and belong to the authors named; masses compared with the abstracts wherever those quote one. Not done: posterior samples (M and R are treated as uncorrelated), a resolution study of the slow rows.
 
 ## 28. The shape and gravity of the surface (2026-12-24)
+
+*Revised the same day: §29 found an error in the radius of our slow-rotation solver. All fits here were repeated with the corrected solver; the formulas from RNS (2 and 4) did not change, two coefficients of formula 3 changed in the fourth digit. For the formulas with measured inputs use §29.*
 
 **Question.** Why does our flattening differ by 5–7 % from Mauviard et al. (arXiv 2609.00172), and what are R(θ) and g(θ) over the whole surface, as pulse-profile codes need them?
 
@@ -1927,7 +1929,7 @@ With exact end points the largest error over θ is 1.0 × 10⁻⁴ of R (median;
 
     F = σ D(ι) (1 − 2.418 C)(1 − 0.4211 σ),      D(ι) = (5/2) / [1 + (5/2 − 15ι/4)²]
     E = F − σ (3/2 − 1.023 C − 1.919 C²)
-    A = σ (1 − 0.3705 C − 2.042 C²)
+    A = σ (1 − 0.3702 C − 2.044 C²)
 
 At C → 0 these are the Darwin–Radau relation of planetary science and Clairaut's theorem. The limit was not imposed on F in the first trial: a free straight line gave D(ι)(1.0016 − 2.425 C). The second line holds without a spin correction to 1–2.5 % up to σ = 0.25.
 
@@ -1966,15 +1968,15 @@ They fitted one star, 1.94 M☉, with EOSs that may end just above it. Our famil
 
 So about half of the difference is the mass of the star and half is the EOSs. (All values from the slow-rotation solver, so free of the static-star error below; the differences to Mauviard et al. are now 4.5 / 5.9 / 5.3 % at C = 0.23 / 0.25 / 0.275.) Our families contain no 1.94 M☉ star with C > 0.27 at all, although PSR J1614−2230 is measured at C = 0.284: there formula 2 rests on heavier stars. The random EOSs are piecewise polytropes with 5 segments above 0.16 fm⁻³, causal, 862 kept of 11,600; the star is solved with our Hartle–Thorne code, without RNS (`tools/flattening_soft_eos.py`). They return Mauviard et al.'s formula to +0.7 % at C = 0.20–0.22, −0.4 % at 0.22–0.24, −0.8 % at 0.24–0.26 and −2 % at 0.26–0.30, with a scatter of 1–2 %. Their code, RNS and our solver therefore agree.
 
-**Consequence: a formula in C and σ alone always contains a choice of EOSs.** On the 335 random EOSs with M_TOV < 2.19 M☉ (1.94 M☉ stars, σ → 0; formulas fitted on pQCD), bias and scatter of the flattening:
+**Consequence: a formula in C and σ alone always contains a choice of EOSs.** On the random EOSs (1.94 M☉ stars, σ → 0; formulas fitted on pQCD), bias and scatter of the flattening by maximum mass:
 
-| formula | M_TOV < 2.19 M☉ | M_TOV ≥ 2.19 M☉ (527 EOSs) |
-|---|---|---|
-| 2, (C, σ) | **+7.2 %**, 2.7 % | +2.6 %, 2.5 % |
-| 3, short with ι | −0.3 %, 0.7 % | +0.6 %, 0.3 % |
-| 4, precise with ι | +0.3 %, 0.3 % | +0.04 %, 0.2 % |
+| formula | M_TOV < 2.0 M☉ (80 EOSs) | 2.0–2.2 M☉ (260) | ≥ 2.2 M☉ (522) |
+|---|---|---|---|
+| 2, (C, σ) | **+9.0 %**, 2.8 % | **+6.6 %**, 2.8 % | +2.5 %, 2.5 % |
+| 3, short with ι | −1.3 %, 0.6 % | −0.1 %, 0.5 % | +0.6 %, 0.3 % |
+| 4, precise with ι | +0.5 %, 0.4 % | +0.3 %, 0.3 % | +0.04 %, 0.2 % |
 
-Formulas 3 and 4 hold for EOSs that no fit has seen; the polar gravity A is the weakest part (bias up to 1.5 %, 2.5 % for the EOS/106 fit). Formula 2 does not hold for them. Its error of 3 % is valid only for EOSs like ours, with M_TOV ≥ 2.19 M☉.
+Formulas 3 and 4 hold for EOSs that no fit has seen; the polar gravity A is the weakest part (bias up to 2 %, 3 % for the EOS/106 fit). Formula 2 does not hold for them. Its error of 3 % is valid only for EOSs like ours, with M_TOV ≥ 2.19 M☉.
 
 ### Checks
 
@@ -1986,10 +1988,90 @@ Formulas 3 and 4 hold for EOSs that no fit has seen; the polar gravity A is the 
 
 ### For the observed stars
 
-`surface/stars.md`: 22 analyses of 11 stars. For the NICER pulsars our pole lies up to 21 m below AlGendy & Morsink's and within 10 m of Mauviard et al.'s where theirs applies; the relation itself is uncertain by 2–11 m (formula 2), and its pole is up to 7 % of the flattening too low if the EOS ends below 2.19 M☉ (6 m for J1614−2230, 17 m for J0740+6620). That is small next to the present radius errors of about 1 km. The equatorial gravity is lower than g₀ by 0.5–3 %, the polar gravity higher by 1–4 %.
+See §29, which replaces the first version of this table. The equatorial gravity of these stars is lower than g₀ by 0.5–3 %, the polar gravity higher by 1–4 %.
 
-**For a pulse-profile code** that samples an EOS, Ī is known at every step, and formula 4 with the angular rule replaces the published shapes at 0.2 % of the flattening. Without an EOS, formula 2 is the choice for M_TOV ≥ 2.19 M☉ and Mauviard et al.'s for a 1.94 M☉ star.
+**For a pulse-profile code** that samples an EOS, Ī is known at every step, and formula 4 with the angular rule replaces the published shapes at 0.2 % of the flattening. Without an EOS, use the formulas of §29.
 
 Figure: `surface/surface_shape.png` (left: flattening against C; right: the same divided by D(ι)).
 
-**Open.** A formula 2 for M_TOV between 2.0 and 2.19 M☉ needs such EOSs in the families. Codes form the tilt of the surface normal as (1 − 2M/R)^(−1/2) d ln R/dθ. Against RNS's radial direction the tilt is smaller by 5 % (C = 0.12) to 20 % (C = 0.28), 0.1–0.5° for observed spins. Part of this is the choice of coordinates, since the star's quadrupole also bends the rays; only a ray-tracing comparison can say what it does to a pulse profile.
+**Open.** Codes form the tilt of the surface normal as (1 − 2M/R)^(−1/2) d ln R/dθ. Against RNS's radial direction the tilt is smaller by 5 % (C = 0.12) to 20 % (C = 0.28), 0.1–0.5° for observed spins. Part of this is the choice of coordinates, since the star's quadrupole also bends the rays; only a ray-tracing comparison can say what it does to a pulse profile.
+
+## 29. EOSs with a maximum mass of 2.0–2.2 M☉ (2026-12-24)
+
+**Question.** §28 left a gap: our families start at M_TOV = 2.2 M☉, but J0740+6620 (2.08 ± 0.07 M☉) allows less, and the (C, σ) formula fails there. What do the missing EOSs change?
+
+**Answer.** The gap was our own cut, not physics. With 1421 new EOSs the (C, σ) formula holds down to M_TOV = 2.0 M☉, but only as an average: it is +2.4 % off below 2.2 M☉ and −1.5 % above. The mass, which is measured anyway, removes most of this. Mauviard et al. agree with our 1.94 M☉ stars to 0.1 % on average.
+
+### The new EOSs
+
+The sampler's `--mtov-min 2.2` had dropped them; the candidate pools of `pqcd_v1` and `pqcd_v2` still held them. A new option `--mtov-max` (EOSsampler branch `mtov-window`, 7938a27) selects 2.0 ≤ M_TOV < 2.2: `pqcd_v1_low` (729 EOSs) and `pqcd_v2_low` (903), same sampler, same cuts. For the fits only the part of each pool that the old family had used is taken (709 + 712), so old and new EOSs have the weights of the prior. All are causal, match pQCD, pass the table checks, are in none of the old families, and have a single stable branch (no twin stars).
+
+| medians | M_TOV (M☉) | R at 1.4 M☉ (km) | Λ at 1.4 M☉ | central density at M_TOV (n_sat) |
+|---|---|---|---|---|
+| v1: new / old | 2.09 / 2.41 | 13.2 / 13.8 | 697 / 961 | 5.3 / 4.1 |
+| v2: new / old | 2.10 / 2.41 | 13.0 / 13.6 | 630 / 914 | 5.3 / 4.2 |
+
+Surfaces as in §28: 709 + 712 EOSs × 144 stars, no failure.
+
+### The formulas (M_TOV ≥ 2.0 M☉, M ≥ 1 M☉, σ ≤ 0.25; m = M/M☉ − 1.6; other symbols as in §28)
+
+**1. From C and σ** (tag: both families; the scatter is the EOS dependence):
+
+    F = σ (0.6354 − 0.1938 δ − 0.2392 δ² − 0.4557 σ + 1.502 δ³σ + 0.8145 σ²)
+    E = σ (−0.5782 + 0.1232 δ − 0.1724 δ² + 0.2342 δ³ − 0.4831 σ + 0.8567 σ²)
+    A = σ (0.8547 − 0.2215 δ − 0.4149 δ⁴ − 0.03613 σ − 0.5925 δ³σ + 1.949 δ²σ²)
+
+**2. From C, σ and the mass** (tag: **pQCD**; EOS/106 is shifted by −2 %):
+
+    F = σ (0.5955 − 0.411 δ + 0.1676 δ² − 0.3768 σ + 0.1865 δσ + 0.2903 δ²σ + 0.7897 δ³σ + 0.1442 m − 0.1964 δm)
+    E = σ (−0.6242 − 0.07904 δ + 0.4008 δ² − 0.4074 σ + 0.1571 m − 0.2858 δm + 0.04667 δm²)
+    A = σ (0.8674 − 0.1442 δ − 0.2244 δ² + 0.442 σ² + 0.9703 δσ² − 0.04835 m + 0.08014 δm − 0.1816 mσ)
+
+**3. With the moment of inertia** the formulas of §28 stay valid: fitted without the new EOSs, formula 4 predicts them to −0.05 % (bias) and 0.15 % (scatter), the short formula 3 to −0.6 % and 1.0 %.
+
+Error of the flattening (bias, scatter):
+
+| formula | held-out pQCD | M_TOV 2.0–2.2 | M_TOV ≥ 2.2 | EOS/106 | random EOSs, 1.94 M☉: M_TOV 2.0–2.2 / ≥ 2.2 |
+|---|---|---|---|---|---|
+| §28, (C, σ), before | – | +3.8 %, 3.1 % | −0.1 %, 3.1 % | +1.5 %, 2.6 % | +6.6 % / +2.5 % |
+| 1, (C, σ) | +0.2 %, 3.6 % | +2.4 %, 2.6 % | −1.5 %, 3.1 % | 0.0 %, 2.9 % | +4.5 % / +0.7 % |
+| 2, (C, σ, M) | +0.1 %, 1.5 % | +0.5 %, 1.4 % | −0.2 %, 1.5 % | −2.1 %, 1.7 % | −0.6 % / −0.8 % |
+| §28 formula 4, refitted, with ι | 0.0 %, 0.1 % | 0.0 %, 0.1 % | 0.0 %, 0.1 % | +0.1 %, 0.1 % | +0.3 % / 0.0 % |
+
+A refit in C and σ only divides the error between soft and stiff EOSs. The error of formula 1 runs from +3.4 % at M_TOV = 2.05 M☉ to −5 % at 2.95 M☉, that of formula 2 from +0.5 to −2 %, with ι from 0 to −0.4 % (figure, right).
+
+**Formula 2 is a pQCD formula.** Three tests agree on the shift: pQCD → EOS/106 with RNS (−2.1 %), the same with the slow-rotation solver (−2.4 %), and the reverse, EOS/106 → pQCD (+0.7 to +2.5 % on the four sets). At fixed M and C the two families have different moments of inertia, and the flattening follows those.
+
+### Mauviard et al. again
+
+(1 − R_pc)/σ at σ → 0 for stars of 1.94 ± 0.07 M☉ (number of stars in brackets):
+
+| C | new, 2.0–2.2 | old, ≥ 2.2 | all pQCD | EOS/106 | Mauviard et al. |
+|---|---|---|---|---|---|
+| 0.20 | 0.635 (348) | 0.651 (1023) | 0.647 | 0.642 | 0.639 |
+| 0.23 | 0.575 (737) | 0.591 (202) | 0.578 | 0.598 | 0.582 |
+| 0.25 | 0.540 (324) | 0.562 (13) | 0.541 | 0.564 | 0.545 |
+| 0.26 | 0.524 (150) | – | 0.524 | 0.554 | 0.529 |
+| 0.275 | 0.503 (28) | – | 0.503 | – | 0.510 |
+
+For the 1811 pQCD stars of 1.937 ± 0.03 M☉ their formula is −0.1 % off on average, with a scatter of 2.2 %; for EOS/106 it is −2.4 % off. The 5–7 % of §27 are explained: the mass of the star and the missing EOSs. Their formula remains one for 1.94 M☉: at 1.4–1.5 M☉ and C = 0.18–0.19 it gives 4–6 % more flattening than our EOSs.
+
+### The observed stars: what the EOSs themselves say
+
+`surface_low/coverage.md` takes from every EOS the star of the measured mass and compares those within ±0.006 of the measured C with the formulas; `surface_low/stars.md` gives the polar radii and gravities.
+
+- **Correction to §§27, 28 and the report.** At the measured (M, C) our stars are typically 4 % (pQCD; −0.4 to +7 %, one analysis +11 %) and 6 % (EOS/106; −0.7 to +9 %) flatter than AlGendy & Morsink, not 5–10 %. The larger number is the average over all masses at one C. Observed stars are more compact for their mass than our average EOS, and formula 1 is there 3.5 % too flat (up to 5.5 %).
+- Formula 2 follows our EOSs to −0.8 % in the median; for the smallest radii that our EOSs still reach (11.2–11.7 km at 1.4 M☉) it is 1.6–3.4 % too low. Those are 20–140 of 3421 EOSs.
+- **Four measured central values lie outside both families:** J0614−3329 (Mauviard+ 2025, 10.3 km), J1614−2230 (10.1 km), J1231−1411 (Qi+ 2025, 9.9 km) and Aql X-1 (10.2 km). No EOS of ours has such a star, so every formula with measured inputs extrapolates. In our pQCD EOSs 98 % of the stars have R_e = 11.7–14.6 km at 1.4 M☉ and 11.2–15.3 km at 1.94 M☉. Two random EOSs with M_TOV just above 2.0 M☉ do reach J1614−2230's C: formula 2 is 6 % too low for them, formula 1 is 2 % too high, and the formulas with ι are right to 1 %.
+- **Which one to use.** If the EOS is known (sampling codes): with ι, for all EOSs. If only M, R_e and the spin are known: formula 2 inside the radius range above, with 1.5 % scatter plus 2 % for the choice of family. Outside that range no formula is supported by our data.
+
+Figure: `surface_low/surface_mtov.png` (left: 1.94 M☉ stars; right: error against M_TOV).
+
+### Two mistakes found on the way
+
+- **Our slow-rotation solver placed the surface wrongly.** `hartle.py` and `tov.py` used one absolute tolerance for all variables, far above the surface pressure, so the last metres were not resolved. The radius was off by 0.015 % in the median and 0.2 % at the 99th percentile, but by 2–12 % for 5 of about 56,000 stars. It showed as a +27 % outlier of the ι formula. M, Ī and Q̄ changed by ≤ 6 × 10⁻⁸, RNS is a separate code and is not affected. The pressure now has its own tolerance (Something_with_rns 4f5c01e); the new test `test_surface_is_found_exactly` fails on the old code. No star's C differs any more from RNS's static value by over 1 % (median 0.1 %), and all solver values were recomputed.
+- **The first run used unrefined tables** (709 instead of about 2200 rows). It was repeated. The comparison gives the effect of the table: 0.05 % in R_e, 0.02 % in M and 0.05 % in Q̄ (median; 0.1–0.4 % at the 99th percentile). The formulas moved by less than 0.1 % of the flattening.
+
+Resolution: 201×401 against 151×301 for 20 new EOSs of each family, flattening +0.08 %, scatter 0.07 %. Fits and tests: `reports/phase7/round3/surface_low/{all,soft,stiff,eos106}`; scripts `surface_coverage.py`, `surface_mtov_figure.py`, `surface_stars.py`. Data on iota: `EOS/pqcd_v{1,2}_low`, `rns_grid/surface/pqcd{1,2}low.h5`.
+
+**Open.** The new EOSs have surface runs only, not the full (ε_c, r_ratio) grids, so the catalogues of §§24–25 still rest on M_TOV ≥ 2.2 M☉.
