@@ -1,0 +1,85 @@
+angular form X^p linear in cos^2(theta), pole and equator exact: median of the largest error over theta
+  p             -5       -4       -3       -2       -1        1        2        3        4        5
+  R  1e-4    12.88     6.03     0.87     5.82    12.26    24.82    31.11    37.43    43.73    50.02
+  g  1e-4   299.41   265.60   232.14   198.12   163.15    90.94    53.59    14.71    20.49    57.21
+
+two inputs (C, sigma)
+  F = σ·(0.6354 -0.1938 δ -0.2392 δ² -0.4557 σ +1.502 δ³·σ +0.8145 σ²)
+  E = σ·(-0.5782 +0.1232 δ -0.1724 δ² +0.2342 δ³ -0.4831 σ +0.8567 σ²)
+  A = σ·(0.8547 -0.2215 δ -0.4149 δ⁴ -0.03613 σ -0.5925 δ³·σ +1.949 δ²·σ²)
+
+with the mass (C, sigma, M)
+  F = σ·(0.5955 -0.411 δ +0.1676 δ² -0.3768 σ +0.1865 δ·σ +0.2903 δ²·σ +0.7897 δ³·σ +0.1442 m -0.1964 δ·m)
+  E = σ·(-0.6242 -0.07904 δ +0.4008 δ² -0.4074 σ +0.1571 m -0.2858 δ·m +0.04667 δ·m²)
+  A = σ·(0.8674 -0.1442 δ -0.2244 δ² +0.442 σ² +0.9703 δ·σ² -0.04835 m +0.08014 δ·m -0.1816 m·σ)
+
+three inputs (C, sigma, iota)
+  F = σ·D(ι)·(0.5317 -0.4299 δ -0.2381 σ +0.2896 δ·σ +0.128 σ² -0.04697 ζ +0.01412 ζ² +0.00732 δ·ζ²)
+  E = σ·(-0.6799 -0.164 δ -0.2348 σ +0.2043 ζ -0.04816 δ·ζ -0.1435 ζ·σ -0.1515 δ·ζ·σ -0.009455 δ·ζ² +0.1216 ζ²·σ)
+  A = σ·(0.8921 -0.05771 δ -0.08997 ζ -0.04014 δ·ζ)
+
+compact (C, sigma, iota)
+  F = σ·D(ι)·(1 - 2.414 C)·(1 - 0.4166 σ)
+  E = F - σ·(3/2 - 1.021 C - 1.922 C²)
+  A = σ·(1 - 0.3628 C - 2.009 C²)
+
+two inputs, compact gravity
+  F of the two-input fit, E and A of the compact set
+
+                               data                          flattening: bias robust p95 %   max|dR/R|: med p95 1e-4   max|dg/g|: med p95 1e-3   g_eq-g0, g_pole-g0: robust %
+two inputs (C, sigma)          held-out EOSs                   +0.22   3.59   6.45             13.40    66.32             2.38     9.04            3.60   1.28
+two inputs (C, sigma)            M_TOV < 2.2                   +2.41   2.64   6.64             13.54    75.24             2.23    10.20            2.52   1.12
+two inputs (C, sigma)            M_TOV >= 2.2                  -1.48   3.11   6.29             13.28    60.12             2.51     8.49            3.30   1.18
+two inputs (C, sigma)          eos106                          +0.02   2.94   5.65             10.94    59.02             2.33     7.99            2.77   1.21
+two inputs (C, sigma)          held-out EOSs, sigma<0.1        +0.12   4.25   6.97              6.38    28.41             0.96     3.30            4.38   1.69
+two inputs (C, sigma)            M_TOV < 2.2, sigma<0.1        +2.86   2.52   6.95              6.51    23.75             0.88     2.75            2.22   1.28
+two inputs (C, sigma)            M_TOV >= 2.2, sigma<0.1       -2.35   3.48   7.00              6.29    31.30             1.03     3.60            4.01   1.61
+two inputs (C, sigma)          eos106, sigma<0.1               -1.40   2.59   5.62              4.61    24.29             0.89     2.92            2.96   1.56
+with the mass (C, sigma, M)    held-out EOSs                   +0.07   1.50   3.09              6.06    28.02             1.67     6.75            1.44   0.71
+with the mass (C, sigma, M)      M_TOV < 2.2                   +0.49   1.42   3.13              6.25    28.99             1.44     5.31            1.32   0.71
+with the mass (C, sigma, M)      M_TOV >= 2.2                  -0.21   1.49   3.05              5.96    27.22             1.85     7.56            1.49   0.70
+with the mass (C, sigma, M)    eos106                          -2.13   1.69   4.79             11.34    49.05             2.19     7.63            1.65   0.84
+with the mass (C, sigma, M)    held-out EOSs, sigma<0.1        -0.00   1.72   3.58              2.74    13.03             0.68     1.94            1.77   1.18
+with the mass (C, sigma, M)      M_TOV < 2.2, sigma<0.1        +0.66   1.68   3.61              2.90    13.49             0.60     1.66            1.61   1.19
+with the mass (C, sigma, M)      M_TOV >= 2.2, sigma<0.1       -0.41   1.61   3.55              2.65    12.55             0.74     2.04            1.74   1.14
+with the mass (C, sigma, M)    eos106, sigma<0.1               -2.77   1.55   5.06              6.67    22.02             1.11     2.85            1.76   1.14
+three inputs (C, sigma, iota)  held-out EOSs                   +0.02   0.11   0.50              1.08     6.19             1.41     6.66            0.18   0.45
+three inputs (C, sigma, iota)    M_TOV < 2.2                   +0.01   0.12   0.45              0.94     6.51             1.15     5.44            0.18   0.49
+three inputs (C, sigma, iota)    M_TOV >= 2.2                  +0.02   0.10   0.53              1.18     6.02             1.65     7.36            0.17   0.42
+three inputs (C, sigma, iota)  eos106                          +0.07   0.09   0.48              1.07     4.60             1.46     6.87            0.21   0.49
+three inputs (C, sigma, iota)  held-out EOSs, sigma<0.1        +0.02   0.21   0.77              0.50     1.27             0.56     1.65            0.35   0.86
+three inputs (C, sigma, iota)    M_TOV < 2.2, sigma<0.1        +0.06   0.17   0.69              0.44     1.12             0.49     1.24            0.29   0.83
+three inputs (C, sigma, iota)    M_TOV >= 2.2, sigma<0.1       -0.03   0.23   0.83              0.55     1.34             0.63     1.79            0.40   0.87
+three inputs (C, sigma, iota)  eos106, sigma<0.1               +0.08   0.17   0.69              0.51     1.13             0.58     1.63            0.29   0.89
+compact (C, sigma, iota)       held-out EOSs                   -0.05   1.19   2.27              4.50    25.79             2.24     7.81            1.70   1.32
+compact (C, sigma, iota)         M_TOV < 2.2                   -0.41   1.00   2.23              3.82    26.18             2.40     8.03            1.57   1.13
+compact (C, sigma, iota)         M_TOV >= 2.2                  +0.28   1.22   2.31              5.00    25.54             2.13     7.73            1.70   1.29
+compact (C, sigma, iota)       eos106                          -0.12   1.24   3.31              4.62    31.37             2.19     7.73            1.77   1.22
+compact (C, sigma, iota)       held-out EOSs, sigma<0.1        +0.53   0.92   1.82              1.71     7.70             0.68     1.75            0.74   1.68
+compact (C, sigma, iota)         M_TOV < 2.2, sigma<0.1        +0.18   0.68   1.51              1.15     5.40             0.80     1.93            0.58   1.34
+compact (C, sigma, iota)         M_TOV >= 2.2, sigma<0.1       +0.87   0.83   1.90              2.20     8.53             0.62     1.57            0.66   1.57
+compact (C, sigma, iota)       eos106, sigma<0.1               +0.74   0.74   1.60              1.98     6.91             0.60     1.53            0.76   1.32
+two inputs, compact gravity    held-out EOSs                   +0.22   3.59   6.45             13.40    66.32             2.96     9.61            4.06   1.32
+two inputs, compact gravity      M_TOV < 2.2                   +2.41   2.64   6.64             13.54    75.24             2.63    10.57            3.26   1.13
+two inputs, compact gravity      M_TOV >= 2.2                  -1.48   3.11   6.29             13.28    60.12             3.21     9.22            3.60   1.29
+two inputs, compact gravity    eos106                          +0.02   2.94   5.65             10.94    59.02             2.56     8.03            2.51   1.22
+two inputs, compact gravity    held-out EOSs, sigma<0.1        +0.12   4.25   6.97              6.38    28.41             1.09     3.27            4.43   1.68
+two inputs, compact gravity      M_TOV < 2.2, sigma<0.1        +2.86   2.52   6.95              6.51    23.75             1.01     2.81            2.43   1.34
+two inputs, compact gravity      M_TOV >= 2.2, sigma<0.1       -2.35   3.48   7.00              6.29    31.30             1.16     3.54            4.15   1.57
+two inputs, compact gravity    eos106, sigma<0.1               -1.40   2.59   5.62              4.61    24.29             1.01     2.70            2.73   1.32
+AlGendy & Morsink 2014         held-out EOSs                   +0.20   5.97  11.47             34.30   143.01             9.17    33.85            5.30   2.20
+AlGendy & Morsink 2014           M_TOV < 2.2                   +2.39   5.33  11.74             29.22   159.03             8.79    33.47            4.57   2.46
+AlGendy & Morsink 2014           M_TOV >= 2.2                  -1.50   5.84  11.35             37.24   126.93             9.57    34.03            5.53   1.92
+AlGendy & Morsink 2014         eos106                          -0.49   5.60  11.13             33.63   141.89             9.33    33.69            5.28   1.48
+AlGendy & Morsink 2014         held-out EOSs, sigma<0.1        -4.72   4.24  11.22             12.96    41.79             2.56     7.43            4.91   1.84
+AlGendy & Morsink 2014           M_TOV < 2.2, sigma<0.1        -2.12   3.00   7.12              8.65    24.92             2.25     6.73            3.09   1.66
+AlGendy & Morsink 2014           M_TOV >= 2.2, sigma<0.1       -6.77   3.65  11.89             17.29    45.87             2.99     7.72            4.65   1.70
+AlGendy & Morsink 2014         eos106, sigma<0.1               -5.85   2.75  10.00             15.58    36.83             2.84     7.36            3.36   1.38
+Mauviard et al. 2026           held-out EOSs                   +0.59  10.87 246.26             65.16  1815.54             9.72    41.91            9.14   5.14
+Mauviard et al. 2026             M_TOV < 2.2                   +3.85  10.32 226.90             85.13  1714.03            11.69    44.69            7.59   4.31
+Mauviard et al. 2026             M_TOV >= 2.2                  -1.11   9.56 260.95             54.89  1893.25             8.62    39.35            9.65   5.92
+Mauviard et al. 2026           eos106                          +0.41   8.15 173.47             48.03  1247.27             9.56    41.78           10.17   6.69
+Mauviard et al. 2026           held-out EOSs, sigma<0.1        +1.47   4.73   8.99              9.44    41.19             1.82     6.45            8.61   4.45
+Mauviard et al. 2026             M_TOV < 2.2, sigma<0.1        +4.30   3.05   9.89             10.85    50.91             1.77     7.37            6.58   3.65
+Mauviard et al. 2026             M_TOV >= 2.2, sigma<0.1       -1.00   4.11   8.17              8.81    32.54             1.83     5.64            8.25   4.94
+Mauviard et al. 2026           eos106, sigma<0.1               -0.55   4.45   7.97              9.03    34.51             1.91     6.17            8.35   5.51
