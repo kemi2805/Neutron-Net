@@ -2124,13 +2124,13 @@ Merged set: 3,421 pQCD EOSs (`frames_pqcd_mtov20_rpcirc_64x32.h5`, with EOS/106 
 **Is the shift real? Yes, for 26 of the 27 two-input relations** (`mtov_trend`; one median error per EOS, only EOSs the fit has not seen, slope against M_TOV in each family by itself):
 1. pqcd_low1 and pqcd_low2, two independent samples, shift the same way (all 71 relations have the same sign of the offset).
 2. The drift is already there inside pqcd_v1 and inside pqcd_v2, which made the fit.
-3. EOS/106, another construction and never used in the fit, drifts the same way with the same slope as the old pQCD families.
+3. EOS/106, another construction and never used in the fit, drifts the same way, with 0.8–1.1× the slope of the old pQCD families (T/W(χ, C) excepted).
 
   26 relations have the same sign and > 3 standard errors in all five sets. The exception is T/W(χ, C): the new families drift (7 and 9 standard errors), the old ones do not, EOS/106 goes the other way (−4). It is not confirmed.
 - **The drift gets steeper towards low M_TOV**: slope 1.7× that of the old families, and the offset is 1.3× (1.1–3.9×) what the line through the old families gives. The error at low M_TOV could not have been extrapolated; the new grids were needed.
 - **M_TOV is only a proxy.** It explains 42 % (median) of the EOS-to-EOS error of the two-input relations; the central density of the maximum-mass star explains 83 %, ε_TOV 81 %, R_TOV 79 %, C_TOV 8 %.
 - **Three inputs:** mean offset per EOS 0.013 % (median of 34 relations), below 0.05 % except R_pc(C, Ī, Q̄) −0.10, R_p/R_e(C, Ī, Q̄) −0.12 and T/W(Ī, Q̄, σ) +0.36 %. Four inputs: ≤ 0.02 %.
-- **A fit for the window 2.0–2.3 M☉ alone** removes the offset and gains 2–15 % in scatter (R_pc(C, σ) 0.71 instead of 0.82 %, M₀/M(C, σ) 0.22 instead of 0.26 %). It would rest on the GW170817 limit, so the catalogue keeps the common fit and quotes the offset.
+- **A fit for the window 2.0–2.3 M☉ alone** removes the offset and gains 3–15 % in scatter (R_pc(C, σ) 0.71 instead of 0.82 %, M₀/M(C, σ) 0.22 instead of 0.26 %). It would rest on the GW170817 limit, so the catalogue keeps the common fit and quotes the offset.
 
 **Consequence for the paper.** With two measured inputs, quote the offset for the M_TOV range as a systematic error, or give the third input. The statement "universal to 0.2–1 %" for the two-input relations holds for the mixture of EOSs, not for each M_TOV.
 
