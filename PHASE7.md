@@ -2135,3 +2135,18 @@ Merged set: 3,421 pQCD EOSs (`frames_pqcd_mtov20_rpcirc_64x32.h5`, with EOS/106 
 **Consequence for the paper.** With two measured inputs, quote the offset for the M_TOV range as a systematic error, or give the third input. The statement "universal to 0.2–1 %" for the two-input relations holds for the mixture of EOSs, not for each M_TOV.
 
 **Selection.** The engine selects 62 relations (§25.1: 69): 60 of the old ones, new Ī(χ, Q̄, σ) and T/W(Ī, Q̄, σ). Nine two-input relations drop out because their scatter rises above the 1 % limit (1.00–1.32 %): C(Q̄, σ), Ī(Q̄, σ), R_p/R_e(C, σ), (Q̄, σ), (χ, C), (χ, Ī), (χ, Q̄), R_pc(χ, Ī), (χ, Q̄). They still hold for M_TOV ≥ 2.2 M☉ and stay in the catalogue with that tag.
+
+**Short formulas and the catalogue.** With the old rule (fewest terms within 2× of the best fit) the two-input formulas got too short, because their best fit is now worse: M₀/M(C, σ) kept 2 terms and no σ at all. They were fitted again with 1.3× (`formulas/meas_mtov20_v3`; with 2×: `meas_mtov20_v2`). Scatter on all M_TOV ≥ 2.0 M☉, 2× → 1.3×: M₀/M(C, σ) 0.55 → 0.36 % (3 terms), R_pc(C, σ) 1.55 → 1.23 % (4), M₀/M(χ, C) 0.38 → 0.29 % (4), R_p/R_e(Ī, σ) 1.88 → 1.08 % (6). The three-input formulas mostly use all 15 terms already and hardly change.
+
+`QURS_measurable.md` is rebuilt: **44 pQCD QURs** after merging equivalent input sets, 6 more for M_TOV ≥ 2.2 M☉ only (H001–H006, old formulas), 50 for EOS/106. New columns: offset and scatter for M_TOV 2.0–2.3 and ≥ 2.3 M☉. The numbers P001… changed; the old catalogue is in `formulas/meas_rpc_v2/QURS.md`. Errors of the short formulas, scatter (offset) in %:
+
+| relation | id | terms | all | 2.0–2.3 M☉ | ≥ 2.3 M☉ |
+|---|---|---|---|---|---|
+| M₀/M(χ, C) | P002 | 4 | 0.29 | 0.28 (+0.10) | 0.30 (−0.12) |
+| M₀/M(C, σ) | P004 | 3 | 0.36 | 0.34 (+0.14) | 0.33 (−0.24) |
+| Ī(χ, Q̄) | P005 | 8 | 0.39 | 0.35 (+0.15) | 0.32 (−0.26) |
+| R_pc(C, σ) | P017 | 4 | 1.23 | 1.10 (−0.24) | 1.26 (+0.48) |
+| R_pc(χ, C, σ) | P018 | 15 | 0.039 | 0.037 (−0.006) | 0.042 (−0.002) |
+| M₀/M(Ī, C, σ) | P019 | 15 | 0.065 | 0.062 (−0.003) | 0.069 (+0.001) |
+
+Checks: all 100 printed formulas were evaluated from the text of the catalogue and compared with the stored coefficients at random inputs inside their ranges: 98 agree to 0.1 %, R_pc(Ī, C, Q̄) and T/W(Ī, Q̄, σ) to 0.4 % (six printed digits, cancelling terms). Without the new options the renderer still writes the old catalogue unchanged. Weak formulas: T/W(Ī, Q̄, σ) (1.3 %, P99 9.7 %; its best fit is 0.40 %) and T/W(χ, C) (largest error 153 %, P99 3.4 %).
