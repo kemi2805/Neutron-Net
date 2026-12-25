@@ -2094,3 +2094,44 @@ Resolution: 201×401 against 151×301 for 20 new EOSs of each family, flattening
 
 Scripts and output: `reports/phase7/round3/compact_eos/`. The sampling widens the pQCD matching window to 3 % in p and 4 % in n; the TOV integration agrees with `tov.py` to 0.1 % in R and 0.3 % in M_TOV.
 
+
+## 31. The QURs with measurable inputs on all EOSs with M_TOV ≥ 2.0 M☉ (2026-12-25)
+
+User decision (2026-12-24): the paper uses every EOS with M_TOV ≥ 2.0 M☉ and quotes the errors for 2.0–2.3 M☉ as well. Until now the catalogue rested on M_TOV ≥ 2.2 M☉ (§25). The 1,421 new EOSs of §29 (2.0–2.2 M☉) got full rotating-star grids and the catalogue was refitted.
+
+**Data.** Same settings as the old families (64 × 32, RNS 151 × 301, tables with 1500 rows). 36 shards, 36 × 1.8 h on 20 cores, no EOS failed. 162 rejected stars of 2.9 million, 147 repaired, 9 left out. |GRV3| ≤ 5.3 × 10⁻⁴. Nodes with a flag: 9.2 % (old families 15 %), nearly all `outlier_x` / `eos_feature`, i.e. kinks of the EOS, which are kept. Checks before the run:
+- 20 old EOSs with the old code give the old grids bit for bit (5,120 stars). With the corrected TOV solver (§29) the central densities of the grid shift by ≤ 1.5 × 10⁻⁴; at equal ε_c the stars agree to 2 × 10⁻⁹ (median).
+- 40 new EOSs: M_TOV from RNS and from the TOV solver agree to 1.5 × 10⁻⁴.
+- Phase 5 leaves out 6 of the 1,421 EOSs (critical line not monotonic; 1 of 1,000 in pqcd_v2). They stay in the QUR data.
+
+Merged set: 3,421 pQCD EOSs (`frames_pqcd_mtov20_rpcirc_64x32.h5`, with EOS/106 `frames_eos106rp_pqcd_mtov20_64x32.h5`; tags pqcd_v1, pqcd_v2, pqcd_low1, pqcd_low2; the old EOSs keep their train/test split).
+
+**Three and four inputs hold without a refit, two inputs do not.** The full polynomials fitted on M_TOV ≥ 2.2 M☉, tested on unseen EOSs, scatter (offset) in %:
+
+| relation | M_TOV ≥ 2.3 | 2.0–2.2 | 2.0–2.3 | refit: all | refit: 2.0–2.3 |
+|---|---|---|---|---|---|
+| Ī(χ, Q̄) | 0.22 (−0.06) | 0.36 (+0.35) | 0.34 (+0.30) | 0.31 (−0.01) | 0.29 (+0.13) |
+| M₀/M(C, σ) | 0.22 (−0.06) | 0.35 (+0.31) | 0.32 (+0.26) | 0.29 (−0.02) | 0.26 (+0.11) |
+| T/W(χ, Ī) | 0.25 (−0.07) | 0.41 (+0.37) | 0.39 (+0.31) | 0.35 (−0.02) | 0.33 (+0.13) |
+| R_pc(C, σ) | 0.72 (+0.17) | 1.04 (−1.11) | 1.00 (−0.95) | 0.97 (−0.01) | 0.82 (−0.46) |
+| C(Q̄, σ) | 0.89 (−0.30) | 1.10 (+1.50) | 1.15 (+1.28) | 1.31 (−0.08) | 1.10 (+0.66) |
+| M₀/M(C, σ, Ī) | 0.019 (−0.001) | 0.029 (+0.001) | 0.027 (+0.002) | 0.022 (−0.001) | 0.024 (+0.001) |
+| R_pc(C, σ, χ) | 0.009 (0.000) | 0.012 (−0.002) | 0.011 (−0.002) | 0.009 (0.000) | 0.009 (−0.001) |
+| R_p/R_e(C, σ, Ī) | 0.048 (+0.003) | 0.064 (−0.009) | 0.061 (−0.010) | 0.052 (+0.001) | 0.053 (−0.004) |
+| Q̄(C, σ, Ī) | 0.095 (+0.007) | 0.182 (−0.008) | 0.163 (−0.013) | 0.121 (+0.002) | 0.143 (−0.009) |
+| T/W(χ, Ī, Q̄) | 0.029 (0.000) | 0.055 (−0.009) | 0.049 (−0.006) | 0.037 (−0.002) | 0.043 (−0.003) |
+
+**Is the shift real? Yes, for 26 of the 27 two-input relations** (`mtov_trend`; one median error per EOS, only EOSs the fit has not seen, slope against M_TOV in each family by itself):
+1. pqcd_low1 and pqcd_low2, two independent samples, shift the same way (all 71 relations have the same sign of the offset).
+2. The drift is already there inside pqcd_v1 and inside pqcd_v2, which made the fit.
+3. EOS/106, another construction and never used in the fit, drifts the same way with the same slope as the old pQCD families.
+
+  26 relations have the same sign and > 3 standard errors in all five sets. The exception is T/W(χ, C): the new families drift (7 and 9 standard errors), the old ones do not, EOS/106 goes the other way (−4). It is not confirmed.
+- **The drift gets steeper towards low M_TOV**: slope 1.7× that of the old families, and the offset is 1.3× (1.1–3.9×) what the line through the old families gives. The error at low M_TOV could not have been extrapolated; the new grids were needed.
+- **M_TOV is only a proxy.** It explains 42 % (median) of the EOS-to-EOS error of the two-input relations; the central density of the maximum-mass star explains 83 %, ε_TOV 81 %, R_TOV 79 %, C_TOV 8 %.
+- **Three inputs:** mean offset per EOS 0.013 % (median of 34 relations), below 0.05 % except R_pc(C, Ī, Q̄) −0.10, R_p/R_e(C, Ī, Q̄) −0.12 and T/W(Ī, Q̄, σ) +0.36 %. Four inputs: ≤ 0.02 %.
+- **A fit for the window 2.0–2.3 M☉ alone** removes the offset and gains 2–15 % in scatter (R_pc(C, σ) 0.71 instead of 0.82 %, M₀/M(C, σ) 0.22 instead of 0.26 %). It would rest on the GW170817 limit, so the catalogue keeps the common fit and quotes the offset.
+
+**Consequence for the paper.** With two measured inputs, quote the offset for the M_TOV range as a systematic error, or give the third input. The statement "universal to 0.2–1 %" for the two-input relations holds for the mixture of EOSs, not for each M_TOV.
+
+**Selection.** The engine selects 62 relations (§25.1: 69): 60 of the old ones, new Ī(χ, Q̄, σ) and T/W(Ī, Q̄, σ). Nine two-input relations drop out because their scatter rises above the 1 % limit (1.00–1.32 %): C(Q̄, σ), Ī(Q̄, σ), R_p/R_e(C, σ), (Q̄, σ), (χ, C), (χ, Ī), (χ, Q̄), R_pc(χ, Ī), (χ, Q̄). They still hold for M_TOV ≥ 2.2 M☉ and stay in the catalogue with that tag.
