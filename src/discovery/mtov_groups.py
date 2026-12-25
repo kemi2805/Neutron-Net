@@ -111,6 +111,19 @@ def render(rows, meta) -> str:
     return "\n".join(L)
 
 
+def setup(frames, u_min, family, edges):
+    """Load the frames into _CTX (inherited by the forked workers)."""
+    from src.discovery.shape_relations import add_circ_logs
+    data, lny, base = load(frames, u_min)
+    add_circ_logs(lny, data)
+    mtov = data.eos_features[:, data.feature_names.index("M_TOV")].astype(float)
+    split = np.empty(len(mtov), dtype="U5")
+    for s in ("train", "val", "test"):
+        split[data.indices(s)] = s
+    _CTX.update(lny=lny, base=base, mtov=mtov, split=split, groups=groups(data.eos_ids, mtov, family, edges))
+    return data
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--frames", required=True)
@@ -124,14 +137,7 @@ def main(argv=None) -> int:
     ap.add_argument("--workers", type=int, default=os.cpu_count() or 1)
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
-    from src.discovery.shape_relations import add_circ_logs
-    data, lny, base = load(a.frames, a.u_min)
-    add_circ_logs(lny, data)
-    mtov = data.eos_features[:, data.feature_names.index("M_TOV")].astype(float)
-    split = np.empty(len(mtov), dtype="U5")
-    for s in ("train", "val", "test"):
-        split[data.indices(s)] = s
-    _CTX.update(lny=lny, base=base, mtov=mtov, split=split, groups=groups(data.eos_ids, mtov, a.family, a.edges))
+    setup(a.frames, a.u_min, a.family, a.edges)
     cat = [json.loads(p.read_text())["formulas"] if p else [] for p in (a.old, a.new)]
     tasks = [r + ({"old_min": a.old_min, "max_train": a.max_train},) for r in relations(*cat, a.family)]
     t0 = time.time()
